@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0005';
+const VERSAO_SITE = '0006';
 const LIMITE_DIA = 3;
 
 const BASE = new URL('.', document.currentScript.src).href;
@@ -123,6 +123,7 @@ function abreModal(modo, aoEntrar) {
       <label>CEP <input id="c-cep" maxlength="9" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" required></label>
       <label>Número <input id="c-num" maxlength="10" required></label>
     </div>
+    <small id="c-end" class="end"></small>
     <label class="aceite"><input type="checkbox" id="c-aceite"> Li e aceito a <a href="${BASE}privacidade.html" target="_blank">Política de Privacidade</a></label>` : ''}
     <button id="c-ok">${cad ? 'Criar conta' : 'Entrar'}</button>
     <small id="c-msg"></small>
@@ -132,6 +133,17 @@ function abreModal(modo, aoEntrar) {
   const fecha = () => { m.hidden = true; };
   m.querySelector('.fechar').onclick = fecha;
   m.querySelector('.fundo-modal').onclick = fecha;
+  if (cad) {
+    $('#c-cep').addEventListener('input', async () => {
+      const cep = $('#c-cep').value.replace(/\D/g, ''), out = $('#c-end');
+      if (cep.length !== 8) { out.textContent = ''; return; }
+      out.textContent = 'Buscando endereço…';
+      try {
+        const j = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`)).json();
+        out.textContent = j.erro ? 'CEP não encontrado.' : [j.logradouro, j.bairro, `${j.localidade} - ${j.uf}`].filter(Boolean).join(', ');
+      } catch (e) { out.textContent = ''; }
+    });
+  }
   $('#c-troca').onclick = (ev) => { ev.preventDefault(); abreModal(cad ? 'entrar' : 'cadastro', aoEntrar); };
   $('#c-nick').focus();
   $('#f-conta').onsubmit = async (ev) => {

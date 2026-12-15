@@ -9,14 +9,14 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0003';
-const VERSAO_SITE = '0005';
+const VERSAO_PLANILHA = '0004';
+const VERSAO_SITE = '0006';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest' };
 const CAB_PROVA = ['Nick', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Progresso', 'Último acesso'];
 const CAB_PM = ['Nick', 'Órgão', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Progresso', 'Último acesso'];
-const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Hoje'];
+const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Hoje'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CONTATO = ['Data/hora', 'Nome', 'E-mail', 'Telefone', 'Nick', 'Mensagem'];
 const LINHAS_ENTRE_CONTATOS = 3; // linhas em branco entre uma mensagem e outra
@@ -27,6 +27,7 @@ function executar() {
   const ss = SpreadsheetApp.getActive();
   criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss)); criaContato_(ss);
   ['ENEM', 'FUVEST'].forEach(function (g) { abaProva_(ss, g); });
+  const comEnd = preencheEnderecos_(ss);
   const p1 = ss.getSheetByName('Página1');
   if (p1 && ss.getSheets().length > 1 && p1.getLastRow() === 0) ss.deleteSheet(p1);
   PropertiesService.getScriptProperties().deleteProperty('PASTA_ID');
@@ -38,6 +39,7 @@ function executar() {
   } catch (err) {
     msg = 'ATENÇÃO: ' + err.message;
   }
+  if (comEnd) msg += ' Endereços preenchidos: ' + comEnd + '.';
   ss.toast(msg + ' Versão ' + VERSAO_PLANILHA, 'Bateu Gabarito', 15);
   Logger.log(msg);
 }
@@ -152,6 +154,8 @@ function login_(ss, d) {
     if (cep.length !== 8) return { ok: false, erro: 'CEP precisa de 8 números.' };
     if (!num) return { ok: false, erro: 'Informe o número do endereço.' };
     if (!d.aceite) return { ok: false, erro: 'É preciso aceitar a Política de Privacidade.' };
+    const end = buscaCep_(cep);
+    if (end && end.inexistente) return { ok: false, erro: 'CEP não encontrado. Confira os números.' };
     const sh = criaKey_(ss);
     const col = colunasKey_(sh);
     if (sh.getMaxRows() < LINHA_USUARIOS_KEY) sh.insertRowsAfter(sh.getMaxRows(), LINHA_USUARIOS_KEY - sh.getMaxRows());
@@ -160,6 +164,7 @@ function login_(ss, d) {
     const poe = function (c, v) { linha[col[c] - 1] = v; };
     poe('Usuário', nick); poe('Senha/Código', codigo); poe('Perfil', 'USER'); poe('Celular', tel);
     poe('Criado em', agora_()); poe('Nome', nome); poe('E-mail', email); poe('CEP', cep); poe('Número', num);
+    if (end && !end.inexistente) { poe('Endereço', end.endereco); poe('Bairro', end.bairro); poe('Cidade', end.cidade); poe('UF', end.uf); }
     sh.getRange(LINHA_USUARIOS_KEY, 1, 1, linha.length).setNumberFormat('@').setValues([linha])
       .setFontWeight('normal').setFontStyle('normal').setFontColor('#000000');
     log_(ss, 'Planilha', 'Novo usuário ' + nick + ' cadastrado pelo site');
@@ -169,6 +174,57 @@ function login_(ss, d) {
   }
   const info = infoAcesso_(u);
   return { ok: true, progresso: progressoDe_(ss, nick), acesso: info.acesso, restantes: info.restantes };
+}
+
+// ================= ENDEREÇO PELO CEP =================
+/** Busca o endereço do CEP (ViaCEP; se falhar, BrasilAPI). null = serviço fora do ar. */
+function buscaCep_(cep) {
+  cep = String(cep || '').replace(/\D/g, '');
+  if (cep.length !== 8) return { inexistente: true };
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('cep-' + cep);
+  if (c) return JSON.parse(c);
+  let r = null;
+  try {
+    const v = UrlFetchApp.fetch('https://viacep.com.br/ws/' + cep + '/json/', { muteHttpExceptions: true });
+    if (v.getResponseCode() === 200) {
+      const j = JSON.parse(v.getContentText());
+      r = j.erro ? { inexistente: true } : { endereco: j.logradouro || '', bairro: j.bairro || '', cidade: j.localidade || '', uf: j.uf || '' };
+    } else if (v.getResponseCode() === 400) r = { inexistente: true };
+  } catch (err) { r = null; }
+  if (!r) {
+    try {
+      const b = UrlFetchApp.fetch('https://brasilapi.com.br/api/cep/v1/' + cep, { muteHttpExceptions: true });
+      if (b.getResponseCode() === 200) {
+        const j = JSON.parse(b.getContentText());
+        r = { endereco: j.street || '', bairro: j.neighborhood || '', cidade: j.city || '', uf: j.state || '' };
+      } else if (b.getResponseCode() === 404) r = { inexistente: true };
+    } catch (err) { r = null; }
+  }
+  if (r) cache.put('cep-' + cep, JSON.stringify(r), 21600);
+  return r;
+}
+
+/** Preenche Endereço/Bairro/Cidade/UF de quem tem CEP e ainda está sem cidade. */
+function preencheEnderecos_(ss) {
+  const sh = criaKey_(ss), col = colunasKey_(sh);
+  const n = sh.getLastRow();
+  if (n < 2) return 0;
+  const vals = sh.getRange(2, 1, n - 1, sh.getLastColumn()).getValues();
+  let feitos = 0;
+  vals.forEach(function (l, i) {
+    const cep = String(l[col['CEP'] - 1] || '').replace(/\D/g, '');
+    if (cep.length !== 8 || String(l[col['Cidade'] - 1] || '')) return;
+    const e = buscaCep_(cep);
+    if (!e || e.inexistente) return;
+    const lin = i + 2;
+    sh.getRange(lin, col['Endereço']).setValue(e.endereco);
+    sh.getRange(lin, col['Bairro']).setValue(e.bairro);
+    sh.getRange(lin, col['Cidade']).setValue(e.cidade);
+    sh.getRange(lin, col['UF']).setValue(e.uf);
+    feitos++;
+  });
+  return feitos;
 }
 
 // ================= QUESTÕES (pasta do Drive) =================

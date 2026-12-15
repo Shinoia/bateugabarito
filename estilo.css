@@ -85,3 +85,4 @@ button.sec{background:#fff;color:var(--azul)}
 .contato textarea{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--borda);resize:vertical}
 .contato small{color:var(--azul2)}
 .isca{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.caixa small.end{color:var(--azul2);min-height:0}
