@@ -4,7 +4,8 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0008';
+const VERSAO_SITE = '0009';
+const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
 const BASE = new URL('.', document.currentScript.src).href;
@@ -232,11 +233,25 @@ function mostraQuestao(box, q, o) {
     ${q.intro ? `<div class="intro">${md(q.intro)}</div>` : ''}
     <div class="resp"></div>
     <div class="feed"></div>
-    <div class="acoes">${o.aoPular ? '<button class="link pular">Pular</button>' : ''}<button class="prox" hidden>Próxima ›</button></div>
+    <div class="acoes">${o.aoVoltar ? '<button class="link voltar">‹ Anterior</button>' : ''}${o.aoPular ? '<button class="link pular">Pular</button>' : ''}<button class="prox" hidden>Próxima ›</button></div>
     <small class="fonte">Fonte: ${esc(q.fonte)}${digitar ? ' — adaptada para resposta digitada' : ''}</small>`;
   const $b = (s) => box.querySelector(s);
   if (o.aoPular) $b('.pular').onclick = o.aoPular;
+  if (o.aoVoltar) $b('.voltar').onclick = o.aoVoltar;
   $b('.prox').onclick = o.aoProxima;
+
+  // revisão: questão já respondida, só para conferir
+  if (o.revisao) {
+    const v = o.revisao;
+    $b('.resp').innerHTML = (v.tipo === 'digitar' ? `<p class="muted">Você digitou: <b>${esc(v.escolha)}</b></p>` : '') +
+      '<div class="alts">' + q.alts.map((a) => `
+      <button class="alt${a.l === v.c ? ' certa' : ''}${v.tipo === 'letra' && a.l === v.escolha && !v.certo ? ' errada' : ''}" disabled><b>${a.l}</b><span>${a.img ? `<img src="${esc(url(a.img))}" alt="Alternativa ${a.l}">` : ''}${a.t ? md(a.t) : ''}</span></button>`).join('') + '</div>';
+    $b('.feed').innerHTML = `<div class="${v.certo ? 'ok' : 'ruim'}">${v.certo ? '✔ Você acertou.' : '✘ Você errou.'} ${v.texto}</div>`;
+    if (o.aoPular) $b('.pular').hidden = true;
+    $b('.prox').hidden = false;
+    if (o.rolar) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
 
   async function confere(tipo, resposta) {
     $b('.feed').innerHTML = '<div class="muted">Conferindo…</div>';
@@ -244,11 +259,11 @@ function mostraQuestao(box, q, o) {
     if (!r.ok) { $b('.feed').innerHTML = `<div class="ruim">${esc(r.erro || 'Erro ao conferir.')}</div>`; return null; }
     return r;
   }
-  function fim(certo, texto) {
-    $b('.feed').innerHTML = `<div class="${certo ? 'ok' : 'ruim'}">${certo ? '✔ Acertou!' : '✘ Errou.'} ${texto}</div>`;
+  function fim(certo, texto, extra) {
+    $b('.feed').innerHTML = `<div class="${certo ? 'ok' : 'ruim'}">${certo ? '✔ Acertou! <span class="muted">Indo para a próxima…</span>' : '✘ Errou.'} ${texto}</div>`;
     if (o.aoPular) $b('.pular').hidden = true;
     $b('.prox').hidden = false; $b('.prox').focus({ preventScroll: true });
-    o.aoResponder(certo);
+    o.aoResponder(certo, { ...extra, certo, texto });
   }
   function alternativas() {
     $b('.resp').innerHTML = '<div class="alts">' + q.alts.map((a) => `
@@ -262,7 +277,7 @@ function mostraQuestao(box, q, o) {
         if (!r) { botoes.forEach((x) => { x.disabled = false; }); b.classList.remove('marcada'); return; }
         botoes.forEach((x) => { if (x.dataset.l === r.c) x.classList.add('certa'); });
         if (!r.certo) b.classList.add('errada');
-        fim(r.certo, `Resposta: <b>${esc(r.c)}</b>`);
+        fim(r.certo, `Resposta: <b>${esc(r.c)}</b>`, { tipo: 'letra', escolha: b.dataset.l, c: r.c });
       };
     });
   }
@@ -278,14 +293,62 @@ function mostraQuestao(box, q, o) {
     $b('form.digitar').onsubmit = async (ev) => {
       ev.preventDefault();
       $b('.dig').disabled = true; $b('form.digitar button').disabled = true;
-      const r = await confere('digitar', $b('.dig').value);
+      const digitado = $b('.dig').value;
+      const r = await confere('digitar', digitado);
       if (!r) { $b('.dig').disabled = false; $b('form.digitar button').disabled = false; return; }
       $b('.ver-alts').remove();
-      fim(r.certo, `Resposta: <b>${esc(r.texto)}</b> (alternativa ${esc(r.c)})`);
+      fim(r.certo, `Resposta: <b>${esc(r.texto)}</b> (alternativa ${esc(r.c)})`, { tipo: 'digitar', escolha: digitado, c: r.c });
     };
   }
   if (digitar) campoDigitar(); else alternativas();
   if (o.rolar) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+/** Navegação: anterior / próxima, com revisão das já respondidas e avanço automático ao acertar.
+    buscaNova() traz a próxima questão nova e chama nav.nova(q, o). */
+function criaNavegador(box, buscaNova) {
+  const hist = []; // { q, o, rev }
+  let ver = -1;    // -1 = questão atual (pendente); senão índice em hist
+  let pendente = null, timer = null, primeira = true;
+  const limpa = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  function voltar() {
+    limpa();
+    const alvo = ver === -1 ? hist.length - 1 : ver - 1;
+    if (alvo < 0) return;
+    ver = alvo; mostraRev();
+  }
+  function avancar() {
+    limpa();
+    if (ver !== -1 && ver < hist.length - 1) { ver++; mostraRev(); return; }
+    ver = -1;
+    if (pendente) mostraAtual(); else buscaNova();
+  }
+  function mostraRev() {
+    const h = hist[ver];
+    mostraQuestao(box, h.q, { ...h.o, rolar: true, revisao: h.rev, aoPular: null,
+      aoVoltar: ver > 0 ? voltar : null, aoProxima: avancar, aoResponder: () => {} });
+  }
+  function mostraAtual() {
+    const { q, o } = pendente;
+    mostraQuestao(box, q, { ...o, rolar: !primeira, aoVoltar: hist.length ? voltar : null, aoProxima: avancar,
+      aoPular: o.aoPular ? () => { limpa(); pendente = null; o.aoPular(); } : null,
+      aoResponder: (certo, rev) => {
+        o.aoResponder(certo);
+        hist.push({ q, o, rev }); pendente = null; ver = hist.length - 1;
+        // ao responder, "Anterior" passa a apontar para a questão de antes desta
+        const bt = box.querySelector('.voltar');
+        if (bt) bt.onclick = voltar; else if (hist.length > 1) {
+          const b = document.createElement('button'); b.className = 'link voltar'; b.textContent = '‹ Anterior'; b.onclick = voltar;
+          box.querySelector('.acoes').prepend(b);
+        }
+        if (hist.length < 2 && bt) bt.remove();
+        if (certo) timer = setTimeout(() => { timer = null; if (ver === hist.length - 1 && !pendente) avancar(); }, ESPERA_AUTO);
+      } });
+    primeira = false;
+  }
+  return {
+    nova(q, o) { limpa(); pendente = { q, o }; ver = -1; mostraAtual(); },
+  };
 }
 
 // ====== PROVÃO ======
@@ -452,16 +515,14 @@ async function iniciaProvao(chave) {
     if (s && s.acesso === 'total' && fila.length) buscaQuestao(fila[0]);
   }
 
-  let primeira = true;
+  const nav = criaNavegador($('#questao'), () => proxima());
   function mostra(q, i) {
-    mostraQuestao($('#questao'), q, {
-      prova: chave, pos: i, rolar: !primeira,
+    nav.nova(q, {
+      prova: chave, pos: i,
       tags: amostra.has(i) ? ['<span class="tag gratis">amostra grátis</span>'] : [],
       aoResponder: (certo) => registra(i, certo),
       aoPular: () => { fila.push(i); proxima(); },
-      aoProxima: proxima,
     });
-    primeira = false;
   }
 
   function registra(i, certo) {
@@ -535,7 +596,7 @@ async function iniciaSala() {
     const ks = Object.keys(resp), ac = ks.filter((k) => resp[k]).length;
     $('#placar').innerHTML = `<span>${ks.length}/${todas.length}</span><span class="ok">✔ ${ac}</span><span class="ruim">✘ ${ks.length - ac}</span>`;
   }
-  let primeira = true;
+  const nav = criaNavegador($('#questao'), () => proxima());
   async function proxima() {
     placar();
     const box = $('#questao');
@@ -544,11 +605,10 @@ async function iniciaSala() {
     box.innerHTML = '<p class="muted">Carregando questão…</p>';
     const q = await api({ acao: 'questao', prova, pos: Number(pos), sala: sala.id, ...credenciais() });
     if (!q.ok) { fila.unshift(k); box.innerHTML = `<div class="vazio"><p>${esc(q.erro)}</p><button id="tenta">Tentar de novo</button></div>`; $('#tenta').onclick = proxima; return; }
-    mostraQuestao(box, q.q, { prova, pos: Number(pos), extra: { sala: sala.id }, rolar: !primeira,
+    nav.nova(q.q, { prova, pos: Number(pos), extra: { sala: sala.id },
       tags: ['<span class="tag gratis">sala</span>'],
       aoResponder: (certo) => { resp[k] = certo; placar(); },
-      aoPular: () => { fila.push(k); proxima(); }, aoProxima: proxima });
-    primeira = false;
+      aoPular: () => { fila.push(k); proxima(); } });
   }
   proxima();
 }

@@ -10,7 +10,7 @@
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
 const VERSAO_PLANILHA = '0007';
-const VERSAO_SITE = '0008';
+const VERSAO_SITE = '0009';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest' };
