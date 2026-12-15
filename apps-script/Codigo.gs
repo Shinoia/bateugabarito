@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0007';
-const VERSAO_SITE = '0009';
+const VERSAO_PLANILHA = '0008';
+const VERSAO_SITE = '0010';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest' };
@@ -782,6 +782,17 @@ function admin_(ss, d) {
     return { ok: true, como: { nick: u.nick, perfil: u.perfil, liberado: u.liberado }, progresso: progressoDe_(ss, u.nick),
       acesso: info.acesso, restantes: info.restantes };
   }
+  // ---- tipo Aluno/Professor: ADMIN e SUPREME ----
+  if (op === 'tipo') {
+    const u = alvo();
+    if (protegido(u)) throw new Error('Não dá para mudar o tipo de um administrador.');
+    const tipo = String(d.tipo || '').toUpperCase();
+    if (tipo !== 'ALUNO' && tipo !== 'PROFESSOR') throw new Error('Tipo inválido.');
+    u.sh.getRange(u.linha, u.col['Perfil']).setValue(tipo);
+    u.sh.getRange(u.linha, 1, 1, u.sh.getLastColumn()).setBackground(tipo === 'PROFESSOR' ? COR_PROFESSOR : null);
+    log_(ss, 'Planilha', eu.perfil + ' ' + eu.nick + ' mudou ' + u.nick + ' para ' + tipo);
+    return { ok: true };
+  }
   // ---- daqui para baixo: só SUPREME altera ----
   so();
   if (op === 'alunosSala') {
@@ -798,13 +809,6 @@ function admin_(ss, d) {
   } else if (op === 'liberar') {
     const u = alvo();
     u.sh.getRange(u.linha, u.col['LIBERADO']).setValue(d.valor ? 'X' : '');
-  } else if (op === 'tipo') {
-    const u = alvo();
-    if (protegido(u)) throw new Error('Não dá para mudar o tipo de um administrador.');
-    const tipo = String(d.tipo || '').toUpperCase();
-    if (tipo !== 'ALUNO' && tipo !== 'PROFESSOR') throw new Error('Tipo inválido.');
-    u.sh.getRange(u.linha, u.col['Perfil']).setValue(tipo);
-    u.sh.getRange(u.linha, 1, 1, u.sh.getLastColumn()).setBackground(tipo === 'PROFESSOR' ? COR_PROFESSOR : null);
   } else if (op === 'excluirConta') {
     const u = alvo();
     if (protegido(u)) throw new Error('Não dá para excluir um administrador.');

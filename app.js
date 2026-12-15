@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0009';
+const VERSAO_SITE = '0010';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -821,15 +821,17 @@ async function iniciaAdmin() {
       ${provas.length ? '<table class="alunos"><tr><th>Prova</th><th>Feitas</th><th>✔</th><th>✘</th><th>%</th><th>Último acesso</th></tr>' + provas.map((p) => { const x = r.provas[p]; return `<tr><td>${esc(p)}</td><td>${x.respondidas}/${x.total}</td><td>${x.acertos}</td><td>${x.erros}</td><td>${x.respondidas ? Math.round(x.acertos / x.respondidas * 100) : 0}%</td><td>${esc(x.ultimo)}</td></tr>`; }).join('') + '</table>' : '<p class="muted">Ainda não fez provas.</p>'}
       <h4>Salas</h4>
       ${r.salas.length ? '<table class="alunos"><tr><th>Sala</th><th>Professor</th><th>Papel</th><th>Feitas</th><th>✔</th><th>✘</th></tr>' + r.salas.map((x) => `<tr><td>${esc(x.nome)}</td><td>${esc(x.professor)}</td><td>${x.papel}</td><td>${x.respondidas}/${x.total}</td><td>${x.acertos}</td><td>${x.erros}</td></tr>`).join('') + '</table>' : '<p class="muted">Não está em nenhuma sala.</p>'}
-      ${supremo && !prot ? `<div class="sala-acoes">
-        <button class="ver-como">👁 Ver o site como ${esc(u.nick)}</button>
-        <button class="sec liberar">${u.liberado ? 'Tirar X (bloquear)' : 'Pôr X (liberar)'}</button>
+      ${!prot ? `<div class="sala-acoes">
         <button class="sec tipo">Mudar para ${u.perfil === 'PROFESSOR' ? 'Aluno' : 'Professor'}</button>
-        <button class="link perigo excluir">Excluir conta</button></div><small class="msg"></small>` : ''}
+        ${supremo ? `<button class="ver-como">👁 Ver o site como ${esc(u.nick)}</button>
+        <button class="sec liberar">${u.liberado ? 'Tirar X (bloquear)' : 'Pôr X (liberar)'}</button>
+        <button class="link perigo excluir">Excluir conta</button>` : ''}</div><small class="msg"></small>` : ''}
     </section>`;
     box.scrollIntoView({ behavior: 'smooth' });
-    if (!(supremo && !prot)) return;
+    if (prot) return;
     const msg = (t) => { box.querySelector('.msg').textContent = t; };
+    box.querySelector('.tipo').onclick = async () => { msg('Salvando…'); const x = await adm('tipo', { alvo: u.nick, tipo: u.perfil === 'PROFESSOR' ? 'ALUNO' : 'PROFESSOR' }); if (!x.ok) msg(x.erro); else { await carregaUsuarios(); detalhe(u.nick); } };
+    if (!supremo) return;
     box.querySelector('.ver-como').onclick = async () => {
       msg('Abrindo…');
       const x = await adm('entrarComo', { alvo: u.nick });
@@ -838,7 +840,6 @@ async function iniciaAdmin() {
       location.href = BASE + (x.como.perfil === 'PROFESSOR' ? 'professor/' : '');
     };
     box.querySelector('.liberar').onclick = async () => { msg('Salvando…'); const x = await adm('liberar', { alvo: u.nick, valor: !u.liberado }); if (!x.ok) msg(x.erro); else { await carregaUsuarios(); detalhe(u.nick); } };
-    box.querySelector('.tipo').onclick = async () => { msg('Salvando…'); const x = await adm('tipo', { alvo: u.nick, tipo: u.perfil === 'PROFESSOR' ? 'ALUNO' : 'PROFESSOR' }); if (!x.ok) msg(x.erro); else { await carregaUsuarios(); detalhe(u.nick); } };
     box.querySelector('.excluir').onclick = async () => {
       if (!confirm(`Excluir a conta ${u.nick}? Ela some da planilha e sai de todas as salas. Não dá para desfazer.`)) return;
       msg('Excluindo…'); const x = await adm('excluirConta', { alvo: u.nick });
