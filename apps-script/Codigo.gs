@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0013';
-const VERSAO_SITE = '0017';
+const VERSAO_PLANILHA = '0014';
+const VERSAO_SITE = '0019';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
@@ -201,7 +201,8 @@ function login_(ss, d) {
     const poe = function (c, v) { linha[col[c] - 1] = v; };
     poe('Usuário', nick); poe('Senha/Código', codigo); poe('Perfil', tipo); poe('Celular', fmtTel_(tel));
     poe('Criado em', agora_());
-    if (dataHoje_() <= LIBERA_CADASTROS_ATE) poe('LIBERADO', 'X'); // promoção de lançamento poe('Nome', nome); poe('E-mail', email); poe('CEP', fmtCep_(cep)); poe('Número', num);
+    poe('Nome', nome); poe('E-mail', email); poe('CEP', fmtCep_(cep)); poe('Número', num);
+    if (dataHoje_() <= LIBERA_CADASTROS_ATE) poe('LIBERADO', 'X'); // promoção de lançamento
     if (end && !end.inexistente) { poe('Endereço', end.endereco); poe('Bairro', end.bairro); poe('Cidade', end.cidade); poe('UF', end.uf); }
     const rg = sh.getRange(LINHA_USUARIOS_KEY, 1, 1, linha.length).setNumberFormat('@').setValues([linha]);
     estilo_(rg, false);
