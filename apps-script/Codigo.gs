@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0010';
-const VERSAO_SITE = '0012';
+const VERSAO_PLANILHA = '0011';
+const VERSAO_SITE = '0013';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
@@ -24,13 +24,15 @@ const CAB_RES = ['Sala', 'Nick', 'Telefone', 'Acertos', 'Erros', 'Respondidas', 
 const TAM_TEXTO = 10, TAM_CAB = 13; // cabeçalho 3 tamanhos maior
 const COR_PROFESSOR = '#b6d7a8'; // verde claro 1
 const MAX_QUESTOES_SALA = 300;
+const CAB_FREE = ['Nick', 'Acertos', 'Erros', 'Hoje', 'Atual', 'Vistas', 'Último acesso'];
+const LIMITE_FREE = 10;
 const LINHAS_ENTRE_CONTATOS = 3; // linhas em branco entre uma mensagem e outra
 const ABAS_PROVA_OK = /^(ENEM|FUVEST|UNICAMP|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE)$/;
 
 /** Única função do menu EXECUTAR: monta as abas e confere a pasta de questões. */
 function executar() {
   const ss = SpreadsheetApp.getActive();
-  criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss)); criaContato_(ss); abaSalas_(ss); abaRes_(ss);
+  criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss)); criaContato_(ss); abaSalas_(ss); abaRes_(ss); abaFree_(ss);
   ['ENEM', 'FUVEST', 'UNICAMP'].forEach(function (g) { abaProva_(ss, g); });
   const comEnd = preencheEnderecos_(ss);
   const p1 = ss.getSheetByName('Página1');
@@ -72,6 +74,7 @@ function trata_(d) {
     else if (d.acao === 'ranking') r = ranking_(ss);
     else if (d.acao === 'prof') r = comTrava_(function () { return professor_(ss, d); });
     else if (d.acao === 'admin') r = comTrava_(function () { return admin_(ss, d); });
+    else if (d.acao === 'free') r = comTrava_(function () { return free_(ss, d); });
     else if (d.acao === 'minhasSalas') r = minhasSalas_(ss, d);
     else if (d.acao === 'sala') r = salaAluno_(ss, d);
     else if (d.acao === 'contato') r = comTrava_(function () { return contato_(ss, d); });
@@ -851,6 +854,94 @@ function admin_(ss, d) {
   }
   log_(ss, 'Planilha', 'SUPREME ' + eu.nick + ': ' + op + ' ' + String(d.alvo || d.sala || d.telefone || ''));
   return { ok: true };
+}
+
+// ================= FREE (10 por dia, múltipla escolha, banco do Sabichando) =================
+function abaFree_(ss) {
+  let sh = ss.getSheetByName('FREE');
+  if (sh) return sh;
+  sh = ss.insertSheet('FREE');
+  estilo_(sh.getRange(1, 1, 1, CAB_FREE.length).setValues([CAB_FREE]), true).setBackground('#13235b').setFontColor('#ffffff');
+  sh.setFrozenRows(1); sh.setColumnWidth(6, 260);
+  sh.getRange('A:G').setNumberFormat('@');
+  return sh;
+}
+
+/** Banco free.json da pasta do Drive (3 opções; a certa é sempre a primeira). */
+function freeQuestao_(i) {
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('free-' + i);
+  if (c) return JSON.parse(c);
+  const lista = lerArquivo_('free.json');
+  const tudo = { 'free-n': String(lista.length) };
+  lista.forEach(function (q, j) { tudo['free-' + j] = JSON.stringify(q); });
+  try { cache.putAll(tudo, 21600); } catch (err) { /* segue sem cache */ }
+  return lista[i];
+}
+
+function freeTotal_() {
+  const n = CacheService.getScriptCache().get('free-n');
+  if (n) return Number(n);
+  freeQuestao_(0);
+  return Number(CacheService.getScriptCache().get('free-n')) || lerArquivo_('free.json').length;
+}
+
+function free_(ss, d) {
+  const u = autentica_(ss, d);
+  if (!u) return { ok: false, login: true, erro: 'Crie sua conta ou entre para usar o Free.' };
+  const sh = abaFree_(ss);
+  const achado = sh.getRange('A:A').createTextFinder(u.nick).matchEntireCell(true).matchCase(true).findNext();
+  let linha;
+  if (achado && achado.getRow() > 1) linha = achado.getRow();
+  else {
+    sh.insertRowBefore(2); // novo no topo
+    estilo_(sh.getRange(2, 1, 1, CAB_FREE.length).setNumberFormat('@').setValues([[u.nick, '0', '0', '', '', '', agora_()]]).setBackground(null), false);
+    linha = 2;
+  }
+  const v = sh.getRange(linha, 1, 1, CAB_FREE.length).getValues()[0].map(String);
+  const reg = { acertos: Number(v[1]) || 0, erros: Number(v[2]) || 0, hoje: v[3], atual: v[4], vistas: v[5] ? v[5].split(',') : [] };
+  let [dia, feitas] = reg.hoje.split('|');
+  feitas = dia === dataHoje_() ? Number(feitas) || 0 : 0;
+  const grava = function () {
+    if (u.comoPor) return; // SUPREME vendo como: não grava
+    sh.getRange(linha, 2, 1, 6).setNumberFormat('@').setValues([[String(reg.acertos), String(reg.erros),
+      dataHoje_() + '|' + feitas, reg.atual, reg.vistas.join(','), agora_()]]);
+  };
+
+  if (d.op === 'responder') {
+    if (reg.atual === '') return { ok: false, erro: 'Carregue a próxima questão.' };
+    const [si, ordem] = reg.atual.split(':');
+    const i = Number(si), q = freeQuestao_(i);
+    // d.k = posição na tela; a certa (índice 0 no banco) está na posição ordem.indexOf('0')
+    const certa = String(ordem || '012').indexOf('0');
+    const certo = Number(d.k) === certa;
+    if (certo) reg.acertos++; else reg.erros++;
+    if (reg.vistas.indexOf(String(i)) < 0) reg.vistas.push(String(i));
+    reg.atual = '';
+    grava();
+    return { ok: true, certo: certo, certa: certa, texto: q.o[0], explicacao: q.e || '', fonte: q.f || {} };
+  }
+
+  // próxima questão
+  let i, ordem;
+  if (reg.atual !== '') { // a que ficou aberta não gasta outra
+    i = Number(reg.atual.split(':')[0]); ordem = reg.atual.split(':')[1] || '012';
+  } else {
+    if (feitas >= LIMITE_FREE) return { ok: false, limite: true, erro: 'Você já fez as questões de hoje. Volte amanhã!' };
+    const n = freeTotal_();
+    if (reg.vistas.length >= n) reg.vistas = [];
+    const livres = [];
+    for (let j = 0; j < n; j++) if (reg.vistas.indexOf(String(j)) < 0) livres.push(j);
+    i = livres[Math.floor(Math.random() * livres.length)];
+    const p = [0, 1, 2];
+    for (let a = p.length - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); const t = p[a]; p[a] = p[b]; p[b] = t; }
+    ordem = p.join('');
+    reg.atual = i + ':' + ordem; feitas++;
+    grava();
+  }
+  const q = freeQuestao_(i);
+  // só o texto, na ordem embaralhada (o site não sabe qual é a certa)
+  return { ok: true, q: { cat: q.cat, p: q.p, opcoes: ordem.split('').map(function (k) { return q.o[Number(k)]; }) } };
 }
 
 // ================= ABAS FIXAS =================

@@ -19,6 +19,8 @@ Questões reais do ENEM, da FUVEST e de concursos públicos, em formato PROVÃO:
 
 Questões de **digitar** (marcadas como "adaptada"): quando todas as alternativas são números ou uma palavra só, o aluno digita a resposta. Se travar, pode abrir as alternativas.
 
+Free (`free/`): só com conta; 10 questões de múltipla escolha por dia, do banco do Sabichando (arquivo `free.json` no Drive). Não mostra quantidades.
+
 Acesso: sem login, 5 questões de amostra por prova; com conta, 3 por dia; com X na coluna LIBERADO da aba KEY, todas.
 
 Professores: conta de Professor com X em LIBERADO cria salas (página `professor/`), sorteia questões por prova, ano e área e inclui alunos pelo telefone. Alunos veem as salas na página inicial; questões de sala não gastam o limite diário.
@@ -34,6 +36,6 @@ Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posi
 
 Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou bancas. Pedidos de remoção são atendidos.
 
-Versão: site 0012 · planilha 0010
+Versão: site 0013 · planilha 0011
 
 Créditos: SHINO @CQCFODA

@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0012';
+const VERSAO_SITE = '0013';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -122,15 +122,29 @@ function rodape() {
 // ====== LOGIN / CADASTRO (todas as páginas) ======
 function statusAcesso() {
   const s = sessao.get();
-  if (!s) return '';
+  if (!s || /\/free\/?$/.test(location.pathname)) return ''; // no Free não mostra quantidade
   if (s.acesso === 'total') return '<span class="selo ok">Acesso total</span>';
   const r = s.restantes == null ? LIMITE_DIA : s.restantes;
   return `<span class="selo">${r} de ${LIMITE_DIA} questões hoje</span>`;
 }
 
+function linkFree() {
+  const s = sessao.get(), nav = document.querySelector('header nav');
+  const ja = document.querySelector('#nav-free');
+  if (!s) { if (ja) ja.remove(); document.querySelectorAll('.so-logado').forEach((e) => { e.hidden = true; }); return; }
+  document.querySelectorAll('.so-logado').forEach((e) => { e.hidden = false; });
+  if (ja) return;
+  const a = document.createElement('a');
+  a.id = 'nav-free'; a.href = BASE + 'free/'; a.textContent = 'Free';
+  if (location.pathname.replace(/\/$/, '').endsWith('/free')) a.className = 'ativo';
+  if (nav) nav.appendChild(a);
+  else { const n = document.createElement('nav'); n.appendChild(a); document.querySelector('header .logo').after(n); }
+}
+
 function montaLogin(aoEntrar) {
   const box = $('#login');
   if (!box) return;
+  linkFree();
   const s = sessao.get();
   if (s) {
     if (s.como) {
@@ -969,4 +983,49 @@ async function iniciaAdmin() {
   carregaUsuarios();
 }
 
-window.BG = { iniciaHome, iniciaProvao, iniciaContato, iniciaSala, iniciaProfessor, iniciaAdmin, _teste: { codifica, decodifica, juntaProgresso } };
+// ====== FREE (10 por dia, múltipla escolha; só com conta) ======
+async function iniciaFree() {
+  rodape(); montaLogin(() => location.reload());
+  const app = $('#free');
+  if (!sessao.get()) {
+    app.innerHTML = '<div class="vazio"><h2>Crie sua conta grátis</h2><p>O Free é para quem tem conta.</p><p><button id="f-cad">Criar conta</button> <button id="f-ent" class="sec">Entrar</button></p></div>';
+    $('#f-cad').onclick = () => abreModal('cadastro', () => location.reload());
+    $('#f-ent').onclick = () => abreModal('entrar', () => location.reload());
+    return;
+  }
+  let timer = null;
+  async function proxima() {
+    if (timer) { clearTimeout(timer); timer = null; }
+    app.innerHTML = '<div class="questao"><p class="muted">Carregando…</p></div>';
+    const r = await api({ acao: 'free', op: 'questao', ...credenciais() });
+    if (!r.ok) {
+      app.innerHTML = `<div class="questao vazio"><h2>${r.limite ? 'Até amanhã!' : 'Ops'}</h2><p>${esc(r.erro)}</p>${r.limite ? '' : '<button id="tenta">Tentar de novo</button>'}</div>`;
+      if (!r.limite) $('#tenta').onclick = proxima;
+      return;
+    }
+    const q = r.q;
+    app.innerHTML = `<div class="questao">
+      <div class="cab"><span class="tag">${esc(q.cat)}</span></div>
+      <div class="intro"><p>${esc(q.p)}</p></div>
+      <div class="alts">${q.opcoes.map((t, k) => `<button class="alt" data-k="${k}"><b>${'ABC'[k]}</b><span>${esc(t)}</span></button>`).join('')}</div>
+      <div class="feed"></div>
+      <div class="acoes"><span></span><button class="prox" hidden>Próxima ›</button></div></div>`;
+    const botoes = app.querySelectorAll('.alt');
+    app.querySelector('.prox').onclick = proxima;
+    botoes.forEach((b) => { b.onclick = async () => {
+      botoes.forEach((x) => { x.disabled = true; }); b.classList.add('marcada');
+      const x = await api({ acao: 'free', op: 'responder', k: Number(b.dataset.k), ...credenciais() });
+      if (!x.ok) { app.querySelector('.feed').innerHTML = `<div class="ruim">${esc(x.erro)}</div>`; botoes.forEach((y) => { y.disabled = false; }); return; }
+      botoes.forEach((y) => { if (Number(y.dataset.k) === x.certa) y.classList.add('certa'); });
+      if (!x.certo) b.classList.add('errada');
+      const fonte = x.fonte && x.fonte.url ? ` <a href="${esc(x.fonte.url)}" target="_blank" rel="noopener">Fonte: ${esc(x.fonte.nome || 'ver')}</a>` : '';
+      app.querySelector('.feed').innerHTML = `<div class="${x.certo ? 'ok' : 'ruim'}">${x.certo ? '✔ Acertou! <span class="muted">Indo para a próxima…</span>' : '✘ Errou.'} Resposta: <b>${esc(x.texto)}</b>
+        ${x.explicacao ? `<p class="muted">${esc(x.explicacao)}</p>` : ''}${fonte}</div>`;
+      app.querySelector('.prox').hidden = false;
+      if (x.certo) timer = setTimeout(proxima, ESPERA_AUTO + 1000);
+    }; });
+  }
+  proxima();
+}
+
+window.BG = { iniciaFree, iniciaHome, iniciaProvao, iniciaContato, iniciaSala, iniciaProfessor, iniciaAdmin, _teste: { codifica, decodifica, juntaProgresso } };

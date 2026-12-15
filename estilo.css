@@ -125,3 +125,5 @@ main.largo{max-width:1100px}
 .lq-resumo{margin:6px 0;color:var(--muted);font-size:.9rem}
 .lq-full .alts div.alt{cursor:default}
 #leitor{max-height:70vh;overflow:auto}
+.card[hidden]{display:none}
+.feed a{font-size:.85rem}
