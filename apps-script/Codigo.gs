@@ -476,8 +476,11 @@ function ativos_(ss) {
     const iU = cab.indexOf('Último acesso');
     if (iU < 0) return;
     sh.getRange(2, 1, sh.getLastRow() - 1, cab.length).getValues().forEach(function (l) {
-      const m = String(l[iU]).match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-      if (l[0] && m && new Date(+m[3], +m[2] - 1, +m[1]).getTime() >= limite) nicks[l[0]] = 1;
+      const v = l[iU];
+      let t = v instanceof Date ? v.getTime() : 0;
+      const m = !t && String(v).match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (m) t = new Date(+m[3], +m[2] - 1, +m[1]).getTime();
+      if (l[0] && t >= limite) nicks[l[0]] = 1;
     });
   });
   const n = Object.keys(nicks).length;
