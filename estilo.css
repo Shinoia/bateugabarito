@@ -86,3 +86,24 @@ button.sec{background:#fff;color:var(--azul)}
 .contato small{color:var(--azul2)}
 .isca{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .caixa small.end{color:var(--azul2);min-height:0}
+.botao-link{display:inline-block;background:var(--amarelo);color:var(--azul);font-weight:700;border-radius:8px;padding:6px 10px;text-decoration:none;font-size:.85rem}
+.tipo-conta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.caixa-tipo{position:relative;cursor:pointer}
+.caixa-tipo input{position:absolute;opacity:0}
+.caixa-tipo span{display:block;text-align:center;border:2px solid var(--borda);border-radius:12px;padding:14px 6px;font-weight:700}
+.caixa-tipo input:checked+span{border-color:var(--azul2);background:#eef1fb;color:var(--azul)}
+.caixa-tipo input:focus-visible+span{outline:2px solid var(--amarelo)}
+#minhas-salas .card h3{margin:0 0 4px;color:var(--azul)}
+.bloco-form{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.bloco-form input[type=number]{width:80px}
+.questao label{display:grid;gap:4px;font-weight:600;margin-bottom:8px}
+.lista{list-style:none;padding:0;margin:8px 0}
+.lista li{display:flex;justify-content:space-between;border-bottom:1px solid var(--borda);padding:6px 0}
+.sala-card{background:#fff;border:1px solid var(--borda);border-radius:14px;padding:16px;margin:12px 0}
+.sala-topo h3{margin:0;color:var(--azul)}
+.alunos{width:100%;border-collapse:collapse;margin:10px 0;font-size:.9rem}
+.alunos td,.alunos th{border-bottom:1px solid var(--borda);padding:6px 4px;text-align:left}
+.alunos select{padding:4px;font-size:.85rem}
+.add-aluno{display:flex;gap:8px}
+.add-aluno input{flex:1;min-width:0}
+.sala-acoes{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}

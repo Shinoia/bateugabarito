@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0006';
+const VERSAO_SITE = '0007';
 const LIMITE_DIA = 3;
 
 const BASE = new URL('.', document.currentScript.src).href;
@@ -75,6 +75,7 @@ const sessao = {
   get() { return ls.get('sessao', null); },
   set(s) { ls.set('sessao', s); },
   atualiza(r) { const s = this.get(); if (s && r && r.acesso) { s.acesso = r.acesso; s.restantes = r.restantes; this.set(s); } },
+  professor() { const s = this.get(); return !!(s && s.perfil === 'PROFESSOR'); },
   sair() { ls.del('sessao'); ls.del('remoto'); },
 };
 
@@ -97,7 +98,9 @@ function montaLogin(aoEntrar) {
   if (!box) return;
   const s = sessao.get();
   if (s) {
-    box.innerHTML = `<span>Olá, <b>${esc(s.nick)}</b></span> ${statusAcesso()} <button class="link" id="sair">Sair</button>`;
+    const area = sessao.professor() ? `<a class="botao-link" href="${BASE}professor/">Área do professor</a>`
+      : `<a class="botao-link" href="${BASE}#minhas-salas">Minhas salas</a>`;
+    box.innerHTML = `<span>Olá, <b>${esc(s.nick)}</b></span> ${statusAcesso()} ${area} <button class="link" id="sair">Sair</button>`;
     $('#sair').onclick = () => { sessao.sair(); location.reload(); };
     return;
   }
@@ -113,6 +116,10 @@ function abreModal(modo, aoEntrar) {
   m.innerHTML = `<div class="fundo-modal"></div><form class="caixa" id="f-conta" novalidate>
     <button type="button" class="fechar" aria-label="Fechar">×</button>
     <h2>${cad ? 'Criar conta' : 'Entrar'}</h2>
+    ${cad ? `<div class="tipo-conta" role="radiogroup" aria-label="Tipo de conta">
+      <label class="caixa-tipo"><input type="radio" name="c-tipo" value="ALUNO"><span>🎒 Aluno</span></label>
+      <label class="caixa-tipo"><input type="radio" name="c-tipo" value="PROFESSOR"><span>🍎 Professor</span></label>
+    </div>` : ''}
     <label>Nick <input id="c-nick" maxlength="20" autocomplete="username" required></label>
     <label>Código (senha) <input id="c-cod" type="password" maxlength="20" autocomplete="${cad ? 'new-password' : 'current-password'}" required></label>
     ${cad ? `
@@ -153,7 +160,9 @@ function abreModal(modo, aoEntrar) {
     if (!/^[A-Za-z0-9_]{3,20}$/.test(d.nick)) { msg.textContent = 'Nick: 3 a 20 letras, números ou _.'; return; }
     if (d.codigo.length < 4) { msg.textContent = 'Código: pelo menos 4 caracteres.'; return; }
     if (cad) {
-      Object.assign(d, { cadastro: true, nome: $('#c-nome').value.trim(), telefone: $('#c-tel').value, email: $('#c-email').value.trim(),
+      const tipo = document.querySelector('input[name="c-tipo"]:checked');
+      if (!tipo) { msg.textContent = 'Escolha: Aluno ou Professor.'; return; }
+      Object.assign(d, { cadastro: true, tipo: tipo.value, nome: $('#c-nome').value.trim(), telefone: $('#c-tel').value, email: $('#c-email').value.trim(),
         cep: $('#c-cep').value, numero: $('#c-num').value.trim(), aceite: $('#c-aceite').checked });
       if (d.nome.split(/\s+/).length < 2) { msg.textContent = 'Informe nome e sobrenome.'; return; }
       if (!/^\d{10,11}$/.test(d.telefone.replace(/\D/g, ''))) { msg.textContent = 'Telefone com DDD (10 ou 11 números).'; return; }
@@ -166,7 +175,7 @@ function abreModal(modo, aoEntrar) {
     const r = await api(d);
     $('#c-ok').disabled = false;
     if (!r.ok) { msg.textContent = r.erro || 'Não deu certo.'; return; }
-    sessao.set({ nick: d.nick, codigo: d.codigo, acesso: r.acesso, restantes: r.restantes });
+    sessao.set({ nick: d.nick, codigo: d.codigo, acesso: r.acesso, restantes: r.restantes, perfil: r.perfil, liberado: r.liberado });
     ls.set('remoto', r.progresso || {});
     fecha();
     if (aoEntrar) aoEntrar(); else location.reload();
@@ -177,6 +186,7 @@ function abreModal(modo, aoEntrar) {
 async function iniciaHome() {
   montaLogin();
   rodape();
+  minhasSalasHome();
   const lista = $('#ranking');
   const r = await api({ acao: 'ranking' });
   if (!lista) return;
@@ -186,6 +196,75 @@ async function iniciaHome() {
   lista.innerHTML = abas.map((aba) => `
     <div class="rank"><h3>${esc(aba)}</h3><ol>${r.ranking[aba].map((u) =>
       `<li><span>${esc(u.nick)}</span><b>${u.acertos}</b><small>${u.pct}%</small></li>`).join('')}</ol></div>`).join('');
+}
+
+// ====== UMA QUESTÃO NA TELA (PROVÃO e salas) ======
+function credenciais() { const s = sessao.get(); return s ? { nick: s.nick, codigo: s.codigo } : {}; }
+
+/** Mostra a questão q em box. o: {prova, pos, extra, tags, rolar, aoResponder(certo), aoPular, aoProxima} */
+function mostraQuestao(box, q, o) {
+  const digitar = q.tipo === 'digitar';
+  box.innerHTML = `
+    <div class="cab"><span class="tag">${esc(q.area)}</span>${q.disc !== q.area ? `<span class="tag">${esc(q.disc)}</span>` : ''}
+      <span class="tag">${esc(q.orgao || o.prova)} ${q.ano}</span>${digitar ? '<span class="tag adapt">adaptada</span>' : ''}${(o.tags || []).join('')}</div>
+    <div class="ctx">${md(q.ctx)}</div>
+    ${q.intro ? `<div class="intro">${md(q.intro)}</div>` : ''}
+    <div class="resp"></div>
+    <div class="feed"></div>
+    <div class="acoes">${o.aoPular ? '<button class="link pular">Pular</button>' : ''}<button class="prox" hidden>Próxima ›</button></div>
+    <small class="fonte">Fonte: ${esc(q.fonte)}${digitar ? ' — adaptada para resposta digitada' : ''}</small>`;
+  const $b = (s) => box.querySelector(s);
+  if (o.aoPular) $b('.pular').onclick = o.aoPular;
+  $b('.prox').onclick = o.aoProxima;
+
+  async function confere(tipo, resposta) {
+    $b('.feed').innerHTML = '<div class="muted">Conferindo…</div>';
+    const r = await api({ acao: 'responder', prova: o.prova, pos: o.pos, tipo, resposta, ...(o.extra || {}), ...credenciais() });
+    if (!r.ok) { $b('.feed').innerHTML = `<div class="ruim">${esc(r.erro || 'Erro ao conferir.')}</div>`; return null; }
+    return r;
+  }
+  function fim(certo, texto) {
+    $b('.feed').innerHTML = `<div class="${certo ? 'ok' : 'ruim'}">${certo ? '✔ Acertou!' : '✘ Errou.'} ${texto}</div>`;
+    if (o.aoPular) $b('.pular').hidden = true;
+    $b('.prox').hidden = false; $b('.prox').focus({ preventScroll: true });
+    o.aoResponder(certo);
+  }
+  function alternativas() {
+    $b('.resp').innerHTML = '<div class="alts">' + q.alts.map((a) => `
+      <button class="alt" data-l="${a.l}"><b>${a.l}</b><span>${a.img ? `<img src="${esc(url(a.img))}" alt="Alternativa ${a.l}">` : ''}${a.t ? md(a.t) : ''}</span></button>`).join('') + '</div>';
+    const botoes = box.querySelectorAll('.alt');
+    botoes.forEach((b) => {
+      b.onclick = async () => {
+        botoes.forEach((x) => { x.disabled = true; });
+        b.classList.add('marcada');
+        const r = await confere('letra', b.dataset.l);
+        if (!r) { botoes.forEach((x) => { x.disabled = false; }); b.classList.remove('marcada'); return; }
+        botoes.forEach((x) => { if (x.dataset.l === r.c) x.classList.add('certa'); });
+        if (!r.certo) b.classList.add('errada');
+        fim(r.certo, `Resposta: <b>${esc(r.c)}</b>`);
+      };
+    });
+  }
+  function campoDigitar() {
+    const dica = q.modo === 'numero' ? 'Digite só o número (ex.: 24 ou 12,5)' : 'Digite a resposta';
+    $b('.resp').innerHTML = `
+      <form class="digitar">
+        <input class="dig" autocomplete="off" placeholder="${dica}" ${q.modo === 'numero' ? 'inputmode="decimal"' : ''} required>
+        <button>Responder</button>
+      </form>
+      <button class="link ver-alts">Não sei digitar, mostrar alternativas</button>`;
+    $b('.ver-alts').onclick = alternativas;
+    $b('form.digitar').onsubmit = async (ev) => {
+      ev.preventDefault();
+      $b('.dig').disabled = true; $b('form.digitar button').disabled = true;
+      const r = await confere('digitar', $b('.dig').value);
+      if (!r) { $b('.dig').disabled = false; $b('form.digitar button').disabled = false; return; }
+      $b('.ver-alts').remove();
+      fim(r.certo, `Resposta: <b>${esc(r.texto)}</b> (alternativa ${esc(r.c)})`);
+    };
+  }
+  if (digitar) campoDigitar(); else alternativas();
+  if (o.rolar) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ====== PROVÃO ======
@@ -305,7 +384,6 @@ async function iniciaProvao(chave) {
       Object.keys(pa).sort().map((a) => `<tr><td>${esc(a)}</td><td>${pa[a][0]}</td><td>${pa[a][1]}</td><td>${pa[a][0] + pa[a][1]}/${pa[a][2]}</td></tr>`).join('') + '</table>';
   }
 
-  function credenciais() { const s = sessao.get(); return s ? { nick: s.nick, codigo: s.codigo } : {}; }
   const cacheQ = {};
   function buscaQuestao(i) {
     if (!cacheQ[i]) cacheQ[i] = api({ acao: 'questao', prova: chave, pos: i, ...credenciais() }).then((r) => { if (!r.ok) delete cacheQ[i]; return r; });
@@ -354,73 +432,20 @@ async function iniciaProvao(chave) {
 
   let primeira = true;
   function mostra(q, i) {
-    const box = $('#questao');
-    const digitar = q.tipo === 'digitar';
-    box.innerHTML = `
-      <div class="cab"><span class="tag">${esc(q.area)}</span>${q.disc !== q.area ? `<span class="tag">${esc(q.disc)}</span>` : ''}
-        <span class="tag">${esc(q.orgao || chave)} ${q.ano}</span>${digitar ? '<span class="tag adapt">adaptada</span>' : ''}${amostra.has(i) ? '<span class="tag gratis">amostra grátis</span>' : ''}</div>
-      <div class="ctx">${md(q.ctx)}</div>
-      ${q.intro ? `<div class="intro">${md(q.intro)}</div>` : ''}
-      <div id="resp"></div>
-      <div id="feed" class="feed"></div>
-      <div class="acoes"><button class="link" id="pular">Pular</button><button id="prox" hidden>Próxima ›</button></div>
-      <small class="fonte">Fonte: ${esc(q.fonte)}${digitar ? ' — adaptada para resposta digitada' : ''}</small>`;
-    $('#pular').onclick = () => { fila.push(i); proxima(); };
-    $('#prox').onclick = proxima;
-    if (digitar) campoDigitar(q, i); else alternativas(q, i);
-    if (!primeira) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    mostraQuestao($('#questao'), q, {
+      prova: chave, pos: i, rolar: !primeira,
+      tags: amostra.has(i) ? ['<span class="tag gratis">amostra grátis</span>'] : [],
+      aoResponder: (certo) => registra(i, certo),
+      aoPular: () => { fila.push(i); proxima(); },
+      aoProxima: proxima,
+    });
     primeira = false;
   }
 
-  async function confere(i, tipo, resposta) {
-    $('#feed').innerHTML = '<div class="muted">Conferindo…</div>';
-    const r = await api({ acao: 'responder', prova: chave, pos: i, tipo, resposta, ...credenciais() });
-    if (!r.ok) { $('#feed').innerHTML = `<div class="ruim">${esc(r.erro || 'Erro ao conferir.')}</div>`; return null; }
-    return r;
-  }
-
-  function alternativas(q, i) {
-    $('#resp').innerHTML = '<div class="alts">' + q.alts.map((a) => `
-      <button class="alt" data-l="${a.l}"><b>${a.l}</b><span>${a.img ? `<img src="${esc(url(a.img))}" alt="Alternativa ${a.l}">` : ''}${a.t ? md(a.t) : ''}</span></button>`).join('') + '</div>';
-    const botoes = document.querySelectorAll('.alt');
-    botoes.forEach((b) => {
-      b.onclick = async () => {
-        botoes.forEach((x) => { x.disabled = true; });
-        b.classList.add('marcada');
-        const r = await confere(i, 'letra', b.dataset.l);
-        if (!r) { botoes.forEach((x) => { x.disabled = false; }); b.classList.remove('marcada'); return; }
-        botoes.forEach((x) => { if (x.dataset.l === r.c) x.classList.add('certa'); });
-        if (!r.certo) b.classList.add('errada');
-        registra(i, r.certo, `Resposta: <b>${esc(r.c)}</b>`);
-      };
-    });
-  }
-
-  function campoDigitar(q, i) {
-    const dica = q.modo === 'numero' ? 'Digite só o número (ex.: 24 ou 12,5)' : 'Digite a resposta';
-    $('#resp').innerHTML = `
-      <form id="f-dig" class="digitar">
-        <input id="dig" autocomplete="off" placeholder="${dica}" ${q.modo === 'numero' ? 'inputmode="decimal"' : ''} required>
-        <button>Responder</button>
-      </form>
-      <button class="link" id="ver-alts">Não sei digitar, mostrar alternativas</button>`;
-    $('#ver-alts').onclick = () => alternativas(q, i);
-    $('#f-dig').onsubmit = async (ev) => {
-      ev.preventDefault();
-      $('#dig').disabled = true; $('#f-dig button').disabled = true;
-      const r = await confere(i, 'digitar', $('#dig').value);
-      if (!r) { $('#dig').disabled = false; $('#f-dig button').disabled = false; return; }
-      $('#ver-alts').remove();
-      registra(i, r.certo, `Resposta: <b>${esc(r.texto)}</b> (alternativa ${esc(r.c)})`);
-    };
-  }
-
-  function registra(i, certo, texto) {
+  function registra(i, certo) {
     st[i] = certo ? 1 : 2;
     const g = grupoDe(i);
     salvaLocal(g); sujos.add(g); pendentes++;
-    $('#feed').innerHTML = `<div class="${certo ? 'ok' : 'ruim'}">${certo ? '✔ Acertou!' : '✘ Errou.'} ${texto}</div>`;
-    $('#pular').hidden = true; $('#prox').hidden = false; $('#prox').focus({ preventScroll: true });
     placar();
     const s = sessao.get();
     if (pendentes >= 10 || (s && s.acesso !== 'total')) sincroniza();
@@ -452,4 +477,219 @@ function iniciaContato() {
   api({ acao: 'versao' });
 }
 
-window.BG = { iniciaHome, iniciaProvao, iniciaContato, _teste: { codifica, decodifica, juntaProgresso } };
+// ====== MINHAS SALAS (aluno, página inicial) ======
+async function minhasSalasHome() {
+  const box = $('#minhas-salas');
+  const s = sessao.get();
+  if (!box || !s || sessao.professor()) return;
+  box.hidden = false;
+  box.innerHTML = '<h2>Minhas salas</h2><p class="muted">Carregando…</p>';
+  const r = await api({ acao: 'minhasSalas', ...credenciais() });
+  if (!r.ok) { box.innerHTML = `<h2>Minhas salas</h2><p class="muted">${esc(r.erro)}</p>`; return; }
+  if (!r.salas.length) {
+    box.innerHTML = '<h2>Minhas salas</h2><p class="muted">Você ainda não está em nenhuma sala. Seu professor inclui você pelo telefone do cadastro.</p>';
+    return;
+  }
+  box.innerHTML = '<h2>Minhas salas</h2><div class="cards">' + r.salas.map((x) => `
+    <a class="card" href="${BASE}sala/?id=${encodeURIComponent(x.id)}"><h3>${esc(x.nome)}</h3>
+      <p>Professor: ${esc(x.professor)}</p><p>${x.respondidas}/${x.total} feitas · ✔ ${x.acertos}</p></a>`).join('') + '</div>';
+}
+
+// ====== SALA (aluno responde as questões escolhidas pelo professor) ======
+async function iniciaSala() {
+  rodape(); montaLogin(() => location.reload());
+  const app = $('#sala');
+  const id = new URLSearchParams(location.search).get('id') || '';
+  if (!sessao.get()) { app.innerHTML = '<div class="vazio"><h2>Entre na sua conta</h2><p>As salas são só para alunos cadastrados.</p></div>'; return; }
+  const r = await api({ acao: 'sala', sala: id, ...credenciais() });
+  if (!r.ok) { app.innerHTML = `<div class="vazio"><p>${esc(r.erro)}</p></div>`; return; }
+  const sala = r.sala, resp = r.respostas || {};
+  $('#titulo-sala').textContent = sala.nome;
+  const todas = sala.questoes;
+  let fila = todas.filter((k) => !(k in resp));
+  app.innerHTML = `<div class="barra"><span class="muted">Professor: ${esc(sala.professor)}</span><div id="placar" class="placar"></div></div>
+    <div id="questao" class="questao"></div>`;
+  function placar() {
+    const ks = Object.keys(resp), ac = ks.filter((k) => resp[k]).length;
+    $('#placar').innerHTML = `<span>${ks.length}/${todas.length}</span><span class="ok">✔ ${ac}</span><span class="ruim">✘ ${ks.length - ac}</span>`;
+  }
+  let primeira = true;
+  async function proxima() {
+    placar();
+    const box = $('#questao');
+    if (!fila.length) { box.innerHTML = '<div class="vazio"><h2>Sala concluída! 🎉</h2><p>Você respondeu todas as questões desta sala.</p></div>'; return; }
+    const k = fila.shift(); const [prova, pos] = k.split(':');
+    box.innerHTML = '<p class="muted">Carregando questão…</p>';
+    const q = await api({ acao: 'questao', prova, pos: Number(pos), sala: sala.id, ...credenciais() });
+    if (!q.ok) { fila.unshift(k); box.innerHTML = `<div class="vazio"><p>${esc(q.erro)}</p><button id="tenta">Tentar de novo</button></div>`; $('#tenta').onclick = proxima; return; }
+    mostraQuestao(box, q.q, { prova, pos: Number(pos), extra: { sala: sala.id }, rolar: !primeira,
+      tags: ['<span class="tag gratis">sala</span>'],
+      aoResponder: (certo) => { resp[k] = certo; placar(); },
+      aoPular: () => { fila.push(k); proxima(); }, aoProxima: proxima });
+    primeira = false;
+  }
+  proxima();
+}
+
+// ====== ÁREA DO PROFESSOR ======
+async function iniciaProfessor() {
+  rodape(); montaLogin(() => location.reload());
+  const app = $('#prof');
+  const s = sessao.get();
+  if (!s) { app.innerHTML = '<div class="vazio"><h2>Entre com sua conta de professor</h2></div>'; return; }
+  if (!sessao.professor()) { app.innerHTML = '<div class="vazio"><h2>Área só para professores</h2><p>Sua conta é de aluno.</p></div>'; return; }
+  // índices públicos (sem texto nem gabarito) para sortear questões
+  const idx = {};
+  for (const p of ['ENEM', 'FUVEST']) {
+    try { idx[p] = await (await fetch(url(`dados/${p.toLowerCase()}/indice.json`), { cache: 'no-cache' })).json(); } catch (e) { /* sem índice */ }
+  }
+  const anoDe = (id) => Number(id.split('-')[1]);
+  let salas = [], blocos = [];
+
+  async function prof(op, dados) {
+    const r = await api({ acao: 'prof', op, ...dados, ...credenciais() });
+    if (r.ok && r.salas) salas = r.salas;
+    return r;
+  }
+
+  function disponiveis(b) {
+    const ix = idx[b.prova]; if (!ix) return [];
+    const out = [];
+    ix.ids.forEach((id, i) => { if (anoDe(id) === b.ano && (!b.area || ix.areas[i] === b.area)) out.push(i); });
+    return out;
+  }
+
+  function telaBlocos() {
+    const total = blocos.reduce((t, b) => t + b.qtd, 0);
+    $('#blocos').innerHTML = blocos.length ? '<ul class="lista">' + blocos.map((b, j) => `
+      <li><span>${b.qtd} × ${b.prova} ${b.ano}${b.area ? ' · ' + esc(b.area) : ''}</span><button class="link perigo" data-j="${j}">remover</button></li>`).join('') +
+      `</ul><p><b>Total: ${total} questões</b></p>` : '<p class="muted">Nenhum bloco ainda.</p>';
+    document.querySelectorAll('#blocos [data-j]').forEach((b) => { b.onclick = () => { blocos.splice(Number(b.dataset.j), 1); telaBlocos(); }; });
+  }
+
+  function preencheAnos() {
+    const p = $('#b-prova').value, ix = idx[p];
+    $('#b-ano').innerHTML = (ix ? ix.anos : []).map((a) => `<option>${a}</option>`).join('');
+    $('#b-area').innerHTML = '<option value="">Todas as áreas</option>' + (ix ? [...new Set(ix.areas)].sort() : []).map((a) => `<option>${esc(a)}</option>`).join('');
+    contaDisp();
+  }
+  function contaDisp() {
+    const b = { prova: $('#b-prova').value, ano: Number($('#b-ano').value), area: $('#b-area').value };
+    $('#b-disp').textContent = `${disponiveis(b).length} disponíveis`;
+  }
+
+  function telaSalas() {
+    const lista = $('#salas');
+    if (!salas.length) { lista.innerHTML = '<p class="muted">Você ainda não criou salas.</p>'; return; }
+    lista.innerHTML = salas.map((x) => `
+      <div class="sala-card" data-id="${esc(x.id)}">
+        <div class="sala-topo"><h3>${esc(x.nome)}</h3><span class="muted">${x.total} questões · ${esc(x.criterios)}</span></div>
+        <table class="alunos"><tr><th>Telefone</th><th>Aluno</th><th>Ações</th></tr>
+          ${x.alunos.length ? x.alunos.map((a) => `<tr><td>${esc(a.tel)}</td>
+            <td>${a.nick ? esc(a.nick) + (a.perfil === 'PROFESSOR' ? ' (professor)' : '') : '<span class="muted">não cadastrado</span>'}</td>
+            <td><select class="mover" data-tel="${esc(a.tel)}"><option value="">Mover para…</option>${salas.filter((o) => o.id !== x.id).map((o) => `<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join('')}</select>
+              <button class="link todas" data-tel="${esc(a.tel)}">Todas as salas</button>
+              <button class="link perigo tirar" data-tel="${esc(a.tel)}">Tirar</button></td></tr>`).join('')
+            : '<tr><td colspan="3" class="muted">Nenhum aluno ainda.</td></tr>'}
+        </table>
+        <form class="add-aluno"><input placeholder="Telefone do aluno com DDD" inputmode="tel" maxlength="16"><button>Adicionar</button></form>
+        <div class="sala-acoes"><a class="botao-link" href="${BASE}sala/?id=${encodeURIComponent(x.id)}">Ver questões</a>
+          <button class="sec ver-res">Resultados</button><button class="link perigo excluir">Excluir sala</button></div>
+        <div class="res"></div>
+      </div>`).join('');
+    document.querySelectorAll('.sala-card').forEach((card) => {
+      const id = card.dataset.id, sala = salas.find((x) => x.id === id);
+      const msg = (t) => { card.querySelector('.res').innerHTML = `<p class="muted">${esc(t)}</p>`; };
+      card.querySelector('.add-aluno').onsubmit = async (ev) => {
+        ev.preventDefault();
+        const t = ev.target.querySelector('input').value.replace(/\D/g, '');
+        if (t.length < 10 || t.length > 11) { msg('Telefone com DDD (10 ou 11 números).'); return; }
+        msg('Salvando…');
+        const r = await prof('alunos', { sala: id, telefones: sala.alunos.map((a) => a.tel).concat([t]) });
+        if (!r.ok) msg(r.erro); else telaSalas();
+      };
+      card.querySelectorAll('.tirar').forEach((b) => { b.onclick = async () => {
+        msg('Salvando…');
+        const r = await prof('alunos', { sala: id, telefones: sala.alunos.map((a) => a.tel).filter((t) => t !== b.dataset.tel) });
+        if (!r.ok) msg(r.erro); else telaSalas();
+      }; });
+      card.querySelectorAll('.mover').forEach((sel) => { sel.onchange = async () => {
+        if (!sel.value) return;
+        msg('Movendo…');
+        const r = await prof('mover', { de: id, para: sel.value, telefone: sel.dataset.tel });
+        if (!r.ok) msg(r.erro); else telaSalas();
+      }; });
+      card.querySelectorAll('.todas').forEach((b) => { b.onclick = async () => {
+        msg('Liberando todas as salas…');
+        const r = await prof('todas', { telefone: b.dataset.tel });
+        if (!r.ok) msg(r.erro); else telaSalas();
+      }; });
+      card.querySelector('.excluir').onclick = async () => {
+        if (!confirm(`Excluir a sala "${sala.nome}"? Os alunos perdem o acesso a ela.`)) return;
+        const r = await prof('excluir', { sala: id });
+        if (!r.ok) msg(r.erro); else telaSalas();
+      };
+      card.querySelector('.ver-res').onclick = async () => {
+        msg('Carregando resultados…');
+        const r = await prof('resultados', { sala: id });
+        if (!r.ok) { msg(r.erro); return; }
+        card.querySelector('.res').innerHTML = r.resultados.length ? '<table class="alunos"><tr><th>Aluno</th><th>Feitas</th><th>✔</th><th>✘</th><th>%</th><th>Última</th></tr>' +
+          r.resultados.map((x) => `<tr><td>${esc(x.nick)}</td><td>${x.respondidas}/${x.total}</td><td>${x.acertos}</td><td>${x.erros}</td>
+            <td>${x.respondidas ? Math.round((x.acertos / x.respondidas) * 100) : 0}%</td><td>${esc(x.ultima)}</td></tr>`).join('') + '</table>'
+          : '<p class="muted">Nenhum aluno respondeu ainda.</p>';
+      };
+    });
+  }
+
+  app.innerHTML = '<p class="muted">Carregando suas salas…</p>';
+  const r0 = await prof('listar', {});
+  if (!r0.ok) { app.innerHTML = `<div class="vazio"><h2>${r0.pendente ? 'Aguardando liberação' : 'Ops'}</h2><p>${esc(r0.erro)}</p></div>`; return; }
+  app.innerHTML = `
+    <section class="questao">
+      <h2>Nova sala</h2>
+      <label>Nome da sala <input id="s-nome" maxlength="60" placeholder="Ex.: 3º A — Revisão ENEM"></label>
+      <h3>Questões</h3>
+      <div class="bloco-form">
+        <select id="b-prova"><option>ENEM</option><option>FUVEST</option></select>
+        <select id="b-ano"></select>
+        <select id="b-area"></select>
+        <input id="b-qtd" type="number" min="1" max="100" value="10" aria-label="Quantidade">
+        <button id="b-add" type="button">Adicionar</button>
+        <small id="b-disp" class="muted"></small>
+      </div>
+      <div id="blocos"></div>
+      <button id="s-criar">Criar sala</button> <small id="s-msg"></small>
+    </section>
+    <h2>Minhas salas</h2>
+    <div id="salas"></div>`;
+  $('#b-prova').onchange = preencheAnos;
+  $('#b-ano').onchange = contaDisp; $('#b-area').onchange = contaDisp;
+  preencheAnos(); telaBlocos(); telaSalas();
+  $('#b-add').onclick = () => {
+    const b = { prova: $('#b-prova').value, ano: Number($('#b-ano').value), area: $('#b-area').value, qtd: Math.max(1, Math.min(100, Number($('#b-qtd').value) || 0)) };
+    const disp = disponiveis(b).length;
+    if (!disp) return;
+    b.qtd = Math.min(b.qtd, disp);
+    blocos.push(b); telaBlocos();
+  };
+  $('#s-criar').onclick = async () => {
+    const nome = $('#s-nome').value.trim(), m = $('#s-msg');
+    if (nome.length < 2) { m.textContent = 'Dê um nome para a sala.'; return; }
+    if (!blocos.length) { m.textContent = 'Adicione pelo menos um bloco de questões.'; return; }
+    // sorteia sem repetir
+    const usadas = new Set(), escolhidas = [];
+    blocos.forEach((b) => {
+      const pool = disponiveis(b).filter((i) => !usadas.has(b.prova + ':' + i));
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      pool.slice(0, b.qtd).forEach((i) => { usadas.add(b.prova + ':' + i); escolhidas.push(b.prova + ':' + i); });
+    });
+    const criterios = blocos.map((b) => `${b.qtd} ${b.prova} ${b.ano}${b.area ? ' ' + b.area : ''}`).join('; ');
+    m.textContent = 'Criando sala…';
+    const r = await prof('criar', { nome, questoes: escolhidas, criterios });
+    if (!r.ok) { m.textContent = r.erro; return; }
+    m.textContent = `Sala criada com ${escolhidas.length} questões. Agora adicione os alunos pelo telefone.`;
+    blocos = []; $('#s-nome').value = ''; telaBlocos(); telaSalas();
+  };
+}
+
+window.BG = { iniciaHome, iniciaProvao, iniciaContato, iniciaSala, iniciaProfessor, _teste: { codifica, decodifica, juntaProgresso } };

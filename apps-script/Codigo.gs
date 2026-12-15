@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0005';
-const VERSAO_SITE = '0006';
+const VERSAO_PLANILHA = '0006';
+const VERSAO_SITE = '0007';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest' };
@@ -19,13 +19,18 @@ const CAB_PM = ['Nick', 'Órgão', 'Acertos', 'Erros', '%', 'Respondidas', 'Tota
 const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Hoje', 'TESTE'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CONTATO = ['Data/hora', 'Nome', 'E-mail', 'Telefone', 'Nick', 'Mensagem'];
+const CAB_SALAS = ['ID', 'Professor', 'Nome', 'Alunos (telefones)', 'Questões', 'Critérios', 'Criada em'];
+const CAB_RES = ['Sala', 'Nick', 'Telefone', 'Acertos', 'Erros', 'Respondidas', 'Total', 'Respostas', 'Última resposta'];
+const TAM_TEXTO = 10, TAM_CAB = 13; // cabeçalho 3 tamanhos maior
+const COR_PROFESSOR = '#b6d7a8'; // verde claro 1
+const MAX_QUESTOES_SALA = 300;
 const LINHAS_ENTRE_CONTATOS = 3; // linhas em branco entre uma mensagem e outra
 const ABAS_PROVA_OK = /^(ENEM|FUVEST|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE)$/;
 
 /** Única função do menu EXECUTAR: monta as abas e confere a pasta de questões. */
 function executar() {
   const ss = SpreadsheetApp.getActive();
-  criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss)); criaContato_(ss);
+  criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss)); criaContato_(ss); abaSalas_(ss); abaRes_(ss);
   ['ENEM', 'FUVEST'].forEach(function (g) { abaProva_(ss, g); });
   const comEnd = preencheEnderecos_(ss);
   const p1 = ss.getSheetByName('Página1');
@@ -40,6 +45,7 @@ function executar() {
     msg = 'ATENÇÃO: ' + err.message;
   }
   if (comEnd) msg += ' Endereços preenchidos: ' + comEnd + '.';
+  formataTudo_(ss);
   ss.toast(msg + ' Versão ' + VERSAO_PLANILHA, 'Bateu Gabarito', 15);
   Logger.log(msg);
 }
@@ -64,6 +70,9 @@ function trata_(d) {
     else if (d.acao === 'responder') r = responder_(ss, d);
     else if (d.acao === 'salvar') r = comTrava_(function () { return salvar_(ss, d); });
     else if (d.acao === 'ranking') r = ranking_(ss);
+    else if (d.acao === 'prof') r = comTrava_(function () { return professor_(ss, d); });
+    else if (d.acao === 'minhasSalas') r = minhasSalas_(ss, d);
+    else if (d.acao === 'sala') r = salaAluno_(ss, d);
     else if (d.acao === 'contato') r = comTrava_(function () { return contato_(ss, d); });
     else r = { ok: true };
     r.versaoPlanilha = VERSAO_PLANILHA;
@@ -90,7 +99,8 @@ function colunasKey_(sh) {
   const faltam = CAB_KEY.filter(function (c) { return cab.indexOf(c) < 0; });
   if (faltam.length) {
     sh.getRange(1, cab.length + 1, 1, faltam.length).setValues([faltam])
-      .setFontWeight('bold').setBackground('#13235b').setFontColor('#ffffff');
+      .setBackground('#13235b').setFontColor('#ffffff').setFontSize(TAM_CAB).setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle').setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
     cab = cab.concat(faltam);
   }
   const m = {};
@@ -108,7 +118,9 @@ function acharUsuario_(ss, nick) {
     if (String(vals[i][col['Usuário'] - 1]) === nick) {
       const l = vals[i];
       const pega = function (c) { const v = l[col[c] - 1]; return v == null ? '' : String(v); };
-      return { linha: i + 2, sh: sh, col: col, nick: nick, codigo: pega('Senha/Código'), perfil: pega('Perfil').toUpperCase(),
+      let perfil = pega('Perfil').toUpperCase();
+      if (perfil === 'USER' || !perfil) perfil = 'ALUNO';
+      return { linha: i + 2, sh: sh, col: col, nick: nick, codigo: pega('Senha/Código'), perfil: perfil, tel: tel_(pega('Celular')),
         liberado: pega('LIBERADO').trim().toUpperCase() === 'X', hoje: pega('Hoje'),
         teste: pega('TESTE').trim().toUpperCase() === 'X' };
     }
@@ -155,6 +167,9 @@ function login_(ss, d) {
     if (cep.length !== 8) return { ok: false, erro: 'CEP precisa de 8 números.' };
     if (!num) return { ok: false, erro: 'Informe o número do endereço.' };
     if (!d.aceite) return { ok: false, erro: 'É preciso aceitar a Política de Privacidade.' };
+    const tipo = String(d.tipo || '').toUpperCase();
+    if (tipo !== 'ALUNO' && tipo !== 'PROFESSOR') return { ok: false, erro: 'Escolha Aluno ou Professor.' };
+    if (usuarioPorTel_(ss, tel)) return { ok: false, erro: 'Já existe uma conta com este telefone.' };
     const end = buscaCep_(cep);
     if (end && end.inexistente) return { ok: false, erro: 'CEP não encontrado. Confira os números.' };
     const sh = criaKey_(ss);
@@ -163,18 +178,20 @@ function login_(ss, d) {
     sh.insertRowBefore(LINHA_USUARIOS_KEY); // novo usuário no topo da lista
     const linha = new Array(sh.getLastColumn()).fill('');
     const poe = function (c, v) { linha[col[c] - 1] = v; };
-    poe('Usuário', nick); poe('Senha/Código', codigo); poe('Perfil', 'USER'); poe('Celular', tel);
+    poe('Usuário', nick); poe('Senha/Código', codigo); poe('Perfil', tipo); poe('Celular', tel);
     poe('Criado em', agora_()); poe('Nome', nome); poe('E-mail', email); poe('CEP', cep); poe('Número', num);
     if (end && !end.inexistente) { poe('Endereço', end.endereco); poe('Bairro', end.bairro); poe('Cidade', end.cidade); poe('UF', end.uf); }
-    sh.getRange(LINHA_USUARIOS_KEY, 1, 1, linha.length).setNumberFormat('@').setValues([linha])
-      .setFontWeight('normal').setFontStyle('normal').setFontColor('#000000');
+    const rg = sh.getRange(LINHA_USUARIOS_KEY, 1, 1, linha.length).setNumberFormat('@').setValues([linha]);
+    estilo_(rg, false);
+    rg.setFontStyle('normal').setBackground(tipo === 'PROFESSOR' ? COR_PROFESSOR : null);
     log_(ss, 'Planilha', 'Novo usuário ' + nick + ' cadastrado pelo site');
     u = acharUsuario_(ss, nick);
   } else if (!u || u.codigo !== codigo) {
     return { ok: false, erro: 'Nick ou código errado. Novo por aqui? Use Criar conta.' };
   }
   const info = infoAcesso_(u);
-  return { ok: true, progresso: progressoDe_(ss, nick), acesso: info.acesso, restantes: info.restantes };
+  return { ok: true, progresso: progressoDe_(ss, nick), acesso: info.acesso, restantes: info.restantes,
+    perfil: u.perfil, liberado: u.liberado };
 }
 
 // ================= ENDEREÇO PELO CEP =================
@@ -277,6 +294,12 @@ function permissao_(ss, d, prova, pos, q, consome) {
   if ((cfg.amostra[prova] || []).indexOf(pos) >= 0) return { ok: true, u: d.nick ? autentica_(ss, d) : null };
   const u = autentica_(ss, d);
   if (!u) return { ok: false, login: true, erro: 'Faça login ou crie sua conta para ver mais questões.' };
+  if (d.sala) {
+    const sala = salaDoAluno_(ss, u, String(d.sala));
+    if (sala && sala.questoes.indexOf(prova + ':' + pos) >= 0) return { ok: true, u: u, sala: sala };
+    if (u.perfil === 'PROFESSOR' && u.liberado) return { ok: true, u: u };
+    return { ok: false, erro: 'Você não está nesta sala.' };
+  }
   if (acesso_(u) === 'total') return { ok: true, u: u };
   if (vistasHoje_(u).indexOf(q.id) >= 0) return { ok: true, u: u };
   if (!consome) return { ok: false, erro: 'Questão expirou. Carregue a página de novo.' };
@@ -336,6 +359,7 @@ function responder_(ss, d) {
     certo = x !== null && (q.aceitas || []).some(function (a) { return Math.abs(a - x) < 1e-9; });
   } else certo = (q.aceitas || []).indexOf(norm_(resp)) >= 0;
   const correta = q.alts.filter(function (a) { return a.l === q.c; })[0];
+  if (p.sala && p.u && p.u.perfil !== 'PROFESSOR') comTrava_(function () { registraSala_(ss, p.sala, p.u, pp.prova + ':' + pp.pos, certo); });
   return { ok: true, certo: certo, c: q.c, texto: correta ? String(correta.t || '').replace(/\.$/, '') : '' };
 }
 
@@ -363,7 +387,8 @@ function abaProva_(ss, grupo) {
   sh = ss.insertSheet(grupo);
   const cab = grupo === 'PM' ? CAB_PM : CAB_PROVA;
   sh.getRange(1, 1, 1, cab.length).setValues([cab]).setFontWeight('bold')
-    .setBackground('#13235b').setFontColor('#ffffff');
+    .setBackground('#13235b').setFontColor('#ffffff').setFontSize(TAM_CAB).setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle').setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
   sh.setFrozenRows(1);
   sh.setColumnWidth(cab.indexOf('Progresso') + 1, 160);
   sh.getRange('A:A').setNumberFormat('@');
@@ -386,8 +411,7 @@ function salvar_(ss, d) {
     sh.getRange(achado.getRow(), 1, 1, linha.length).setValues([linha]);
   } else {
     sh.insertRowBefore(2); // novo usuário no topo da aba
-    sh.getRange(2, 1, 1, linha.length).setValues([linha]).setFontWeight('normal')
-      .setBackground(null).setFontColor('#000000');
+    estilo_(sh.getRange(2, 1, 1, linha.length).setValues([linha]).setBackground(null), false);
     log_(ss, 'Planilha', d.nick + ' começou a prova ' + grupo);
   }
   return { ok: true };
@@ -429,7 +453,8 @@ function criaContato_(ss) {
   if (sh) return sh;
   sh = ss.insertSheet('CONTATO', 3);
   sh.getRange(1, 1, 1, CAB_CONTATO.length).setValues([CAB_CONTATO])
-    .setFontWeight('bold').setBackground('#13235b').setFontColor('#ffffff');
+    .setBackground('#13235b').setFontColor('#ffffff').setFontSize(TAM_CAB).setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle').setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
   sh.setFrozenRows(1); sh.setColumnWidth(6, 520);
   return sh;
 }
@@ -445,10 +470,220 @@ function contato_(ss, d) {
   sh.insertRowsBefore(2, 1 + LINHAS_ENTRE_CONTATOS); // mensagem nova no topo + 3 linhas em branco
   const linha = [agora_(), nome, email, tel, String(d.nick || '').slice(0, 20), msg];
   // texto puro: impede que algo digitado vire fórmula
-  sh.getRange(2, 1, 1, linha.length).setNumberFormat('@').setValues([linha])
-    .setFontWeight('normal').setBackground(null).setFontColor('#000000').setWrap(true).setVerticalAlignment('top');
+  estilo_(sh.getRange(2, 1, 1, linha.length).setNumberFormat('@').setValues([linha]).setBackground(null), false);
+  sh.getRange(2, 6).setWrap(true);
   log_(ss, 'Planilha', 'Mensagem de contato recebida de ' + nome.split(' ')[0]);
   return { ok: true };
+}
+
+// ================= FORMATAÇÃO PADRÃO =================
+/** Bordas pretas, tudo centralizado; cabeçalho 3 tamanhos maior. */
+function estilo_(rg, cabecalho) {
+  rg.setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID)
+    .setHorizontalAlignment('center').setVerticalAlignment('middle')
+    .setFontSize(cabecalho ? TAM_CAB : TAM_TEXTO).setFontWeight(cabecalho ? 'bold' : 'normal');
+  if (!cabecalho) rg.setFontColor('#000000');
+  return rg;
+}
+
+/** Aplica o padrão em todas as abas (rodado pelo executar). */
+function formataTudo_(ss) {
+  ss.getSheets().forEach(function (sh) {
+    const lin = sh.getLastRow(), col = sh.getLastColumn();
+    if (!lin || !col) return;
+    estilo_(sh.getRange(1, 1, 1, col), true).setBackground('#13235b').setFontColor('#ffffff');
+    if (lin > 1) {
+      const rg = sh.getRange(2, 1, lin - 1, col);
+      rg.setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID)
+        .setHorizontalAlignment('center').setVerticalAlignment('middle').setFontSize(TAM_TEXTO);
+    }
+  });
+}
+
+// ================= SALAS (professor) =================
+function tel_(t) {
+  const d = String(t || '').replace(/\D/g, '');
+  return d.length > 11 ? d.slice(-11) : d;
+}
+
+function usuarioPorTel_(ss, tel) {
+  tel = tel_(tel);
+  if (!tel) return null;
+  const sh = criaKey_(ss), col = colunasKey_(sh), n = sh.getLastRow();
+  if (n < 2) return null;
+  const vals = sh.getRange(2, 1, n - 1, sh.getLastColumn()).getValues();
+  for (let i = 0; i < vals.length; i++) {
+    if (tel_(vals[i][col['Celular'] - 1]) === tel) {
+      return { nick: String(vals[i][col['Usuário'] - 1]), perfil: String(vals[i][col['Perfil'] - 1]).toUpperCase() };
+    }
+  }
+  return null;
+}
+
+function abaSalas_(ss) {
+  let sh = ss.getSheetByName('SALAS');
+  if (sh) return sh;
+  sh = ss.insertSheet('SALAS');
+  estilo_(sh.getRange(1, 1, 1, CAB_SALAS.length).setValues([CAB_SALAS]), true).setBackground('#13235b').setFontColor('#ffffff');
+  sh.setFrozenRows(1); sh.setColumnWidth(4, 240); sh.setColumnWidth(5, 200); sh.setColumnWidth(6, 260);
+  sh.getRange('A:G').setNumberFormat('@');
+  return sh;
+}
+
+function abaRes_(ss) {
+  let sh = ss.getSheetByName('RESULTADOS');
+  if (sh) return sh;
+  sh = ss.insertSheet('RESULTADOS');
+  estilo_(sh.getRange(1, 1, 1, CAB_RES.length).setValues([CAB_RES]), true).setBackground('#13235b').setFontColor('#ffffff');
+  sh.setFrozenRows(1); sh.setColumnWidth(8, 220);
+  sh.getRange('A:C').setNumberFormat('@'); sh.getRange('H:I').setNumberFormat('@');
+  return sh;
+}
+
+function lerSalas_(ss) {
+  const sh = abaSalas_(ss), n = sh.getLastRow();
+  if (n < 2) return [];
+  return sh.getRange(2, 1, n - 1, CAB_SALAS.length).getValues()
+    .map(function (l, i) {
+      return { linha: i + 2, id: String(l[0]), professor: String(l[1]), nome: String(l[2]),
+        alunos: String(l[3]).split(',').map(tel_).filter(String),
+        questoes: String(l[4]).split(',').filter(String), criterios: String(l[5]), criada: String(l[6]) };
+    })
+    .filter(function (s) { return s.id; });
+}
+
+function gravaAlunos_(ss, sala, lista) {
+  const uniq = lista.map(tel_).filter(function (t, i, a) { return t && a.indexOf(t) === i; });
+  abaSalas_(ss).getRange(sala.linha, 4).setNumberFormat('@').setValue(uniq.join(','));
+  sala.alunos = uniq;
+}
+
+function salaDoAluno_(ss, u, id) {
+  const s = lerSalas_(ss).filter(function (x) { return x.id === id; })[0];
+  if (!s) return null;
+  if (s.alunos.indexOf(u.tel) >= 0 || s.professor === u.nick) return s;
+  return null;
+}
+
+function resultadosDe_(ss, salaId) {
+  const sh = abaRes_(ss), n = sh.getLastRow();
+  if (n < 2) return [];
+  return sh.getRange(2, 1, n - 1, CAB_RES.length).getValues()
+    .map(function (l, i) {
+      return { linha: i + 2, sala: String(l[0]), nick: String(l[1]), tel: String(l[2]), acertos: Number(l[3]) || 0,
+        erros: Number(l[4]) || 0, respondidas: Number(l[5]) || 0, total: Number(l[6]) || 0, respostas: String(l[7]), ultima: String(l[8]) };
+    })
+    .filter(function (r) { return r.sala === salaId; });
+}
+
+function mapaRespostas_(txt) {
+  const m = {};
+  String(txt || '').split(',').forEach(function (p) {
+    const i = p.lastIndexOf('=');
+    if (i > 0) m[p.slice(0, i)] = p.slice(i + 1) === '1';
+  });
+  return m;
+}
+
+/** Guarda a resposta do aluno na sala (só a primeira resposta de cada questão conta). */
+function registraSala_(ss, sala, u, chave, certo) {
+  const sh = abaRes_(ss);
+  const r = resultadosDe_(ss, sala.id).filter(function (x) { return x.nick === u.nick; })[0];
+  const m = mapaRespostas_(r ? r.respostas : '');
+  if (Object.prototype.hasOwnProperty.call(m, chave)) return;
+  m[chave] = certo;
+  const ks = Object.keys(m);
+  const ac = ks.filter(function (k) { return m[k]; }).length;
+  const linha = [sala.id, u.nick, u.tel, ac, ks.length - ac, ks.length, sala.questoes.length,
+    ks.map(function (k) { return k + '=' + (m[k] ? 1 : 0); }).join(','), agora_()];
+  if (r) {
+    sh.getRange(r.linha, 1, 1, linha.length).setValues([linha]);
+  } else {
+    sh.insertRowBefore(2); // novo no topo
+    estilo_(sh.getRange(2, 1, 1, linha.length).setNumberFormat('@').setValues([linha]).setBackground(null), false);
+  }
+}
+
+/** Aluno: salas em que o telefone dele está. */
+function minhasSalas_(ss, d) {
+  const u = autentica_(ss, d);
+  if (!u) return { ok: false, login: true, erro: 'Faça login.' };
+  const lista = lerSalas_(ss).filter(function (s) { return s.alunos.indexOf(u.tel) >= 0; })
+    .map(function (s) {
+      const r = resultadosDe_(ss, s.id).filter(function (x) { return x.nick === u.nick; })[0];
+      return { id: s.id, nome: s.nome, professor: s.professor, total: s.questoes.length,
+        respondidas: r ? r.respondidas : 0, acertos: r ? r.acertos : 0 };
+    });
+  return { ok: true, salas: lista };
+}
+
+/** Aluno: abre uma sala (lista de questões e o que já respondeu). */
+function salaAluno_(ss, d) {
+  const u = autentica_(ss, d);
+  if (!u) return { ok: false, login: true, erro: 'Faça login.' };
+  const s = salaDoAluno_(ss, u, String(d.sala || ''));
+  if (!s) return { ok: false, erro: 'Você não está nesta sala. Peça ao professor para incluir seu telefone.' };
+  const r = resultadosDe_(ss, s.id).filter(function (x) { return x.nick === u.nick; })[0];
+  return { ok: true, sala: { id: s.id, nome: s.nome, professor: s.professor, questoes: s.questoes, criterios: s.criterios },
+    respostas: mapaRespostas_(r ? r.respostas : '') };
+}
+
+/** Professor (perfil PROFESSOR + X em LIBERADO): salas, alunos e resultados. */
+function professor_(ss, d) {
+  const u = autentica_(ss, d);
+  if (!u) return { ok: false, login: true, erro: 'Faça login.' };
+  if (u.perfil !== 'PROFESSOR') return { ok: false, erro: 'Esta área é só para professores.' };
+  if (!u.liberado) return { ok: false, pendente: true, erro: 'Sua conta de professor aguarda liberação do administrador.' };
+  const minhas = function () { return lerSalas_(ss).filter(function (s) { return s.professor === u.nick; }); };
+  const achar = function (id) {
+    const s = minhas().filter(function (x) { return x.id === String(id || ''); })[0];
+    if (!s) throw new Error('Sala não encontrada.');
+    return s;
+  };
+  const op = d.op;
+  if (op === 'criar') {
+    const nome = String(d.nome || '').trim().slice(0, 60);
+    if (nome.length < 2) return { ok: false, erro: 'Dê um nome para a sala.' };
+    const qs = (d.questoes || []).map(String).filter(function (q) { return /^(ENEM|FUVEST):\d+$/.test(q); });
+    if (!qs.length) return { ok: false, erro: 'Escolha as questões da sala.' };
+    if (qs.length > MAX_QUESTOES_SALA) return { ok: false, erro: 'Máximo de ' + MAX_QUESTOES_SALA + ' questões por sala.' };
+    const id = 'S' + Date.now().toString(36).toUpperCase();
+    const sh = abaSalas_(ss);
+    sh.insertRowBefore(2); // sala nova no topo
+    estilo_(sh.getRange(2, 1, 1, CAB_SALAS.length).setNumberFormat('@')
+      .setValues([[id, u.nick, nome, '', qs.join(','), String(d.criterios || '').slice(0, 500), agora_()]]).setBackground(null), false);
+    log_(ss, 'Planilha', 'Professor ' + u.nick + ' criou sala ' + nome);
+  } else if (op === 'alunos') {
+    gravaAlunos_(ss, achar(d.sala), (d.telefones || []).map(String));
+  } else if (op === 'mover') {
+    const de = achar(d.de), para = achar(d.para), t = tel_(d.telefone);
+    if (de.id === para.id) return { ok: false, erro: 'Escolha outra sala.' };
+    gravaAlunos_(ss, de, de.alunos.filter(function (x) { return x !== t; }));
+    gravaAlunos_(ss, achar(para.id), achar(para.id).alunos.concat([t]));
+  } else if (op === 'todas') {
+    const t = tel_(d.telefone);
+    if (t.length < 10) return { ok: false, erro: 'Telefone inválido.' };
+    minhas().forEach(function (s) { if (s.alunos.indexOf(t) < 0) gravaAlunos_(ss, s, s.alunos.concat([t])); });
+  } else if (op === 'excluir') {
+    const s = achar(d.sala);
+    abaSalas_(ss).deleteRow(s.linha);
+    log_(ss, 'Planilha', 'Professor ' + u.nick + ' excluiu sala ' + s.nome);
+  } else if (op === 'resultados') {
+    const s = achar(d.sala);
+    return { ok: true, resultados: resultadosDe_(ss, s.id).map(function (r) {
+      return { nick: r.nick, tel: r.tel, acertos: r.acertos, erros: r.erros, respondidas: r.respondidas, total: s.questoes.length, ultima: r.ultima };
+    }) };
+  }
+  // telefone -> usuário (uma leitura só da KEY)
+  const sh = criaKey_(ss), col = colunasKey_(sh), n = sh.getLastRow(), porTel = {};
+  if (n > 1) sh.getRange(2, 1, n - 1, sh.getLastColumn()).getValues().forEach(function (l) {
+    const t = tel_(l[col['Celular'] - 1]);
+    if (t) porTel[t] = { nick: String(l[col['Usuário'] - 1]), perfil: String(l[col['Perfil'] - 1]).toUpperCase() };
+  });
+  return { ok: true, salas: minhas().map(function (s) {
+    return { id: s.id, nome: s.nome, criterios: s.criterios, total: s.questoes.length, criada: s.criada,
+      alunos: s.alunos.map(function (t) { const a = porTel[t]; return { tel: t, nick: a ? a.nick : '', perfil: a ? a.perfil : '' }; }) };
+  }) };
 }
 
 // ================= ABAS FIXAS =================
@@ -461,7 +696,8 @@ function criaLog_(ss) {
   if (!sh) {
     sh = ss.insertSheet('LOG', 0);
     sh.getRange(1, 1, 1, 4).setValues([['Data/hora', 'Versão', 'Tipo', 'Descrição']])
-      .setFontWeight('bold').setBackground('#13235b').setFontColor('#ffffff');
+      .setBackground('#13235b').setFontColor('#ffffff').setFontSize(TAM_CAB).setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle').setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
     sh.setFrozenRows(1); sh.setColumnWidth(4, 420);
   }
   return sh;
@@ -472,8 +708,8 @@ function log_(ss, tipo, descricao) {
   const sh = criaLog_(ss);
   const curta = String(descricao).split(/\s+/).slice(0, 10).join(' ');
   sh.insertRowBefore(2);
-  sh.getRange(2, 1, 1, 4).setNumberFormat('@').setValues([[agora_(), VERSAO_SITE + '-' + VERSAO_PLANILHA, tipo, curta]])
-    .setFontWeight('normal').setBackground(null).setFontColor('#000000');
+  estilo_(sh.getRange(2, 1, 1, 4).setNumberFormat('@').setValues([[agora_(), VERSAO_SITE + '-' + VERSAO_PLANILHA, tipo, curta]])
+    .setBackground(null), false);
 }
 
 function criaManual_(ss) {
@@ -481,7 +717,8 @@ function criaManual_(ss) {
   if (sh) return sh;
   sh = ss.insertSheet('MANUAL', 1);
   sh.getRange(1, 1, 1, 2).setValues([['Item', 'Como usar']])
-    .setFontWeight('bold').setBackground('#13235b').setFontColor('#ffffff');
+    .setBackground('#13235b').setFontColor('#ffffff').setFontSize(TAM_CAB).setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle').setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
   sh.setColumnWidth(1, 140); sh.setColumnWidth(2, 560); sh.setFrozenRows(1);
   return sh;
 }
@@ -491,7 +728,8 @@ function criaKey_(ss) {
   if (sh) return sh;
   sh = ss.insertSheet('KEY', 2);
   sh.getRange(1, 1, 1, CAB_KEY.length).setValues([CAB_KEY])
-    .setFontWeight('bold').setBackground('#13235b').setFontColor('#ffffff');
+    .setBackground('#13235b').setFontColor('#ffffff').setFontSize(TAM_CAB).setFontWeight('bold')
+      .setHorizontalAlignment('center').setVerticalAlignment('middle').setBorder(true, true, true, true, true, true, '#000000', SpreadsheetApp.BorderStyle.SOLID);
   sh.getRange(2, 1, 2, 3).setValues([['TÉCNICA', '', 'SUPREME'], ['shino', '', 'ADMIN']]);
   sh.getRange(LINHA_USUARIOS_KEY - 1, 1).setValue('— usuários do site abaixo —').setFontColor('#6b7280');
   sh.getRange('A:K').setNumberFormat('@');

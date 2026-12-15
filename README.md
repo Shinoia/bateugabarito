@@ -20,6 +20,8 @@ Questões de **digitar** (marcadas como "adaptada"): quando todas as alternativa
 
 Acesso: sem login, 5 questões de amostra por prova; com conta, 3 por dia; com X na coluna LIBERADO da aba KEY, todas.
 
+Professores: conta de Professor com X em LIBERADO cria salas (página `professor/`), sorteia questões por prova, ano e área e inclui alunos pelo telefone. Alunos veem as salas na página inicial; questões de sala não gastam o limite diário.
+
 Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posição de cada questão é usada no código de progresso dos alunos.
 
 ## Fontes
@@ -29,6 +31,6 @@ Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posi
 
 Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou bancas. Pedidos de remoção são atendidos.
 
-Versão: site 0006 · planilha 0005
+Versão: site 0007 · planilha 0006
 
 Créditos: SHINO @CQCFODA
