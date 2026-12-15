@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0016';
+const VERSAO_SITE = '0017';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -273,6 +273,21 @@ function abreModal(modo, aoEntrar) {
       } catch (e) { out.textContent = ''; }
     });
   }
+  // sem Aluno/Professor marcado: abre uma caixa só para escolher, e segue o cadastro
+  function perguntaTipo() {
+    const f = $('#f-conta');
+    const v = document.createElement('div');
+    v.className = 'pergunta-tipo'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-label', 'Escolha o tipo de conta');
+    v.innerHTML = `<div class="pt-caixa"><h3>Você é aluno ou professor?</h3>
+      <p class="muted">Escolha uma opção para continuar o cadastro.</p>
+      <div class="pt-ops"><button type="button" data-t="ALUNO">🎒 Aluno</button><button type="button" data-t="PROFESSOR">🍎 Professor</button></div></div>`;
+    f.appendChild(v); f.scrollTop = 0;
+    v.querySelector('button').focus();
+    v.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => {
+      const r = document.querySelector(`input[name="c-tipo"][value="${b.dataset.t}"]`); if (r) r.checked = true;
+      v.remove(); f.requestSubmit();
+    }; });
+  }
   $('#c-troca').onclick = (ev) => { ev.preventDefault(); abreModal(cad ? 'entrar' : 'cadastro', aoEntrar); };
   $('#c-nick').focus();
   $('#f-conta').onsubmit = async (ev) => {
@@ -284,7 +299,7 @@ function abreModal(modo, aoEntrar) {
     if (d.codigo.length < 4) { msg.textContent = 'Código: pelo menos 4 caracteres.'; return; }
     if (cad) {
       const tipo = document.querySelector('input[name="c-tipo"]:checked');
-      if (!tipo) { msg.textContent = 'Escolha: Aluno ou Professor.'; return; }
+      if (!tipo) { perguntaTipo(); return; }
       Object.assign(d, { cadastro: true, tipo: tipo.value, nome: $('#c-nome').value.trim(), telefone: $('#c-tel').value, email: $('#c-email').value.trim(),
         cep: $('#c-cep').value, numero: $('#c-num').value.trim(), aceite: $('#c-aceite').checked });
       if (d.nome.split(/\s+/).length < 2) { msg.textContent = 'Informe nome e sobrenome.'; return; }

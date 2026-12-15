@@ -209,3 +209,10 @@ body.home #minhas-salas h2{margin-top:28px}
 .app-faixa p{margin:0;color:#4a5270}
 .app-faixa [hidden]{display:none}
 @media (display-mode: standalone){.instalar,.app-faixa{display:none !important}header{padding-top:max(12px,env(safe-area-inset-top))}}
+.caixa{position:fixed}
+.pergunta-tipo{position:absolute;inset:0;background:#13235bee;border-radius:14px;display:grid;place-items:center;padding:20px;z-index:2}
+.pt-caixa{background:#fff;border-radius:12px;padding:20px;text-align:center;width:100%;max-width:320px}
+.pt-caixa h3{margin:0 0 6px;color:var(--azul)}
+.pt-ops{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pt-ops button{padding:16px 6px;font-size:1.05rem;border:2px solid var(--azul);background:#fff}
+.pt-ops button:hover,.pt-ops button:focus-visible{background:var(--amarelo)}
