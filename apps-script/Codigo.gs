@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0008';
-const VERSAO_SITE = '0010';
+const VERSAO_PLANILHA = '0009';
+const VERSAO_SITE = '0011';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest' };
@@ -177,10 +177,10 @@ function login_(ss, d) {
     const nome = String(d.nome || '').trim(), tel = String(d.telefone || '').replace(/\D/g, ''),
       email = String(d.email || '').trim(), cep = String(d.cep || '').replace(/\D/g, ''), num = String(d.numero || '').trim();
     if (nome.split(/\s+/).length < 2) return { ok: false, erro: 'Informe nome e sobrenome.' };
-    if (tel.length < 10 || tel.length > 11) return { ok: false, erro: 'Telefone com DDD (10 ou 11 números).' };
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, erro: 'E-mail inválido.' };
-    if (cep.length !== 8) return { ok: false, erro: 'CEP precisa de 8 números.' };
-    if (!num) return { ok: false, erro: 'Informe o número do endereço.' };
+    if (!/^\(\d{2}\)\d{3}\.\d{3}\.\d{3}$/.test(String(d.telefone || '').trim())) return { ok: false, erro: 'Telefone no formato (xx)xxx.xxx.xxx.' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, erro: 'E-mail precisa ter @ (ex.: nome@email.com).' };
+    if (!/^\d{3}\.\d{2}-\d{3}$/.test(String(d.cep || '').trim())) return { ok: false, erro: 'CEP no formato xxx.xx-xxx.' };
+    if (!/^\d{1,6}$/.test(num)) return { ok: false, erro: 'Número do endereço: só números.' };
     if (!d.aceite) return { ok: false, erro: 'É preciso aceitar a Política de Privacidade.' };
     const tipo = String(d.tipo || '').toUpperCase();
     if (tipo !== 'ALUNO' && tipo !== 'PROFESSOR') return { ok: false, erro: 'Escolha Aluno ou Professor.' };
@@ -193,8 +193,8 @@ function login_(ss, d) {
     sh.insertRowBefore(LINHA_USUARIOS_KEY); // novo usuário no topo da lista
     const linha = new Array(sh.getLastColumn()).fill('');
     const poe = function (c, v) { linha[col[c] - 1] = v; };
-    poe('Usuário', nick); poe('Senha/Código', codigo); poe('Perfil', tipo); poe('Celular', tel);
-    poe('Criado em', agora_()); poe('Nome', nome); poe('E-mail', email); poe('CEP', cep); poe('Número', num);
+    poe('Usuário', nick); poe('Senha/Código', codigo); poe('Perfil', tipo); poe('Celular', fmtTel_(tel));
+    poe('Criado em', agora_()); poe('Nome', nome); poe('E-mail', email); poe('CEP', fmtCep_(cep)); poe('Número', num);
     if (end && !end.inexistente) { poe('Endereço', end.endereco); poe('Bairro', end.bairro); poe('Cidade', end.cidade); poe('UF', end.uf); }
     const rg = sh.getRange(LINHA_USUARIOS_KEY, 1, 1, linha.length).setNumberFormat('@').setValues([linha]);
     estilo_(rg, false);
@@ -483,6 +483,7 @@ function contato_(ss, d) {
   const tel = String(d.telefone || '').trim().slice(0, 20), msg = String(d.mensagem || '').trim().slice(0, 2000);
   if (nome.length < 3) return { ok: false, erro: 'Informe seu nome.' };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, erro: 'E-mail inválido.' };
+  if (!/^\(\d{2}\)\d{3}\.\d{3}\.\d{3}$/.test(tel)) return { ok: false, erro: 'Telefone no formato (xx)xxx.xxx.xxx.' };
   if (msg.length < 5) return { ok: false, erro: 'Escreva sua mensagem.' };
   const sh = criaContato_(ss);
   sh.insertRowsBefore(2, 1 + LINHAS_ENTRE_CONTATOS); // mensagem nova no topo + 3 linhas em branco
@@ -519,6 +520,18 @@ function formataTudo_(ss) {
 }
 
 // ================= SALAS (professor) =================
+/** (xx)xxx.xxx.xxx */
+function fmtTel_(t) {
+  const d = String(t || '').replace(/\D/g, '');
+  return d.length === 11 ? '(' + d.slice(0, 2) + ')' + d.slice(2, 5) + '.' + d.slice(5, 8) + '.' + d.slice(8) : d;
+}
+
+/** xxx.xx-xxx */
+function fmtCep_(c) {
+  const d = String(c || '').replace(/\D/g, '');
+  return d.length === 8 ? d.slice(0, 3) + '.' + d.slice(3, 5) + '-' + d.slice(5) : d;
+}
+
 function tel_(t) {
   const d = String(t || '').replace(/\D/g, '');
   return d.length > 11 ? d.slice(-11) : d;

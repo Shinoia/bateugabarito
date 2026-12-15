@@ -33,6 +33,6 @@ Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posi
 
 Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou bancas. Pedidos de remoção são atendidos.
 
-Versão: site 0010 · planilha 0008
+Versão: site 0011 · planilha 0009
 
 Créditos: SHINO @CQCFODA

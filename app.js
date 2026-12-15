@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0010';
+const VERSAO_SITE = '0011';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -40,6 +40,32 @@ function md(t) {
 }
 
 function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+// ====== MÁSCARAS (cadastro) ======
+const soDigitos = (v) => String(v || '').replace(/\D/g, '');
+function fmtTel(v) { // (xx)xxx.xxx.xxx
+  const d = soDigitos(v).slice(0, 11);
+  let o = '';
+  if (d.length) o = '(' + d.slice(0, 2);
+  if (d.length >= 2) o += ')';
+  if (d.length > 2) o += d.slice(2, 5);
+  if (d.length > 5) o += '.' + d.slice(5, 8);
+  if (d.length > 8) o += '.' + d.slice(8, 11);
+  return o;
+}
+function fmtCep(v) { // xxx.xx-xxx
+  const d = soDigitos(v).slice(0, 8);
+  let o = d.slice(0, 3);
+  if (d.length > 3) o += '.' + d.slice(3, 5);
+  if (d.length > 5) o += '-' + d.slice(5, 8);
+  return o;
+}
+/** Aplica a máscara enquanto digita: letras não entram. */
+function mascara(input, fmt) {
+  if (!input) return;
+  input.addEventListener('input', () => { input.value = fmt(input.value); });
+  input.addEventListener('keypress', (ev) => { if (ev.key.length === 1 && !/\d/.test(ev.key)) ev.preventDefault(); });
+}
+
 const chaveProg = (g) => 'prog_' + sessao.quem() + '_' + g;
 
 // Progresso: 2 bits por questão (0 = não respondida, 1 = acertou, 2 = errou), em base64
@@ -145,11 +171,11 @@ function abreModal(modo, aoEntrar) {
     <label>Código (senha) <input id="c-cod" type="password" maxlength="20" autocomplete="${cad ? 'new-password' : 'current-password'}" required></label>
     ${cad ? `
     <label>Nome completo <input id="c-nome" maxlength="80" autocomplete="name" required></label>
-    <label>Telefone com DDD <input id="c-tel" maxlength="16" inputmode="tel" autocomplete="tel" placeholder="(11) 91234-5678" required></label>
+    <label>Telefone com DDD <input id="c-tel" maxlength="15" inputmode="numeric" autocomplete="tel" placeholder="(11)912.345.678" required></label>
     <label>E-mail <input id="c-email" type="email" maxlength="80" autocomplete="email" required></label>
     <div class="linha2">
-      <label>CEP <input id="c-cep" maxlength="9" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" required></label>
-      <label>Número <input id="c-num" maxlength="10" required></label>
+      <label>CEP <input id="c-cep" maxlength="10" inputmode="numeric" autocomplete="postal-code" placeholder="000.00-000" required></label>
+      <label>Número <input id="c-num" maxlength="6" inputmode="numeric" required></label>
     </div>
     <small id="c-end" class="end"></small>
     <label class="aceite"><input type="checkbox" id="c-aceite"> Li e aceito a <a href="${BASE}privacidade.html" target="_blank">Política de Privacidade</a></label>` : ''}
@@ -162,6 +188,7 @@ function abreModal(modo, aoEntrar) {
   m.querySelector('.fechar').onclick = fecha;
   m.querySelector('.fundo-modal').onclick = fecha;
   if (cad) {
+    mascara($('#c-tel'), fmtTel); mascara($('#c-cep'), fmtCep); mascara($('#c-num'), soDigitos);
     $('#c-cep').addEventListener('input', async () => {
       const cep = $('#c-cep').value.replace(/\D/g, ''), out = $('#c-end');
       if (cep.length !== 8) { out.textContent = ''; return; }
@@ -187,10 +214,10 @@ function abreModal(modo, aoEntrar) {
       Object.assign(d, { cadastro: true, tipo: tipo.value, nome: $('#c-nome').value.trim(), telefone: $('#c-tel').value, email: $('#c-email').value.trim(),
         cep: $('#c-cep').value, numero: $('#c-num').value.trim(), aceite: $('#c-aceite').checked });
       if (d.nome.split(/\s+/).length < 2) { msg.textContent = 'Informe nome e sobrenome.'; return; }
-      if (!/^\d{10,11}$/.test(d.telefone.replace(/\D/g, ''))) { msg.textContent = 'Telefone com DDD (10 ou 11 números).'; return; }
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { msg.textContent = 'E-mail inválido.'; return; }
-      if (!/^\d{8}$/.test(d.cep.replace(/\D/g, ''))) { msg.textContent = 'CEP precisa de 8 números.'; return; }
-      if (!d.numero) { msg.textContent = 'Informe o número do endereço.'; return; }
+      if (!/^\(\d{2}\)\d{3}\.\d{3}\.\d{3}$/.test(d.telefone)) { msg.textContent = 'Telefone no formato (xx)xxx.xxx.xxx.'; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { msg.textContent = 'E-mail precisa ter @ (ex.: nome@email.com).'; return; }
+      if (!/^\d{3}\.\d{2}-\d{3}$/.test(d.cep)) { msg.textContent = 'CEP no formato xxx.xx-xxx.'; return; }
+      if (!/^\d+$/.test(d.numero)) { msg.textContent = 'Informe o número do endereço (só números).'; return; }
       if (!d.aceite) { msg.textContent = 'Marque o aceite da Política de Privacidade.'; return; }
     }
     $('#c-ok').disabled = true; msg.textContent = cad ? 'Criando conta…' : 'Entrando…';
@@ -543,6 +570,7 @@ function iniciaContato() {
   const f = $('#fale');
   if (!f) return;
   const s = sessao.get();
+  mascara($('#ct-tel'), fmtTel);
   f.onsubmit = async (ev) => {
     ev.preventDefault();
     const res = $('#ct-res');
@@ -550,6 +578,7 @@ function iniciaContato() {
       telefone: $('#ct-tel').value.trim(), mensagem: $('#ct-msg').value.trim(), site: $('#ct-site').value, nick: s ? s.nick : '' };
     if (d.nome.length < 3) { res.textContent = 'Informe seu nome.'; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { res.textContent = 'E-mail inválido.'; return; }
+    if (!/^\(\d{2}\)\d{3}\.\d{3}\.\d{3}$/.test(d.telefone)) { res.textContent = 'Telefone no formato (xx)xxx.xxx.xxx.'; return; }
     if (d.mensagem.length < 5) { res.textContent = 'Escreva sua mensagem.'; return; }
     $('#ct-ok').disabled = true; res.textContent = 'Enviando…';
     const r = await api(d);
@@ -667,25 +696,26 @@ async function iniciaProfessor() {
       <div class="sala-card" data-id="${esc(x.id)}">
         <div class="sala-topo"><h3>${esc(x.nome)}</h3><span class="muted">${x.total} questões · ${esc(x.criterios)}</span></div>
         <table class="alunos"><tr><th>Telefone</th><th>Aluno</th><th>Ações</th></tr>
-          ${x.alunos.length ? x.alunos.map((a) => `<tr><td>${esc(a.tel)}</td>
+          ${x.alunos.length ? x.alunos.map((a) => `<tr><td>${esc(fmtTel(a.tel))}</td>
             <td>${a.nick ? esc(a.nick) + (a.perfil === 'PROFESSOR' ? ' (professor)' : '') : '<span class="muted">não cadastrado</span>'}</td>
             <td><select class="mover" data-tel="${esc(a.tel)}"><option value="">Mover para…</option>${salas.filter((o) => o.id !== x.id).map((o) => `<option value="${esc(o.id)}">${esc(o.nome)}</option>`).join('')}</select>
               <button class="link todas" data-tel="${esc(a.tel)}">Todas as salas</button>
               <button class="link perigo tirar" data-tel="${esc(a.tel)}">Tirar</button></td></tr>`).join('')
             : '<tr><td colspan="3" class="muted">Nenhum aluno ainda.</td></tr>'}
         </table>
-        <form class="add-aluno"><input placeholder="Telefone do aluno com DDD" inputmode="tel" maxlength="16"><button>Adicionar</button></form>
+        <form class="add-aluno"><input placeholder="(xx)xxx.xxx.xxx" inputmode="numeric" maxlength="15"><button>Adicionar</button></form>
         <div class="sala-acoes"><a class="botao-link" href="${BASE}sala/?id=${encodeURIComponent(x.id)}">Ver questões</a>
           <button class="sec ver-res">Resultados</button><button class="link perigo excluir">Excluir sala</button></div>
         <div class="res"></div>
       </div>`).join('');
+    document.querySelectorAll('.add-aluno input').forEach((i) => mascara(i, fmtTel));
     document.querySelectorAll('.sala-card').forEach((card) => {
       const id = card.dataset.id, sala = salas.find((x) => x.id === id);
       const msg = (t) => { card.querySelector('.res').innerHTML = `<p class="muted">${esc(t)}</p>`; };
       card.querySelector('.add-aluno').onsubmit = async (ev) => {
         ev.preventDefault();
         const t = ev.target.querySelector('input').value.replace(/\D/g, '');
-        if (t.length < 10 || t.length > 11) { msg('Telefone com DDD (10 ou 11 números).'); return; }
+        if (t.length !== 11) { msg('Telefone no formato (xx)xxx.xxx.xxx.'); return; }
         msg('Salvando…');
         const r = await prof('alunos', { sala: id, telefones: sala.alunos.map((a) => a.tel).concat([t]) });
         if (!r.ok) msg(r.erro); else telaSalas();
@@ -802,7 +832,7 @@ async function iniciaAdmin() {
     const lista = usuarios.filter((u) => !q || norm([u.nick, u.nome, u.tel, u.cidade, u.uf, u.perfil].join(' ')).includes(q));
     $('#lista-u').innerHTML = `<p class="muted">${lista.length} conta(s)</p><table class="alunos"><tr><th>Nick</th><th>Tipo</th><th>Nome</th><th>Telefone</th><th>Cidade</th><th>Liberado</th><th></th></tr>` +
       lista.map((u) => `<tr class="${u.perfil === 'PROFESSOR' ? 'linha-prof' : ''}"><td><b>${esc(u.nick)}</b></td><td>${esc(u.perfil)}</td><td>${esc(u.nome)}</td>
-        <td>${esc(u.tel)}</td><td>${esc(u.cidade)}${u.uf ? ' - ' + esc(u.uf) : ''}</td><td>${u.liberado ? '✔ X' : ''}</td>
+        <td>${esc(fmtTel(u.tel))}</td><td>${esc(u.cidade)}${u.uf ? ' - ' + esc(u.uf) : ''}</td><td>${u.liberado ? '✔ X' : ''}</td>
         <td><button class="link ver" data-nick="${esc(u.nick)}">Ver</button></td></tr>`).join('') + '</table>';
     document.querySelectorAll('#lista-u .ver').forEach((b) => { b.onclick = () => detalhe(b.dataset.nick); });
   }
@@ -857,13 +887,14 @@ async function iniciaAdmin() {
     box.innerHTML = salas.map((x) => `<div class="sala-card" data-id="${esc(x.id)}">
       <div class="sala-topo"><h3>${esc(x.nome)}</h3><span class="muted">Professor: ${esc(x.professor)} · ${x.total} questões · ${esc(x.criterios)}</span></div>
       <table class="alunos"><tr><th>Telefone</th><th>Aluno</th>${supremo ? '<th>Ações</th>' : ''}</tr>
-      ${x.alunos.length ? x.alunos.map((a) => `<tr><td>${esc(a.tel)}</td><td>${a.nick ? esc(a.nick) : '<span class="muted">não cadastrado</span>'}</td>
+      ${x.alunos.length ? x.alunos.map((a) => `<tr><td>${esc(fmtTel(a.tel))}</td><td>${a.nick ? esc(a.nick) : '<span class="muted">não cadastrado</span>'}</td>
         ${supremo ? `<td><select class="mover" data-tel="${esc(a.tel)}"><option value="">Mover para…</option>${salas.filter((o) => o.id !== x.id).map((o) => `<option value="${esc(o.id)}">${esc(o.nome)} (${esc(o.professor)})</option>`).join('')}</select>
           <button class="link perigo tirar" data-tel="${esc(a.tel)}">Tirar</button></td>` : ''}</tr>`).join('') : `<tr><td colspan="3" class="muted">Sem alunos.</td></tr>`}
       </table>
-      ${supremo ? `<form class="add-aluno"><input placeholder="Telefone do aluno com DDD" inputmode="tel" maxlength="16"><button>Adicionar</button></form>
+      ${supremo ? `<form class="add-aluno"><input placeholder="(xx)xxx.xxx.xxx" inputmode="numeric" maxlength="15"><button>Adicionar</button></form>
         <div class="sala-acoes"><button class="link perigo excluir">Excluir sala</button></div>` : ''}<small class="msg"></small></div>`).join('');
     if (!supremo) return;
+    document.querySelectorAll('#aba-s .add-aluno input').forEach((i) => mascara(i, fmtTel));
     document.querySelectorAll('#aba-s .sala-card').forEach((card) => {
       const sala = salas.find((x) => x.id === card.dataset.id);
       const msg = (t) => { card.querySelector('.msg').textContent = t; };
@@ -871,7 +902,7 @@ async function iniciaAdmin() {
       card.querySelector('.add-aluno').onsubmit = (ev) => {
         ev.preventDefault();
         const t = ev.target.querySelector('input').value.replace(/\D/g, '');
-        if (t.length < 10 || t.length > 11) { msg('Telefone com DDD (10 ou 11 números).'); return; }
+        if (t.length !== 11) { msg('Telefone no formato (xx)xxx.xxx.xxx.'); return; }
         salva('alunosSala', { sala: sala.id, telefones: sala.alunos.map((a) => a.tel).concat([t]) });
       };
       card.querySelectorAll('.tirar').forEach((b) => { b.onclick = () => salva('alunosSala', { sala: sala.id, telefones: sala.alunos.map((a) => a.tel).filter((t) => t !== b.dataset.tel) }); });
