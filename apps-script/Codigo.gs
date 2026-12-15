@@ -9,14 +9,14 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0004';
+const VERSAO_PLANILHA = '0005';
 const VERSAO_SITE = '0006';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest' };
 const CAB_PROVA = ['Nick', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Progresso', 'Último acesso'];
 const CAB_PM = ['Nick', 'Órgão', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Progresso', 'Último acesso'];
-const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Hoje'];
+const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Hoje', 'TESTE'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CONTATO = ['Data/hora', 'Nome', 'E-mail', 'Telefone', 'Nick', 'Mensagem'];
 const LINHAS_ENTRE_CONTATOS = 3; // linhas em branco entre uma mensagem e outra
@@ -109,7 +109,8 @@ function acharUsuario_(ss, nick) {
       const l = vals[i];
       const pega = function (c) { const v = l[col[c] - 1]; return v == null ? '' : String(v); };
       return { linha: i + 2, sh: sh, col: col, nick: nick, codigo: pega('Senha/Código'), perfil: pega('Perfil').toUpperCase(),
-        liberado: pega('LIBERADO').trim().toUpperCase() === 'X', hoje: pega('Hoje') };
+        liberado: pega('LIBERADO').trim().toUpperCase() === 'X', hoje: pega('Hoje'),
+        teste: pega('TESTE').trim().toUpperCase() === 'X' };
     }
   }
   return null;
@@ -305,6 +306,15 @@ function questao_(ss, d) {
   if (!p.ok) return p;
   const limpa = {};
   Object.keys(q).forEach(function (k) { if (k !== 'c' && k !== 'aceitas') limpa[k] = q[k]; });
+  // Modo teste (X na coluna TESTE da KEY): a alternativa certa vem marcada com ".."
+  if (p.u && p.u.teste) {
+    limpa.alts = q.alts.map(function (a) {
+      const b = { l: a.l, t: a.t, img: a.img };
+      if (a.l === q.c) b.t = (a.t || '') + ' ..';
+      return b;
+    });
+    if (q.tipo === 'digitar') limpa.intro = (q.intro || '') + ' ..';
+  }
   const r = { ok: true, q: limpa };
   if (p.u) { const info = infoAcesso_(p.u); r.acesso = info.acesso; r.restantes = info.restantes; }
   return r;
