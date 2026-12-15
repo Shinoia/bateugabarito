@@ -313,7 +313,10 @@ function questao_(ss, d) {
       if (a.l === q.c) b.t = (a.t || '') + ' ..';
       return b;
     });
-    if (q.tipo === 'digitar') limpa.intro = (q.intro || '') + ' ..';
+    if (q.tipo === 'digitar') {
+      const certa = q.alts.filter(function (a) { return a.l === q.c; })[0];
+      limpa.intro = (q.intro || '') + ' .. (' + String(certa ? certa.t : '').replace(/\.$/, '') + ')';
+    }
   }
   const r = { ok: true, q: limpa };
   if (p.u) { const info = infoAcesso_(p.u); r.acesso = info.acesso; r.restantes = info.restantes; }
