@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0011';
+const VERSAO_SITE = '0012';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -12,6 +12,7 @@ const BASE = new URL('.', document.currentScript.src).href;
 const PROVAS = {
   ENEM: { titulo: 'ENEM', pasta: 'enem' },
   FUVEST: { titulo: 'FUVEST', pasta: 'fuvest' },
+  UNICAMP: { titulo: 'UNICAMP', pasta: 'unicamp' },
   CONCURSOS: { titulo: 'Concursos', pasta: 'concursos' },
 };
 // órgão -> aba da planilha (página Concursos)
@@ -651,11 +652,58 @@ async function iniciaProfessor() {
   if (!sessao.professor()) { app.innerHTML = '<div class="vazio"><h2>Área só para professores</h2><p>Sua conta é de aluno.</p></div>'; return; }
   // índices públicos (sem texto nem gabarito) para sortear questões
   const idx = {};
-  for (const p of ['ENEM', 'FUVEST']) {
+  for (const p of ['ENEM', 'FUVEST', 'UNICAMP']) {
     try { idx[p] = await (await fetch(url(`dados/${p.toLowerCase()}/indice.json`), { cache: 'no-cache' })).json(); } catch (e) { /* sem índice */ }
   }
   const anoDe = (id) => Number(id.split('-')[1]);
   let salas = [], blocos = [];
+  const escolhidas = new Map(); // 'PROVA:pos' -> rótulo
+
+  function telaEscolhidas() {
+    const box = $('#escolhidas');
+    if (!escolhidas.size) { box.innerHTML = ''; return; }
+    box.innerHTML = `<p><b>Escolhidas a dedo: ${escolhidas.size}</b> <button class="link perigo" id="limpa-esc">limpar</button></p>`;
+    $('#limpa-esc').onclick = () => { escolhidas.clear(); telaEscolhidas(); document.querySelectorAll('.lq-usar').forEach((c) => { c.checked = false; }); };
+  }
+
+  async function leitor() {
+    const b = { prova: $('#b-prova').value, ano: Number($('#b-ano').value), area: $('#b-area').value };
+    const pos = disponiveis(b);
+    const box = $('#leitor');
+    if (!pos.length) { box.innerHTML = ''; return; }
+    box.innerHTML = `<p class="muted">Carregando ${pos.length} questões de ${b.prova} ${b.ano}…</p>`;
+    const r = await prof('listaQuestoes', { prova: b.prova, posicoes: pos });
+    if (!r.ok) { box.innerHTML = `<p class="muted">${esc(r.erro)}</p>`; return; }
+    box.innerHTML = `<div class="lq-topo"><b>${b.prova} ${b.ano}${b.area ? ' · ' + esc(b.area) : ''}: ${r.questoes.length} questões</b>
+      <button class="link" id="lq-fecha">fechar lista</button></div>` + r.questoes.map((x) => {
+      if (!x.q) return '';
+      const q = x.q, k = b.prova + ':' + x.pos;
+      const resumo = String(q.ctx || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '[imagem] ').replace(/\*\*/g, '').slice(0, 220);
+      return `<div class="lq" data-k="${k}">
+        <label class="lq-cab"><input type="checkbox" class="lq-usar" ${escolhidas.has(k) ? 'checked' : ''}>
+          <span><b>Questão ${q.num}</b> · ${esc(q.disc || q.area)}${q.tipo === 'digitar' ? ' · adaptada' : ''}</span></label>
+        <p class="lq-resumo">${esc(resumo)}${String(q.ctx || '').length > 220 ? '…' : ''}</p>
+        <button class="link lq-ler">Ler questão completa</button>
+        <div class="lq-full" hidden>
+          <div class="ctx">${md(q.ctx)}</div>${q.intro ? `<div class="intro">${md(q.intro)}</div>` : ''}
+          <div class="alts">${q.alts.map((a) => `<div class="alt${a.l === q.c ? ' certa' : ''}"><b>${a.l}</b><span>${a.img ? `<img src="${esc(url(a.img))}" alt="">` : ''}${a.t ? md(a.t) : ''}</span></div>`).join('')}</div>
+          <small class="fonte">Gabarito: ${q.c} · Fonte: ${esc(q.fonte)}</small>
+        </div></div>`;
+    }).join('');
+    $('#lq-fecha').onclick = () => { box.innerHTML = ''; };
+    box.querySelectorAll('.lq').forEach((el) => {
+      const k = el.dataset.k;
+      el.querySelector('.lq-ler').onclick = (ev) => {
+        const f = el.querySelector('.lq-full'); f.hidden = !f.hidden;
+        ev.target.textContent = f.hidden ? 'Ler questão completa' : 'Esconder';
+      };
+      el.querySelector('.lq-usar').onchange = (ev) => {
+        if (ev.target.checked) escolhidas.set(k, k); else escolhidas.delete(k);
+        el.classList.toggle('usada', ev.target.checked); telaEscolhidas();
+      };
+      if (escolhidas.has(k)) el.classList.add('usada');
+    });
+  }
 
   async function prof(op, dados) {
     const r = await api({ acao: 'prof', op, ...dados, ...credenciais() });
@@ -762,21 +810,27 @@ async function iniciaProfessor() {
       <label>Nome da sala <input id="s-nome" maxlength="60" placeholder="Ex.: 3º A — Revisão ENEM"></label>
       <h3>Questões</h3>
       <div class="bloco-form">
-        <select id="b-prova"><option>ENEM</option><option>FUVEST</option></select>
+        <select id="b-prova"><option>ENEM</option><option>FUVEST</option><option>UNICAMP</option></select>
         <select id="b-ano"></select>
         <select id="b-area"></select>
         <input id="b-qtd" type="number" min="1" max="100" value="10" aria-label="Quantidade">
-        <button id="b-add" type="button">Adicionar</button>
+        <button id="b-add" type="button" class="sec">Sortear</button>
+        <button id="b-ver" type="button">Ver questões</button>
         <small id="b-disp" class="muted"></small>
       </div>
+      <p class="muted dica">Use <b>Ver questões</b> para ler e escolher uma a uma, ou <b>Sortear</b> para o site escolher a quantidade.</p>
+      <div id="leitor"></div>
+      <div id="escolhidas"></div>
       <div id="blocos"></div>
       <button id="s-criar">Criar sala</button> <small id="s-msg"></small>
     </section>
     <h2>Minhas salas</h2>
     <div id="salas"></div>`;
   $('#b-prova').onchange = preencheAnos;
-  $('#b-ano').onchange = contaDisp; $('#b-area').onchange = contaDisp;
+  $('#b-ano').onchange = () => { contaDisp(); $('#leitor').innerHTML = ''; };
+  $('#b-area').onchange = () => { contaDisp(); $('#leitor').innerHTML = ''; };
   preencheAnos(); telaBlocos(); telaSalas();
+  $('#b-ver').onclick = leitor;
   $('#b-add').onclick = () => {
     const b = { prova: $('#b-prova').value, ano: Number($('#b-ano').value), area: $('#b-area').value, qtd: Math.max(1, Math.min(100, Number($('#b-qtd').value) || 0)) };
     const disp = disponiveis(b).length;
@@ -787,20 +841,21 @@ async function iniciaProfessor() {
   $('#s-criar').onclick = async () => {
     const nome = $('#s-nome').value.trim(), m = $('#s-msg');
     if (nome.length < 2) { m.textContent = 'Dê um nome para a sala.'; return; }
-    if (!blocos.length) { m.textContent = 'Adicione pelo menos um bloco de questões.'; return; }
-    // sorteia sem repetir
-    const usadas = new Set(), escolhidas = [];
+    if (!blocos.length && !escolhidas.size) { m.textContent = 'Escolha questões na lista ou sorteie um bloco.'; return; }
+    // as escolhidas a dedo entram primeiro; o sorteio não repete nenhuma
+    const lista = [...escolhidas.keys()], usadas = new Set(lista);
     blocos.forEach((b) => {
       const pool = disponiveis(b).filter((i) => !usadas.has(b.prova + ':' + i));
       for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-      pool.slice(0, b.qtd).forEach((i) => { usadas.add(b.prova + ':' + i); escolhidas.push(b.prova + ':' + i); });
+      pool.slice(0, b.qtd).forEach((i) => { usadas.add(b.prova + ':' + i); lista.push(b.prova + ':' + i); });
     });
-    const criterios = blocos.map((b) => `${b.qtd} ${b.prova} ${b.ano}${b.area ? ' ' + b.area : ''}`).join('; ');
+    const criterios = [escolhidas.size ? `${escolhidas.size} escolhidas` : '']
+      .concat(blocos.map((b) => `${b.qtd} ${b.prova} ${b.ano}${b.area ? ' ' + b.area : ''} (sorteio)`)).filter(Boolean).join('; ');
     m.textContent = 'Criando sala…';
-    const r = await prof('criar', { nome, questoes: escolhidas, criterios });
+    const r = await prof('criar', { nome, questoes: lista, criterios });
     if (!r.ok) { m.textContent = r.erro; return; }
-    m.textContent = `Sala criada com ${escolhidas.length} questões. Agora adicione os alunos pelo telefone.`;
-    blocos = []; $('#s-nome').value = ''; telaBlocos(); telaSalas();
+    m.textContent = `Sala criada com ${lista.length} questões. Agora adicione os alunos pelo telefone.`;
+    blocos = []; escolhidas.clear(); $('#s-nome').value = ''; $('#leitor').innerHTML = ''; telaBlocos(); telaEscolhidas(); telaSalas();
   };
 }
 

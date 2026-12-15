@@ -9,11 +9,11 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0009';
-const VERSAO_SITE = '0011';
+const VERSAO_PLANILHA = '0010';
+const VERSAO_SITE = '0012';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
-const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest' };
+const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
 const CAB_PROVA = ['Nick', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Progresso', 'Último acesso'];
 const CAB_PM = ['Nick', 'Órgão', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Progresso', 'Último acesso'];
 const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Hoje', 'TESTE'];
@@ -25,13 +25,13 @@ const TAM_TEXTO = 10, TAM_CAB = 13; // cabeçalho 3 tamanhos maior
 const COR_PROFESSOR = '#b6d7a8'; // verde claro 1
 const MAX_QUESTOES_SALA = 300;
 const LINHAS_ENTRE_CONTATOS = 3; // linhas em branco entre uma mensagem e outra
-const ABAS_PROVA_OK = /^(ENEM|FUVEST|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE)$/;
+const ABAS_PROVA_OK = /^(ENEM|FUVEST|UNICAMP|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE)$/;
 
 /** Única função do menu EXECUTAR: monta as abas e confere a pasta de questões. */
 function executar() {
   const ss = SpreadsheetApp.getActive();
   criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss)); criaContato_(ss); abaSalas_(ss); abaRes_(ss);
-  ['ENEM', 'FUVEST'].forEach(function (g) { abaProva_(ss, g); });
+  ['ENEM', 'FUVEST', 'UNICAMP'].forEach(function (g) { abaProva_(ss, g); });
   const comEnd = preencheEnderecos_(ss);
   const p1 = ss.getSheetByName('Página1');
   if (p1 && ss.getSheets().length > 1 && p1.getLastRow() === 0) ss.deleteSheet(p1);
@@ -40,7 +40,7 @@ function executar() {
   let msg;
   try {
     const cfg = config_();
-    msg = 'Pasta de questões OK. Amostras: ENEM ' + cfg.amostra.ENEM.length + ', FUVEST ' + cfg.amostra.FUVEST.length + '.';
+    msg = 'Pasta de questões OK. Provas: ' + Object.keys(cfg.amostra).join(', ') + '.';
   } catch (err) {
     msg = 'ATENÇÃO: ' + err.message;
   }
@@ -282,7 +282,17 @@ function config_() {
   const cache = CacheService.getScriptCache();
   const c = cache.get('config');
   if (c) return JSON.parse(c);
-  const cfg = lerArquivo_('config.json');
+  // junta config.json com os config-<prova>.json (provas novas entram só subindo arquivos)
+  const cfg = { porParte: 100, amostra: {} };
+  const it = pasta_().getFiles();
+  while (it.hasNext()) {
+    const f = it.next();
+    if (!/^config(-[a-z]+)?\.json$/.test(f.getName())) continue;
+    const c = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
+    if (c.porParte) cfg.porParte = c.porParte;
+    Object.keys(c.amostra || {}).forEach(function (k) { cfg.amostra[k] = c.amostra[k]; });
+  }
+  if (!Object.keys(cfg.amostra).length) throw new Error('config.json não está na pasta de questões.');
   cache.put('config', JSON.stringify(cfg), 21600);
   return cfg;
 }
@@ -673,10 +683,19 @@ function professor_(ss, d) {
     return s;
   };
   const op = d.op;
+  if (op === 'listaQuestoes') {
+    const prova = String(d.prova || '').toUpperCase();
+    if (!PROVAS_DRIVE[prova]) return { ok: false, erro: 'Prova inválida.' };
+    const pos = (d.posicoes || []).map(Number).filter(function (n) { return n >= 0; }).slice(0, 200);
+    return { ok: true, questoes: pos.map(function (p) {
+      try { const q = carregaQuestao_(prova, p); return { pos: p, q: q }; } catch (err) { return { pos: p, erro: err.message }; }
+    }) };
+  }
   if (op === 'criar') {
     const nome = String(d.nome || '').trim().slice(0, 60);
     if (nome.length < 2) return { ok: false, erro: 'Dê um nome para a sala.' };
-    const qs = (d.questoes || []).map(String).filter(function (q) { return /^(ENEM|FUVEST):\d+$/.test(q); });
+    const qs = (d.questoes || []).map(String).filter(function (q) { return /^(ENEM|FUVEST|UNICAMP):\d+$/.test(q); })
+      .filter(function (q, i, a) { return a.indexOf(q) === i; });
     if (!qs.length) return { ok: false, erro: 'Escolha as questões da sala.' };
     if (qs.length > MAX_QUESTOES_SALA) return { ok: false, erro: 'Máximo de ' + MAX_QUESTOES_SALA + ' questões por sala.' };
     const id = 'S' + Date.now().toString(36).toUpperCase();

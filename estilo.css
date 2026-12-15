@@ -116,3 +116,12 @@ main.largo{max-width:1100px}
 .vendo{background:var(--amarelo);color:var(--azul);border-radius:8px;padding:4px 10px;font-weight:600}
 #painel h4{margin:14px 0 4px;color:var(--azul)}
 #painel .sala-card{overflow-x:auto}
+.dica{font-size:.85rem;margin:0 0 8px}
+.lq-topo{display:flex;justify-content:space-between;align-items:center;margin:10px 0}
+.lq{border:1.5px solid var(--borda);border-radius:10px;padding:10px 12px;margin:8px 0;background:#fff}
+.lq.usada{border-color:var(--ok);background:var(--okf)}
+.lq-cab{display:flex !important;gap:8px;align-items:center;font-weight:600;cursor:pointer}
+.lq-cab input{width:18px;height:18px}
+.lq-resumo{margin:6px 0;color:var(--muted);font-size:.9rem}
+.lq-full .alts div.alt{cursor:default}
+#leitor{max-height:70vh;overflow:auto}

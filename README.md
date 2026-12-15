@@ -4,6 +4,7 @@ Questões reais do ENEM, da FUVEST e de concursos públicos, em formato PROVÃO:
 
 - **ENEM:** 2.757 questões (2009 a 2023)
 - **FUVEST:** 622 questões da 1ª fase (2018 a 2024)
+- **UNICAMP:** 484 questões da 1ª fase (2018 a 2024, sem 2021)
 - **Concursos:** página pronta, questões públicas em preparação
 
 ## Como funciona
@@ -29,10 +30,10 @@ Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posi
 ## Fontes
 
 - ENEM: provas e gabaritos oficiais do INEP, organizados pelo projeto aberto [enem-api](https://github.com/yunger7/enem-api).
-- FUVEST: provas e gabaritos oficiais da FUVEST, organizados pelo conjunto de dados [BLUEX](https://github.com/portuguese-benchmark-datasets/BLUEX).
+- FUVEST e UNICAMP: provas e gabaritos oficiais, organizados pelo conjunto de dados [BLUEX](https://github.com/portuguese-benchmark-datasets/BLUEX).
 
 Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou bancas. Pedidos de remoção são atendidos.
 
-Versão: site 0011 · planilha 0009
+Versão: site 0012 · planilha 0010
 
 Créditos: SHINO @CQCFODA
