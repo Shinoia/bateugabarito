@@ -1,11 +1,10 @@
 # Bateu Gabarito
 
-Questões reais do ENEM, da FUVEST e de concursos públicos, em formato PROVÃO: todas as provas de todos os anos misturadas numa página só. O aluno responde, avança e o placar fica salvo.
+Questões reais do ENEM, da FUVEST e da UNICAMP, em formato PROVÃO: todas as provas de todos os anos misturadas numa página só. O aluno responde, avança e o placar fica salvo.
 
 - **ENEM:** 2.757 questões (2009 a 2023)
 - **FUVEST:** 622 questões da 1ª fase (2018 a 2024)
 - **UNICAMP:** 484 questões da 1ª fase (2018 a 2024, sem 2021)
-- **Concursos:** página pronta, questões públicas em preparação
 
 ## Como funciona
 
@@ -27,6 +26,8 @@ Professores: conta de Professor com X em LIBERADO cria salas (página `professor
 
 Painel (`admin/`): ADMIN vê contas, progresso e salas e muda o tipo Aluno/Professor; SUPREME também libera, muda tipo, exclui contas, mexe nas salas e pode ver o site como qualquer aluno ou professor (sem gravar nada no progresso dele).
 
+App: o site é instalável (PWA) em Android, iPhone/iPad, Windows, Mac, Linux e Chromebook. Botão "Instalar app" no topo; `manifest.webmanifest`, `sw.js` e `icones/`.
+
 Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posição de cada questão é usada no código de progresso dos alunos.
 
 ## Fontes
@@ -36,6 +37,6 @@ Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posi
 
 Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou bancas. Pedidos de remoção são atendidos.
 
-Versão: site 0015 · planilha 0012
+Versão: site 0016 · planilha 0012
 
 Créditos: SHINO @CQCFODA

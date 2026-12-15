@@ -1,0 +1,26 @@
+{
+  "name": "Bateu Gabarito",
+  "short_name": "Bateu Gabarito",
+  "description": "Questões reais do ENEM, da FUVEST e da UNICAMP, com placar e salas com o seu professor.",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#eef2fb",
+  "theme_color": "#13235b",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "PROVÃO ENEM", "url": "enem/", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] },
+    { "name": "PROVÃO FUVEST", "url": "fuvest/", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] },
+    { "name": "PROVÃO UNICAMP", "url": "unicamp/", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] }
+  ]
+}

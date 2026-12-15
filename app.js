@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0015';
+const VERSAO_SITE = '0016';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -118,6 +118,65 @@ function rodape() {
   const el = $('#versao');
   if (el) el.textContent = `SI v${VERSAO_SITE} - PLA v${ls.get('versaoPlanilha', '----')}`;
 }
+
+// ====== APP INSTALÁVEL (celular, tablet, computador) ======
+let pedidoInstalar = null;
+const jaInstalado = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE }).catch(() => {}); });
+}
+window.addEventListener('beforeinstallprompt', (ev) => { ev.preventDefault(); pedidoInstalar = ev; botaoInstalar(); });
+window.addEventListener('appinstalled', () => { pedidoInstalar = null; document.querySelectorAll('.instalar').forEach((b) => b.remove()); });
+
+function comoInstalar() {
+  const ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  const safariMac = /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua) && !ios;
+  const firefox = /Firefox|FxiOS/.test(ua), edge = /Edg/.test(ua), samsung = /SamsungBrowser/.test(ua);
+  if (ios) return ['iPhone e iPad', ['Toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima).', 'Escolha <b>Adicionar à Tela de Início</b>.', 'Toque em <b>Adicionar</b>. O ícone do Bateu Gabarito aparece junto dos seus apps.']];
+  if (android && samsung) return ['Android (Samsung Internet)', ['Toque no menu <b>☰</b> no canto de baixo.', 'Escolha <b>Adicionar página a</b> e depois <b>Tela de início</b>.']];
+  if (android && firefox) return ['Android (Firefox)', ['Toque no menu <b>⋮</b>.', 'Escolha <b>Instalar</b> ou <b>Adicionar à tela inicial</b>.']];
+  if (android) return ['Android', ['Toque no menu <b>⋮</b> do navegador.', 'Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.']];
+  if (safariMac) return ['Mac (Safari)', ['No menu de cima, clique em <b>Arquivo</b>.', 'Escolha <b>Adicionar ao Dock</b>.']];
+  if (firefox) return ['Computador (Firefox)', ['O Firefox no computador não instala apps.', 'Abra este site no <b>Chrome</b> ou no <b>Edge</b> e clique em <b>Instalar app</b>.']];
+  if (edge) return ['Computador (Edge)', ['Clique no menu <b>…</b> no canto de cima.', 'Escolha <b>Aplicativos</b> e depois <b>Instalar este site como aplicativo</b>.']];
+  return ['Computador (Chrome)', ['Clique no ícone de instalar na barra de endereço (um monitor com uma seta).', 'Ou abra o menu <b>⋮</b>, vá em <b>Transmitir, salvar e compartilhar</b> e escolha <b>Instalar página como app</b>.']];
+}
+
+async function instalar() {
+  if (pedidoInstalar) {
+    pedidoInstalar.prompt();
+    const r = await pedidoInstalar.userChoice.catch(() => null);
+    if (r && r.outcome === 'accepted') { pedidoInstalar = null; document.querySelectorAll('.instalar').forEach((b) => b.remove()); }
+    return;
+  }
+  const [onde, passos] = comoInstalar();
+  let m = $('#modal');
+  if (!m) { m = document.createElement('div'); m.id = 'modal'; document.body.appendChild(m); }
+  m.innerHTML = `<div class="fundo-modal"></div><div class="caixa" role="dialog" aria-label="Instalar o app">
+    <button type="button" class="fechar" aria-label="Fechar">×</button>
+    <h2>Instalar o app</h2>
+    <p class="muted">${esc(onde)}</p>
+    <ol class="passos-inst">${passos.map((p) => `<li>${p}</li>`).join('')}</ol>
+    <p class="muted">O app abre em tela cheia, com ícone próprio, e usa a mesma conta do site.</p>
+    <button type="button" class="ok-inst">Entendi</button></div>`;
+  m.hidden = false;
+  const fecha = () => { m.hidden = true; };
+  m.querySelector('.fechar').onclick = fecha; m.querySelector('.fundo-modal').onclick = fecha; m.querySelector('.ok-inst').onclick = fecha;
+}
+
+function botaoInstalar() {
+  if (jaInstalado()) return;
+  const login = $('#login');
+  if (login && !document.querySelector('header .instalar')) {
+    const b = document.createElement('button');
+    b.className = 'instalar'; b.type = 'button'; b.textContent = '📲 Instalar app'; b.onclick = instalar;
+    login.before(b);
+  }
+  document.querySelectorAll('[data-instalar]').forEach((b) => { b.hidden = false; b.onclick = instalar; });
+}
+document.addEventListener('DOMContentLoaded', botaoInstalar);
 
 // ====== LOGIN / CADASTRO (todas as páginas) ======
 function statusAcesso() {
@@ -633,7 +692,7 @@ async function heroHome() {
   if (!idx || !idx.amostra || !idx.amostra.length) { box.innerHTML = '<p class="muted">Abra o PROVÃO ENEM para começar.</p>'; return; }
   const pos = idx.amostra[Math.floor(Math.random() * idx.amostra.length)];
   const r = await api({ acao: 'questao', prova: 'ENEM', pos, ...credenciais() });
-  if (!r.ok) { box.innerHTML = `<p class="muted">Não deu para carregar a questão agora. <a href="${BASE}enem/">Abrir o PROVÃO ENEM</a></p>`; return; }
+  if (!r.ok || !r.q) { box.innerHTML = `<p class="muted">Não deu para carregar a questão agora. <a href="${BASE}enem/">Abrir o PROVÃO ENEM</a></p>`; return; }
   mostraQuestao(box, r.q, { prova: 'ENEM', pos, autoAvanca: false, tags: ['<span class="tag gratis">grátis, sem conta</span>'],
     aoResponder: () => {}, aoProxima: () => { location.href = BASE + 'enem/'; } });
   const prox = box.querySelector('.prox'); if (prox) prox.textContent = 'Mais questões do ENEM ›';

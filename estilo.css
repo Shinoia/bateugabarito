@@ -199,3 +199,13 @@ body.home #minhas-salas h2{margin-top:28px}
 .passos li{align-content:start}
 @media (max-width:820px){.folha{grid-template-columns:1fr auto}.cartao-corpo{max-height:none}}
 .quadro[hidden]{display:none}
+.instalar{background:transparent;color:#fff;border:1.5px solid #ffffff66;border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700;margin-left:auto;margin-right:8px}
+.instalar:hover{border-color:var(--amarelo)}
+.passos-inst{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.5}
+.app-faixa{margin-top:40px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;background:#fff;border:2px solid #13235b;border-radius:6px;padding:20px 24px}
+.app-faixa img{border-radius:14px}
+.app-faixa div{flex:1;min-width:220px}
+.app-faixa h2{margin:0 0 4px !important}
+.app-faixa p{margin:0;color:#4a5270}
+.app-faixa [hidden]{display:none}
+@media (display-mode: standalone){.instalar,.app-faixa{display:none !important}header{padding-top:max(12px,env(safe-area-inset-top))}}
