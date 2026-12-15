@@ -9,14 +9,16 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0015';
+const VERSAO_PLANILHA = '0016';
 const VERSAO_SITE = '0020';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
+// Concursos por estado: prova C-SP usa os arquivos conc-sp-parte-001.json... e a aba C-SP
+const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 const CAB_PROVA = ['Nick', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Progresso', 'Último acesso'];
 const CAB_PM = ['Nick', 'Órgão', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Progresso', 'Último acesso'];
-const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Hoje', 'TESTE'];
+const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Hoje', 'TESTE', 'Estado'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CONTATO = ['Data/hora', 'Nome', 'E-mail', 'Telefone', 'Nick', 'Mensagem'];
 const CAB_SALAS = ['ID', 'Professor', 'Nome', 'Alunos (telefones)', 'Questões', 'Critérios', 'Criada em'];
@@ -30,7 +32,14 @@ const LIBERA_CADASTROS_ATE = '2026-12-15'; // quem se cadastrar até 23:59 deste
 const MIN_ATIVOS_RANKING = 1000; // o Quadro de honra só aparece com mais que isso
 const DIAS_ATIVO = 30;          // ativo = usou o site nos últimos 30 dias
 const LINHAS_ENTRE_CONTATOS = 3; // linhas em branco entre uma mensagem e outra
-const ABAS_PROVA_OK = /^(ENEM|FUVEST|UNICAMP|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE)$/;
+const ABAS_PROVA_OK = /^(ENEM|FUVEST|UNICAMP|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE|C-(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO))$/;
+
+/** Nome base dos arquivos da prova no Drive (null = prova desconhecida). */
+function provaDrive_(prova) {
+  if (PROVAS_DRIVE[prova]) return PROVAS_DRIVE[prova];
+  const m = /^C-([A-Z]{2})$/.exec(prova);
+  return m && UFS.indexOf(m[1]) >= 0 ? 'conc-' + m[1].toLowerCase() : null;
+}
 
 /** Única função do menu EXECUTAR: monta as abas e confere a pasta de questões. */
 function executar() {
@@ -82,6 +91,7 @@ function trata_(d) {
     else if (d.acao === 'sala') r = salaAluno_(ss, d);
     else if (d.acao === 'contato') r = comTrava_(function () { return contato_(ss, d); });
     else if (d.acao === 'senha') r = comTrava_(function () { return trocaSenha_(ss, d); });
+    else if (d.acao === 'estado') r = comTrava_(function () { return estado_(ss, d); });
     else r = { ok: true };
     r.versaoPlanilha = VERSAO_PLANILHA;
     return r;
@@ -130,7 +140,7 @@ function acharUsuario_(ss, nick) {
       if (perfil === 'USER' || !perfil) perfil = 'ALUNO';
       return { linha: i + 2, sh: sh, col: col, nick: nick, codigo: pega('Senha/Código'), perfil: perfil, tel: tel_(pega('Celular')),
         liberado: pega('LIBERADO').trim().toUpperCase() === 'X', hoje: pega('Hoje'),
-        teste: pega('TESTE').trim().toUpperCase() === 'X' };
+        teste: pega('TESTE').trim().toUpperCase() === 'X', estado: pega('Estado').trim().toUpperCase() };
     }
   }
   return null;
@@ -159,6 +169,16 @@ function trocaSenha_(ss, d) {
   u.sh.getRange(u.linha, u.col['Senha/Código']).setNumberFormat('@').setValue(nova);
   log_(ss, 'Planilha', 'Usuário ' + u.nick + ' trocou a senha pelo site');
   return { ok: true };
+}
+
+/** Guarda na KEY o estado escolhido para estudar concursos. */
+function estado_(ss, d) {
+  const u = autenticaReal_(ss, d);
+  if (!u) return { ok: false, erro: 'Faça login de novo.' };
+  const uf = String(d.uf || '').toUpperCase();
+  if (UFS.indexOf(uf) < 0) return { ok: false, erro: 'Estado inválido.' };
+  u.sh.getRange(u.linha, u.col['Estado']).setNumberFormat('@').setValue(uf);
+  return { ok: true, estado: uf };
 }
 
 /** Usuário real (ignora "ver como"). */
@@ -226,7 +246,7 @@ function login_(ss, d) {
     return { ok: false, erro: 'Nick ou senha errada. Novo por aqui? Use Criar conta.' };
   }
   const info = infoAcesso_(u);
-  return { ok: true, progresso: progressoDe_(ss, nick), acesso: info.acesso, restantes: info.restantes,
+  return { ok: true, progresso: progressoDe_(ss, nick), acesso: info.acesso, restantes: info.restantes, estado: u.estado || '',
     perfil: u.perfil, liberado: u.liberado };
 }
 
@@ -308,7 +328,7 @@ function config_() {
   const it = pasta_().getFiles();
   while (it.hasNext()) {
     const f = it.next();
-    if (!/^config(-[a-z]+)?\.json$/.test(f.getName())) continue;
+    if (!/^config(-[a-z-]+)?\.json$/.test(f.getName())) continue;
     const c = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
     if (c.porParte) cfg.porParte = c.porParte;
     Object.keys(c.amostra || {}).forEach(function (k) { cfg.amostra[k] = c.amostra[k]; });
@@ -324,7 +344,7 @@ function carregaQuestao_(prova, pos) {
   if (c) return JSON.parse(c);
   const cfg = config_();
   const parte = Math.floor(pos / cfg.porParte);
-  const nome = PROVAS_DRIVE[prova] + '-parte-' + ('00' + (parte + 1)).slice(-3) + '.json';
+  const nome = provaDrive_(prova) + '-parte-' + ('00' + (parte + 1)).slice(-3) + '.json';
   const lista = lerArquivo_(nome);
   const tudo = {};
   lista.forEach(function (q, i) { tudo[prova + '-' + (parte * cfg.porParte + i)] = JSON.stringify(q); });
@@ -365,7 +385,7 @@ function permissao_(ss, d, prova, pos, q, consome) {
 function provaPos_(d) {
   const prova = String(d.prova || '').toUpperCase();
   const pos = parseInt(d.pos, 10);
-  if (!PROVAS_DRIVE[prova] || !(pos >= 0)) throw new Error('Questão inválida.');
+  if (!provaDrive_(prova) || !(pos >= 0)) throw new Error('Questão inválida.');
   return { prova: prova, pos: pos };
 }
 
@@ -732,7 +752,7 @@ function professor_(ss, d) {
   const op = d.op;
   if (op === 'listaQuestoes') {
     const prova = String(d.prova || '').toUpperCase();
-    if (!PROVAS_DRIVE[prova]) return { ok: false, erro: 'Prova inválida.' };
+    if (!provaDrive_(prova)) return { ok: false, erro: 'Prova inválida.' };
     const pos = (d.posicoes || []).map(Number).filter(function (n) { return n >= 0; }).slice(0, 200);
     return { ok: true, questoes: pos.map(function (p) {
       try { const q = carregaQuestao_(prova, p); return { pos: p, q: q }; } catch (err) { return { pos: p, erro: err.message }; }
@@ -741,7 +761,7 @@ function professor_(ss, d) {
   if (op === 'criar') {
     const nome = String(d.nome || '').trim().slice(0, 60);
     if (nome.length < 2) return { ok: false, erro: 'Dê um nome para a sala.' };
-    const qs = (d.questoes || []).map(String).filter(function (q) { return /^(ENEM|FUVEST|UNICAMP):\d+$/.test(q); })
+    const qs = (d.questoes || []).map(String).filter(function (q) { return /^(ENEM|FUVEST|UNICAMP|C-[A-Z]{2}):\d+$/.test(q) && !!provaDrive_(q.split(':')[0]); })
       .filter(function (q, i, a) { return a.indexOf(q) === i; });
     if (!qs.length) return { ok: false, erro: 'Escolha as questões da sala.' };
     if (qs.length > MAX_QUESTOES_SALA) return { ok: false, erro: 'Máximo de ' + MAX_QUESTOES_SALA + ' questões por sala.' };
