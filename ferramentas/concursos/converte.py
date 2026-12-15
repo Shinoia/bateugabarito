@@ -112,7 +112,8 @@ def linhas_do_pdf(caminho, pasta_img, prefixo_img):
                     borda = ly0 < pg.rect.height * 0.09 or ly0 > pg.rect.height * 0.91
                     itens.append({'x0': lx0, 'y0': ly0, 'x1': lx1, 'tipo': 't', 'texto': t, 'neg': negrito, 'borda': borda})
             elif b['type'] == 1 and (x1 - x0) > 40 and (y1 - y0) > 25:
-                itens.append({'x0': x0, 'y0': y0, 'x1': x1, 'tipo': 'img', 'bbox': (x0, y0, x1, y1), 'pg': pg.number})
+                itens.append({'x0': x0, 'y0': y0, 'x1': x1, 'tipo': 'img', 'bbox': (x0, y0, x1, y1), 'pg': pg.number,
+                              'h': hashlib.md5(b.get('image', b'') or b'').hexdigest() + f"{round(x1 - x0)}x{round(y1 - y0)}"})
         # duas colunas? muitas linhas começando depois do meio e terminando antes do meio
         meio = W / 2
         dir_ = [i for i in itens if i['x0'] > meio - 10]
@@ -128,6 +129,11 @@ def linhas_do_pdf(caminho, pasta_img, prefixo_img):
                 sorted(dir_ + [i for i in resto if i['x0'] >= meio], key=lambda i: (i['y0'], i['x0']))
         else:
             ordem = sorted(itens, key=lambda i: (round(i['y0']), i['x0']))
+        txt_pg = sem_acento(' '.join(i['texto'] for i in ordem if i['tipo'] == 't'))
+        capa = len(re.findall(r'fiscal|caderno|folha de respostas|cartao[- ]resposta|instrucoes|assinatura|transcri', txt_pg)) >= 2
+        tem_q = any(i['tipo'] == 't' and re.match(r'^(quest[aã]o\s*)?0*\d{1,3}\s*[.)\-–]', i['texto'], re.I) for i in ordem)
+        muito_capa = len(re.findall(r'fiscal|caderno|folha de respostas|cartao[- ]resposta|instrucoes|assinatura|transcri|candidato', txt_pg)) >= 4
+        if (capa and not tem_q) or muito_capa: continue
         paginas.append((pg, ordem))
         for i in ordem:
             if i['tipo'] == 't' and i['borda']: contagem[re.sub(r'\d+', '#', i['texto'])] += 1
@@ -136,16 +142,27 @@ def linhas_do_pdf(caminho, pasta_img, prefixo_img):
     repetidos = {k for k, c in contagem.items() if n >= 2 and c >= max(2, n * 0.6) and len(k) > 3}
     saida = []
     nimg = 0
+    # imagens que se repetem em várias páginas não são de questão
+    cont_img = Counter()
+    for pg, ordem in paginas:
+        for i in ordem:
+            if i['tipo'] == 'img':
+                cont_img[i['h']] += 1
+    vistos_img = set()
     for pg, ordem in paginas:
         for i in ordem:
             if i['tipo'] == 't':
-                if i['borda'] and re.sub(r'\d+', '#', i['texto']) in repetidos: continue
+                if i['borda'] and (re.sub(r'\d+', '#', i['texto']) in repetidos or re.fullmatch(r'\d{1,3}', i['texto'].strip())): continue
                 saida.append(('t', i['texto'], i['neg']))
             else:
+                if cont_img[i['h']] > 1: continue  # logotipo/marca d'água: a mesma imagem em várias páginas
+                pix = pg.get_pixmap(clip=pymupdf.Rect(*i['bbox']), dpi=130)
+                h = hashlib.md5(pix.samples).hexdigest()
+                if h in vistos_img: continue
+                vistos_img.add(h)
                 nimg += 1
                 os.makedirs(pasta_img, exist_ok=True)
                 nome = f'{nimg}.png'
-                pix = pg.get_pixmap(clip=pymupdf.Rect(*i['bbox']), dpi=130)
                 pix.save(os.path.join(pasta_img, nome))
                 saida.append(('img', prefixo_img + nome, False))
     return saida
@@ -167,8 +184,12 @@ LIXO = re.compile(r'^(rascunho|página \d+|pagina \d+|\d+\s*/\s*\d+|.*caderno de
 
 def eh_disciplina(t, neg):
     tt = t.strip()
-    if not RX_DISC.match(tt) or len(tt.split()) > 10: return False
-    return any(p in tt for p in PALAVRAS_DISC) or (neg and tt.isupper() and len(tt) > 8)
+    if not tt or tt[0] in '(“"' or re.search(r'[.?:;!]$', tt) or len(tt.split()) > 8: return False
+    sobe = tt.upper()
+    if not RX_DISC.match(sobe): return False
+    if ',' in tt: return False
+    caixa = tt.isupper() or neg
+    return caixa and (any(p in sobe for p in PALAVRAS_DISC) or (neg and tt.isupper() and len(tt) > 8))
 
 
 def bonito_disc(t):
@@ -201,6 +222,8 @@ def segmenta(linhas):
         if m:
             num = int(m.group(1) or m.group(3) or m.group(5) or m.group(6))
             resto = (m.group(2) if m.group(1) else m.group(4) if m.group(3) else m.group(7) if m.group(6) else '') or ''
+            if atual and num == atual['num'] and not atual['alts']:
+                atual = None; esperado = num  # o "1" anterior não era questão (ex.: "001. Prova Objetiva")
             if (esperado is None and num <= 5) or num == esperado:
                 # o que estava solto e não é instrução vira texto de apoio
                 fecha()
@@ -285,13 +308,19 @@ def le_gabarito(pasta, arquivos, texto_prova):
 # ---------------------------------------------------------------- uma prova
 def converte_prova(uf, pasta, slug, saida_site):
     arquivos = sorted(os.listdir(pasta))
-    provas = [a for a in arquivos if a.lower().endswith('.pdf') and 'gab' not in a.lower()]
+    provas = [a for a in arquivos if a.lower().endswith('.pdf') and 'gab' not in a.lower()
+              and not re.search(r'reda[cç][aã]o|discursiva|dissertativa', sem_acento(a))]
+    # partes (I antes de II, manhã antes de tarde)
+    ordem_parte = lambda a: (2 if re.search(r'(parte_?ii|parteii|_ii\b|tarde|_02_|prova_?2)', sem_acento(a)) else 1, a)
+    provas.sort(key=ordem_parte)
     meta = meta_da_pasta(uf, slug)
     rel = {'slug': slug, 'uf': uf, **meta, 'ok': 0, 'fora': [], 'obs': ''}
     if not provas: rel['obs'] = 'sem PDF da prova'; return [], rel
     pid = hashlib.md5(slug.encode()).hexdigest()[:8]
     pasta_img = os.path.join(saida_site, 'img', 'concursos', uf.lower(), pid)
-    linhas = linhas_do_pdf(os.path.join(pasta, provas[0]), pasta_img, f'img/concursos/{uf.lower()}/{pid}/')
+    linhas = []
+    for k, arq in enumerate(provas):
+        linhas += linhas_do_pdf(os.path.join(pasta, arq), os.path.join(pasta_img, str(k)), f'img/concursos/{uf.lower()}/{pid}/{k}/')
     capa = pymupdf.open(os.path.join(pasta, provas[0]))[0].get_text() + ' ' + slug.replace('-', ' ')
     gab, origem = le_gabarito(pasta, arquivos, capa)
     rel['obs'] = origem
@@ -299,7 +328,8 @@ def converte_prova(uf, pasta, slug, saida_site):
     rotulo = f"{meta['orgao']}/{uf}" + (f" · {meta['cargo']}" if meta['cargo'] else '')
     fonte_base = f"{meta['orgao']}/{uf} {meta['ano'] or ''} · {meta['banca'] or 'banca não identificada'} · {meta['cargo']}".strip()
     out = []
-    usadas_img = set()
+    # Certo/Errado só quando quase nenhuma questão da prova tem alternativas
+    modo_ce = sum(1 for b in brutas if b['alts']) <= max(1, len(brutas) * 0.1)
     for b in brutas:
         n = b['num']
         motivo = None
@@ -307,7 +337,7 @@ def converte_prova(uf, pasta, slug, saida_site):
         ctx = junta(b['ctx'])
         alts = [{'l': l, 't': junta(p), 'img': None} for l, p in b['alts']]
         ce = False
-        if not alts:  # estilo Cebraspe: julgue o item (Certo/Errado)
+        if not alts and modo_ce:  # estilo Cebraspe: julgue o item (Certo/Errado)
             if resp in ('C', 'E'):
                 alts = [{'l': 'C', 't': 'Certo', 'img': None}, {'l': 'E', 't': 'Errado', 'img': None}]; ce = True
         if resp is None: motivo = 'sem resposta no gabarito'
@@ -327,12 +357,14 @@ def converte_prova(uf, pasta, slug, saida_site):
              'ctx': (b['apoio'] + '\n\n---\n\n' if b['apoio'] else '') + ctx, 'intro': '', 'alts': alts, 'c': resp,
              'fonte': f"{fonte_base}, questão {n}", 'orgao': rotulo, 'cat': meta['cat']}
         out.append(q)
-        for im in re.findall(r'img/concursos/[^)]+', q['ctx'] + json.dumps(alts)): usadas_img.add(os.path.basename(im))
     # apaga imagens que não ficaram em nenhuma questão
+    usadas_rel = set(re.findall(r'img/concursos/[^)"]+', json.dumps(out, ensure_ascii=False)))
     if os.path.isdir(pasta_img):
-        for f in os.listdir(pasta_img):
-            if f not in usadas_img: os.remove(os.path.join(pasta_img, f))
-        if not os.listdir(pasta_img): os.rmdir(pasta_img)
+        for raiz, _, fs in os.walk(pasta_img, topdown=False):
+            for f in fs:
+                caminho_rel = os.path.relpath(os.path.join(raiz, f), saida_site).replace(os.sep, "/")
+                if caminho_rel not in usadas_rel: os.remove(os.path.join(raiz, f))
+            if not os.listdir(raiz): os.rmdir(raiz)
     if not brutas: rel['obs'] += ' · nenhuma questão encontrada (PDF escaneado? precisa de OCR)'
     rel['ok'] = len(out)
     rel['total_lido'] = len(brutas)
