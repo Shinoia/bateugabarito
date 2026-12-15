@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#13235b">
+<meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icones/favicon-32.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
@@ -13,10 +13,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Bateu Gabarito — questões reais do ENEM, FUVEST e UNICAMP</title>
 <meta name="description" content="Treine com questões reais do ENEM, da FUVEST e da UNICAMP. Grátis, com placar, ranking e salas com o seu professor.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=0017">
+
+<link rel="stylesheet" href="estilo.css?v=0018">
 </head>
 <body class="home">
 <header>
@@ -26,21 +24,25 @@
 </header>
 
 <section class="h-topo">
+  <h1 class="sr">Bateu o gabarito hoje?</h1>
+  <div class="vitrine" aria-hidden="true">
+    <div class="v-linha"><a class="pilula" href="enem/" tabindex="-1">ENEM</a><span class="fio"></span><span class="v-txt cheia">BATEU O</span></div>
+    <div class="v-linha dir"><span class="v-txt contorno">GABARITO</span><span class="fio"></span><a class="pilula" href="fuvest/" tabindex="-1">FUVEST</a></div>
+    <div class="v-linha"><a class="pilula" href="unicamp/" tabindex="-1">UNICAMP</a><span class="fio"></span><span class="v-txt inclinada">HOJE?</span></div>
+  </div>
   <div class="h-texto">
-    <h1>Bateu o gabarito?</h1>
     <p class="h-sub">Treine com questões que caíram de verdade no ENEM, na FUVEST e na UNICAMP. Responde, vê a certa na hora e o seu placar fica guardado.</p>
     <div class="h-acoes">
       <button id="h-cad" class="h-btn">Criar conta grátis</button>
       <a class="h-btn sec" href="enem/">Testar sem conta</a>
     </div>
-    <p class="h-nota" id="h-nota">Sem conta: 5 questões de cada prova. Com conta grátis: mais 3 por dia.</p>
+    <ul class="h-fatos">
+      <li>3.863 questões reais, com fonte em cada uma</li>
+      <li id="h-nota">Sem conta: 5 de cada prova. Com conta grátis: mais 3 por dia</li>
+    </ul>
   </div>
-
   <div class="cartao" aria-label="Questão de amostra do ENEM">
-    <div class="cartao-cab">
-      <span>Cartão-resposta</span>
-      <span class="cartao-bolas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-    </div>
+    <div class="cartao-cab"><span class="pilula mini">Questão grátis</span><span class="fio"></span><span class="cartao-bolas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
     <div id="h-questao" class="cartao-corpo"><p class="muted">Separando uma questão do ENEM pra você…</p></div>
   </div>
 </section>
@@ -106,7 +108,7 @@
   <p class="h-rodape"><a href="privacidade.html#fale">Fale com a gente</a><a href="privacidade.html">Privacidade</a></p>
 </main>
 <footer><span id="versao"></span></footer>
-<script src="app.js?v=0017"></script>
+<script src="app.js?v=0018"></script>
 <script>BG.iniciaHome();</script>
 </body>
 </html>

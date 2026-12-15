@@ -216,3 +216,157 @@ body.home #minhas-salas h2{margin-top:28px}
 .pt-ops{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .pt-ops button{padding:16px 6px;font-size:1.05rem;border:2px solid var(--azul);background:#fff}
 .pt-ops button:hover,.pt-ops button:focus-visible{background:var(--amarelo)}
+
+/* =====================================================================
+   TEMA ESPORTIVO (preto e branco, letras grossas arredondadas, pílulas)
+   Fonte de títulos: Russo One (SIL OFL). Texto: Archivo (SIL OFL).
+   ===================================================================== */
+@font-face{font-family:"Russo One";src:url(fontes/russo-one-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+2074,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Russo One";src:url(fontes/russo-one-latin-ext-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0100-02AF,U+0304,U+0308,U+0329,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Archivo";src:url(fontes/archivo-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:"Archivo";src:url(fontes/archivo-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+FEFF,U+FFFD}
+@font-face{font-family:"Archivo";src:url(fontes/archivo-latin-ext-400-normal.woff2) format("woff2");font-weight:400;font-display:swap;unicode-range:U+0100-02AF,U+1E00-1EFF,U+2020,U+20A0-20C0,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Archivo";src:url(fontes/archivo-latin-ext-700-normal.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+0100-02AF,U+1E00-1EFF,U+2020,U+20A0-20C0,U+2C60-2C7F,U+A720-A7FF}
+
+:root,body.home{--preto:#000;--carvao:#0e0e0e;--linha:#3a3a3a;--branco:#fff;--cinza:#b4b4b4;--muted:#9a9a9a;
+  --texto:#f2f2f2;--fundo:#000;--borda:#333;--azul:#fff;--azul2:#fff;--amarelo:#ffc928;--tinta:#fff;--fundo-h:#000;
+  --ok:#3ddc84;--okf:#0f2a1b;--ruim:#ff6b6b;--ruimf:#2c1111;--papel:#0e0e0e;--grade:#555}
+body,body.home{background:#000;color:var(--texto);font-family:"Archivo",system-ui,sans-serif}
+h1,h2,h3,.logo,.folha-nome,.v-txt,.pilula,.h-btn,button,.botao-link{font-family:"Russo One","Archivo",sans-serif;font-weight:400}
+a{color:#fff}
+.muted{color:var(--muted)}
+
+/* topo */
+header{background:#000;border-bottom:1px solid var(--linha)}
+.logo{letter-spacing:.02em;text-transform:uppercase;font-size:1.15rem}
+.logo i{background:#fff;color:#000;border-radius:999px}
+nav a{opacity:.85;text-transform:uppercase;font-family:"Russo One",sans-serif;font-size:.9rem}
+nav a.ativo{border-bottom-color:#fff;opacity:1}
+
+/* botões: pílulas */
+button{background:#fff;color:#000;border-radius:999px;padding:9px 18px}
+button.sec,.sec{background:transparent;color:#fff;border:1.5px solid #fff}
+button.link{background:none;border:0;color:#fff;font-family:"Archivo",sans-serif;padding:4px}
+button.perigo,.perigo{color:var(--ruim) !important}
+.botao-link{background:#fff;color:#000;border-radius:999px}
+.instalar{border-color:#fff}
+input,select,textarea{background:#0e0e0e;color:#fff;border:1.5px solid var(--linha);border-radius:999px;padding:10px 14px}
+textarea{border-radius:14px}
+input:focus,select:focus,textarea:focus{outline:2px solid #fff;outline-offset:1px}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.selo{background:transparent;border:1px solid #fff;color:#fff}
+.selo.ok{background:#fff;color:#000}
+
+/* títulos de página */
+main h1{font-size:clamp(2rem,6vw,3.4rem);text-transform:uppercase;letter-spacing:.01em;line-height:1;margin:18px 0 18px}
+
+/* questão */
+.barra,.questao,.detalhe,.politica,.sala-card,.rank,.lq,.card{background:var(--carvao);border:1px solid var(--linha);border-radius:18px;color:var(--texto)}
+.barra{position:sticky}
+.tag{background:transparent;border:1px solid #fff;color:#fff;font-family:"Russo One",sans-serif;font-weight:400;text-transform:uppercase;font-size:.72rem;letter-spacing:.03em}
+.tag.adapt{border-color:var(--amarelo);color:var(--amarelo);background:transparent}
+.tag.gratis{border-color:var(--ok);color:var(--ok);background:transparent}
+.alt{background:#000;border:1.5px solid var(--linha);color:var(--texto);border-radius:16px}
+.alt b{background:#fff;color:#000;border-radius:999px;font-family:"Russo One",sans-serif;font-weight:400}
+.alt:not(:disabled):hover{border-color:#fff}
+.alt.marcada{border-color:#fff}
+.alt.certa{border-color:var(--ok);background:var(--okf)}
+.alt.certa b{background:var(--ok)}
+.alt.errada{border-color:var(--ruim);background:var(--ruimf)}
+.alt.errada b{background:var(--ruim)}
+.ctx img,.alt img{background:#fff;border-radius:8px;padding:4px}
+.feed .ok{background:var(--okf);color:var(--ok)}
+.feed .ruim{background:var(--ruimf);color:var(--ruim)}
+.feed div{border-radius:14px}
+.ok{color:var(--ok)}.ruim{color:var(--ruim)}
+.detalhe td,.detalhe th,.alunos td,.alunos th{border-color:var(--linha)}
+.placar span:first-child{font-family:"Russo One",sans-serif}
+
+/* modal */
+.fundo-modal{background:#000c}
+.caixa{background:#0e0e0e;color:#fff;border:1px solid var(--linha);border-radius:22px}
+.caixa h2{color:#fff;text-transform:uppercase}
+.caixa small{color:var(--ruim)}
+.caixa-tipo span{border-color:var(--linha);border-radius:999px;font-family:"Russo One",sans-serif}
+.caixa-tipo input:checked+span{border-color:#fff;background:#fff;color:#000}
+.pergunta-tipo{background:#000e}
+.pt-caixa{background:#0e0e0e;border:1px solid #fff;border-radius:22px}
+.pt-caixa h3{color:#fff}
+.pt-ops button{background:#000;color:#fff;border:1.5px solid #fff}
+.pt-ops button:hover,.pt-ops button:focus-visible{background:#fff;color:#000}
+
+/* professor / painel / listas */
+.lq.usada{border-color:var(--ok);background:var(--okf)}
+.linha-prof{background:#b6d7a822}
+.aba{background:transparent;color:#fff;border:1.5px solid var(--linha)}
+.aba.ativa{background:#fff;color:#000;border-color:#fff}
+.vendo{background:#fff;color:#000;border-radius:999px}
+footer{color:#777}
+
+/* ---------- página inicial ---------- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body.home .h-topo{display:block;max-width:1180px;padding:40px 20px 24px}
+.vitrine{display:grid;gap:clamp(6px,1.4vw,14px);margin-bottom:34px}
+.v-linha{display:flex;align-items:center;gap:clamp(10px,2vw,22px)}
+.v-linha.dir{justify-content:flex-start}
+.v-txt{font-family:"Russo One",sans-serif;font-size:clamp(2.9rem,11vw,8.6rem);line-height:.9;letter-spacing:.01em;white-space:nowrap;color:#fff}
+.v-txt.contorno{color:transparent;-webkit-text-stroke:2px #fff}
+.v-txt.inclinada{display:inline-block;transform:skewX(-14deg);transform-origin:left bottom}
+.fio{flex:1 1 40px;min-width:24px;max-width:180px;height:1px;background:#fff;position:relative}
+.fio::after{content:"";position:absolute;right:-3px;top:-3px;width:7px;height:7px;border-radius:50%;background:#fff}
+.v-linha.dir .fio::after{right:auto;left:-3px}
+.pilula{display:inline-block;border:1.5px solid #fff;border-radius:999px;padding:8px 18px;color:#fff;text-decoration:none;font-size:clamp(.8rem,1.6vw,1rem);letter-spacing:.04em;white-space:nowrap;flex-shrink:0}
+a.pilula:hover{background:#fff;color:#000}
+.pilula.mini{padding:4px 12px;font-size:.75rem}
+body.home .h-texto{display:grid;grid-template-columns:1.2fr 1fr;gap:10px 40px;align-items:end;margin-bottom:34px}
+body.home .h-sub{color:#d8d8d8;max-width:46ch;margin:0;grid-column:1}
+body.home .h-acoes{grid-column:2;grid-row:1/3;justify-content:flex-end}
+.h-btn{background:#fff;color:#000;border:1.5px solid #fff;border-radius:999px;font-family:"Russo One",sans-serif;font-weight:400;text-transform:uppercase;letter-spacing:.03em;font-size:.95rem}
+.h-btn.sec{background:transparent;color:#fff}
+.h-fatos{list-style:none;padding:0;margin:8px 0 0;grid-column:1;display:grid;gap:6px;font-family:"Russo One",sans-serif;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;color:#fff}
+.h-fatos li{display:flex;align-items:center;gap:10px}
+.h-fatos li::before{content:"";width:14px;height:14px;border:1.5px solid #fff;border-radius:50%;flex-shrink:0;background:radial-gradient(circle,#fff 0 3px,transparent 3.5px)}
+.h-fatos li[hidden]{display:none}
+body.home .cartao{background:var(--carvao);border:1px solid var(--linha);border-radius:22px;box-shadow:none;max-width:860px}
+body.home .cartao-cab{display:flex;align-items:center;gap:14px;background:none;border-bottom:1px solid var(--linha);padding:14px 18px;color:#fff}
+body.home .cartao-cab .fio{max-width:none}
+body.home .cartao-bolas i{border-color:#666}
+body.home .cartao-bolas i.cheia{background:#fff;border-color:#fff}
+body.home .h-main h2{color:#fff;text-transform:uppercase;font-size:clamp(1.5rem,3.5vw,2.3rem)}
+body.home .folha{background:#000;border:1.5px solid var(--linha);border-radius:999px;color:#fff;padding:14px 26px}
+body.home .folha:hover{background:#0e0e0e;border-color:#fff}
+body.home .folha-nome{color:#fff;font-size:1.5rem}
+body.home .folha-bolas i{border-color:#666}
+body.home .folha-bolas i.b{background:#fff;border-color:#fff}
+body.home .folha:hover .folha-bolas i.b{background:var(--amarelo);border-color:var(--amarelo)}
+body.home .folha-info{color:var(--cinza)}
+body.home .passos li{border-top:1px solid #fff}
+body.home .passos li::before{color:transparent;-webkit-text-stroke:1.5px #fff;font-family:"Russo One",sans-serif;font-size:2.6rem}
+body.home .passos li b{color:#fff;font-family:"Russo One",sans-serif;font-weight:400;text-transform:uppercase}
+body.home .passos li span{color:var(--cinza)}
+body.home .app-faixa{background:#000;border:1px solid var(--linha);border-radius:22px}
+body.home .app-faixa p{color:var(--cinza)}
+body.home .prof-faixa{background:#fff;color:#000;border-radius:22px}
+body.home .prof-faixa h2{color:#000 !important}
+body.home .prof-faixa .h-btn{background:#000;color:#fff;border-color:#000}
+@media (max-width:820px){
+  body.home .h-texto{grid-template-columns:1fr}
+  body.home .h-acoes{grid-column:1;grid-row:auto;justify-content:flex-start}
+  .v-txt.contorno{-webkit-text-stroke:1.5px #fff}
+  .fio{flex-basis:16px}
+  body.home .folha{border-radius:22px}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+body.home h1,body.home h2,body.home h3,body.home .logo,body.home .folha-nome,body.home .h-btn{font-family:"Russo One","Archivo",sans-serif;font-weight:400}
+.alt,.alt span,.lq-cab span,.pt-caixa p,button.link,.feed{font-family:"Archivo",system-ui,sans-serif}
+.alt span{font-weight:400}
+.logo{font-family:"Russo One","Archivo",sans-serif}
+@media (max-width:600px){
+  .vitrine{gap:10px}
+  .v-linha,.v-linha.dir{flex-wrap:wrap;gap:6px 10px}
+  .v-linha.dir{flex-direction:row-reverse;justify-content:flex-end}
+  .v-txt{font-size:13.2vw}
+  .v-linha .fio{display:none}
+  .pilula{padding:5px 12px;font-size:.72rem}
+  header{gap:8px}
+}
