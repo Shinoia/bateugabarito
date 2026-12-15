@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0020';
+const VERSAO_SITE = '0021';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -488,7 +488,7 @@ function abreModal(modo, aoEntrar) {
     const r = await api(d);
     $('#c-ok').disabled = false;
     if (!r.ok) { msg.textContent = r.erro || 'Não deu certo.'; return; }
-    sessao.set({ nick: d.nick, codigo: d.codigo, acesso: r.acesso, restantes: r.restantes, perfil: r.perfil, liberado: r.liberado });
+    sessao.set({ nick: d.nick, codigo: d.codigo, acesso: r.acesso, restantes: r.restantes, perfil: r.perfil, liberado: r.liberado, facil: !!r.facil });
     ls.set('remoto', r.progresso || {});
     fecha();
     if (aoEntrar) aoEntrar(); else location.reload();
@@ -789,6 +789,8 @@ async function iniciaProvao(chave) {
 
   async function proxima() {
     const box = $('#questao');
+    const sf = sessao.get();
+    if (sf && sf.facil && !sf.como && feitasSeguidas >= 3) { feitasSeguidas = 0; perguntaFacil(box, proxima); return; }
     if (!fila.length) {
       if (!sessao.get()) { bloqueio(); return; }
       box.innerHTML = '<div class="vazio"><h2>Bateu o gabarito! 🎉</h2><p>Você respondeu todas as questões deste filtro.</p></div>';
@@ -811,6 +813,7 @@ async function iniciaProvao(chave) {
     if (s && s.acesso === 'total' && fila.length) buscaQuestao(fila[0]);
   }
 
+  let feitasSeguidas = 0; // conta FÁCIL (KEY): a cada 3 questões, 1 bem fácil
   const nav = criaNavegador($('#questao'), () => proxima());
   function mostra(q, i) {
     nav.nova(q, {
@@ -822,6 +825,7 @@ async function iniciaProvao(chave) {
   }
 
   function registra(i, certo) {
+    feitasSeguidas++;
     st[i] = certo ? 1 : 2;
     const g = grupoDe(i);
     salvaLocal(g); sujos.add(g); pendentes++;
@@ -831,6 +835,53 @@ async function iniciaProvao(chave) {
   }
 
   novaFila();
+}
+
+// ====== PERGUNTA FÁCIL (contas com X na coluna FÁCIL da KEY) ======
+const FACEIS = [
+  ['Quantos dias tem uma semana?', '7', ['5', '6', '8']],
+  ['Quantos meses tem um ano?', '12', ['10', '11', '13']],
+  ['Qual é a capital do Brasil?', 'Brasília', ['São Paulo', 'Rio de Janeiro', 'Salvador']],
+  ['Quantas patas tem um cachorro?', '4', ['2', '3', '6']],
+  ['De que cor é o céu num dia sem nuvens?', 'Azul', ['Verde', 'Roxo', 'Marrom']],
+  ['Que animal faz "miau"?', 'Gato', ['Cachorro', 'Vaca', 'Galinha']],
+  ['Quantas horas tem um dia?', '24', ['12', '20', '30']],
+  ['Qual é o contrário de "quente"?', 'Frio', ['Morno', 'Alto', 'Rápido']],
+  ['Qual destas é uma fruta?', 'Banana', ['Cenoura', 'Alface', 'Batata']],
+  ['Quantas letras tem a palavra "SOL"?', '3', ['2', '4', '5']],
+];
+function perguntaFacil(box, depois) {
+  let txt, certa, erradas;
+  if (Math.random() < 0.6) {
+    const a = 1 + Math.floor(Math.random() * 9), b = 1 + Math.floor(Math.random() * 9);
+    const tipo = Math.floor(Math.random() * 3);
+    const res = tipo === 0 ? a + b : tipo === 1 ? Math.max(a, b) - Math.min(a, b) : (a % 5 + 1) * 2;
+    txt = tipo === 0 ? `${a} + ${b} =` : tipo === 1 ? `${Math.max(a, b)} − ${Math.min(a, b)} =` : `${a % 5 + 1} × 2 =`;
+    certa = String(res);
+    const op = new Set();
+    for (let d = 1; op.size < 3; d++) { [res + d, res - d].forEach((v) => { if (v >= 0 && op.size < 3) op.add(String(v)); }); }
+    erradas = [...op];
+  } else {
+    [txt, certa, erradas] = FACEIS[Math.floor(Math.random() * FACEIS.length)];
+  }
+  const ops = [certa, ...erradas].sort(() => Math.random() - 0.5);
+  const L = 'ABCD';
+  box.innerHTML = `<article class="questao facil">
+    <div class="cab"><span class="tag gratis">pausa rápida</span></div>
+    <p class="intro" style="font-size:1.4rem;font-weight:700">${esc(txt)}</p>
+    <div class="alts">${ops.map((o, k) => `<button class="alt" data-v="${esc(o)}"><b>${L[k]}</b><span>${esc(o)}</span></button>`).join('')}</div>
+    <div class="feed" role="status" aria-live="polite"></div>
+    <div class="acoes"><button class="sec" id="facil-prox" hidden>Próxima ›</button></div></article>`;
+  box.querySelectorAll('.alt').forEach((b) => {
+    b.onclick = () => {
+      const ok = b.dataset.v === certa;
+      box.querySelectorAll('.alt').forEach((x) => { x.disabled = true; if (x.dataset.v === certa) x.classList.add('certa'); });
+      if (!ok) b.classList.add('errada');
+      box.querySelector('.feed').innerHTML = ok ? '<b class="ok">✔ Acertou!</b>' : `<b class="erro">✘ Era ${esc(certa)}.</b>`;
+      const p = box.querySelector('#facil-prox'); p.hidden = false; p.focus();
+      p.onclick = depois;
+    };
+  });
 }
 
 // ====== CONTATO (página de privacidade) ======

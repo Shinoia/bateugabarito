@@ -9,14 +9,14 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0015';
-const VERSAO_SITE = '0020';
+const VERSAO_PLANILHA = '0016';
+const VERSAO_SITE = '0021';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
 const CAB_PROVA = ['Nick', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Progresso', 'Último acesso'];
 const CAB_PM = ['Nick', 'Órgão', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Progresso', 'Último acesso'];
-const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Hoje', 'TESTE'];
+const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Endereço', 'Bairro', 'Cidade', 'UF', 'Hoje', 'TESTE', 'FÁCIL'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
 const CAB_CONTATO = ['Data/hora', 'Nome', 'E-mail', 'Telefone', 'Nick', 'Mensagem'];
 const CAB_SALAS = ['ID', 'Professor', 'Nome', 'Alunos (telefones)', 'Questões', 'Critérios', 'Criada em'];
@@ -130,7 +130,7 @@ function acharUsuario_(ss, nick) {
       if (perfil === 'USER' || !perfil) perfil = 'ALUNO';
       return { linha: i + 2, sh: sh, col: col, nick: nick, codigo: pega('Senha/Código'), perfil: perfil, tel: tel_(pega('Celular')),
         liberado: pega('LIBERADO').trim().toUpperCase() === 'X', hoje: pega('Hoje'),
-        teste: pega('TESTE').trim().toUpperCase() === 'X' };
+        teste: pega('TESTE').trim().toUpperCase() === 'X', facil: pega('FÁCIL').trim().toUpperCase() === 'X' };
     }
   }
   return null;
@@ -226,7 +226,7 @@ function login_(ss, d) {
     return { ok: false, erro: 'Nick ou senha errada. Novo por aqui? Use Criar conta.' };
   }
   const info = infoAcesso_(u);
-  return { ok: true, progresso: progressoDe_(ss, nick), acesso: info.acesso, restantes: info.restantes,
+  return { ok: true, progresso: progressoDe_(ss, nick), acesso: info.acesso, restantes: info.restantes, facil: !!u.facil,
     perfil: u.perfil, liberado: u.liberado };
 }
 
