@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0014';
+const VERSAO_SITE = '0015';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -255,6 +255,10 @@ async function iniciaHome() {
   const lista = $('#ranking');
   const r = await api({ acao: 'ranking' });
   if (!lista) return;
+  // Quadro de honra só aparece quando o site tem mais de 1.000 usuários ativos
+  const quadro = lista.closest('.quadro');
+  if (!r.ok || !r.mostrar) { if (quadro) quadro.hidden = true; return; }
+  if (quadro) quadro.hidden = false;
   if (!r.ok) { lista.innerHTML = `<p class="muted">${esc(r.erro)}</p>`; return; }
   const abas = Object.keys(r.ranking || {});
   if (!abas.length) { lista.innerHTML = '<p class="muted">Ninguém no ranking ainda. Seja o primeiro!</p>'; return; }

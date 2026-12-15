@@ -198,3 +198,4 @@ body.home #minhas-salas h2{margin-top:28px}
 .folha{grid-template-columns:150px 150px 1fr}
 .passos li{align-content:start}
 @media (max-width:820px){.folha{grid-template-columns:1fr auto}.cartao-corpo{max-height:none}}
+.quadro[hidden]{display:none}

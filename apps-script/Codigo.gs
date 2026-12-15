@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0011';
-const VERSAO_SITE = '0013';
+const VERSAO_PLANILHA = '0012';
+const VERSAO_SITE = '0015';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
@@ -26,6 +26,8 @@ const COR_PROFESSOR = '#b6d7a8'; // verde claro 1
 const MAX_QUESTOES_SALA = 300;
 const CAB_FREE = ['Nick', 'Acertos', 'Erros', 'Hoje', 'Atual', 'Vistas', 'Último acesso'];
 const LIMITE_FREE = 10;
+const MIN_ATIVOS_RANKING = 1000; // o Quadro de honra só aparece com mais que isso
+const DIAS_ATIVO = 30;          // ativo = usou o site nos últimos 30 dias
 const LINHAS_ENTRE_CONTATOS = 3; // linhas em branco entre uma mensagem e outra
 const ABAS_PROVA_OK = /^(ENEM|FUVEST|UNICAMP|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE)$/;
 
@@ -461,7 +463,30 @@ function progressoDe_(ss, nick) {
   return out;
 }
 
+/** Quantos usuários diferentes usaram o site nos últimos DIAS_ATIVO dias (cache de 1 hora). */
+function ativos_(ss) {
+  const cache = CacheService.getScriptCache();
+  const c = cache.get('ativos');
+  if (c) return Number(c);
+  const limite = Date.now() - DIAS_ATIVO * 864e5, nicks = {};
+  ss.getSheets().forEach(function (sh) {
+    const nome = sh.getName();
+    if ((!ABAS_PROVA_OK.test(nome) && nome !== 'FREE') || sh.getLastRow() < 2) return;
+    const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+    const iU = cab.indexOf('Último acesso');
+    if (iU < 0) return;
+    sh.getRange(2, 1, sh.getLastRow() - 1, cab.length).getValues().forEach(function (l) {
+      const m = String(l[iU]).match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+      if (l[0] && m && new Date(+m[3], +m[2] - 1, +m[1]).getTime() >= limite) nicks[l[0]] = 1;
+    });
+  });
+  const n = Object.keys(nicks).length;
+  cache.put('ativos', String(n), 3600);
+  return n;
+}
+
 function ranking_(ss) {
+  if (ativos_(ss) <= MIN_ATIVOS_RANKING) return { ok: true, mostrar: false, ranking: {} };
   const out = {};
   ss.getSheets().forEach(function (sh) {
     const nome = sh.getName();
@@ -475,7 +500,7 @@ function ranking_(ss) {
       .slice(0, 10);
     if (lista.length) out[nome] = lista;
   });
-  return { ok: true, ranking: out };
+  return { ok: true, mostrar: true, ranking: out };
 }
 
 // ================= CONTATO =================
