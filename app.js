@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0019';
+const VERSAO_SITE = '0020';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -348,13 +348,60 @@ function montaLogin(aoEntrar) {
     const area = sessao.admin() ? `<a class="botao-link" href="${BASE}admin/">Painel</a>`
       : sessao.professor() ? `<a class="botao-link" href="${BASE}professor/">Área do professor</a>`
       : `<a class="botao-link" href="${BASE}#minhas-salas">Minhas salas</a>`;
-    box.innerHTML = `<span>Olá, <b>${esc(s.nick)}</b></span> ${statusAcesso()} ${area} <button class="link" id="sair">Sair</button>`;
+    box.innerHTML = `<span>Olá, <b>${esc(s.nick)}</b></span> ${statusAcesso()} ${area} <button class="link" id="troca-senha">Trocar senha</button> <button class="link" id="sair">Sair</button>`;
     $('#sair').onclick = () => { sessao.sair(); location.reload(); };
+    $('#troca-senha').onclick = abreTrocaSenha;
     return;
   }
   box.innerHTML = '<button id="abre-login">Entrar</button> <button id="abre-cad" class="sec">Criar conta</button>';
   $('#abre-login').onclick = () => abreModal('entrar', aoEntrar);
   $('#abre-cad').onclick = () => abreModal('cadastro', aoEntrar);
+}
+
+// Caixa "Mostrar senha": liga/desliga os campos indicados em data-mostra
+document.addEventListener('change', (ev) => {
+  const c = ev.target;
+  if (!c.matches || !c.matches('input[data-mostra]')) return;
+  document.querySelectorAll(c.dataset.mostra).forEach((i) => { i.type = c.checked ? 'text' : 'password'; });
+});
+
+function abreTrocaSenha() {
+  const s = sessao.get();
+  if (!s) return;
+  let m = $('#modal');
+  if (!m) { m = document.createElement('div'); m.id = 'modal'; document.body.appendChild(m); }
+  m.innerHTML = `<div class="fundo-modal"></div><form class="caixa" id="f-senha" novalidate role="dialog" aria-modal="true" aria-labelledby="ts-tit">
+    <button type="button" class="fechar" aria-label="Fechar">×</button>
+    <h2 id="ts-tit">Trocar senha</h2>
+    <p class="muted">A troca só acontece se a senha atual estiver certa.</p>
+    <label>Senha atual <input id="ts-atual" type="password" maxlength="20" autocomplete="current-password" required></label>
+    <label>Nova senha <input id="ts-nova" type="password" maxlength="20" autocomplete="new-password" required></label>
+    <label>Repita a nova senha <input id="ts-nova2" type="password" maxlength="20" autocomplete="new-password" required></label>
+    <label class="ver-senha"><input type="checkbox" data-mostra="#ts-atual,#ts-nova,#ts-nova2"> Mostrar senhas</label>
+    <small class="msg" role="status" aria-live="polite"></small>
+    <button type="submit">Trocar senha</button></form>`;
+  m.hidden = false;
+  const fecha = () => { m.hidden = true; };
+  m.querySelector('.fechar').onclick = fecha; m.querySelector('.fundo-modal').onclick = fecha;
+  $('#ts-atual').focus();
+  const msg = m.querySelector('.msg');
+  $('#f-senha').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const atual = $('#ts-atual').value.trim(), nova = $('#ts-nova').value.trim();
+    msg.className = 'msg';
+    if (!atual) { msg.textContent = 'Digite a senha atual.'; return; }
+    if (nova.length < 4) { msg.textContent = 'Nova senha: pelo menos 4 caracteres.'; return; }
+    if (nova !== $('#ts-nova2').value.trim()) { msg.textContent = 'As duas novas senhas não são iguais.'; return; }
+    if (nova === atual) { msg.textContent = 'A nova senha precisa ser diferente da atual.'; return; }
+    const bt = m.querySelector('button[type=submit]'); bt.disabled = true; msg.textContent = 'Trocando…';
+    const r = await api({ acao: 'senha', nick: s.nick, codigo: atual, nova });
+    bt.disabled = false;
+    if (!r.ok) { msg.textContent = r.erro || 'Não deu certo.'; return; }
+    const s2 = sessao.get(); s2.codigo = nova; sessao.set(s2);
+    msg.className = 'msg ok'; msg.textContent = '✔ Senha trocada! Use a nova senha da próxima vez.';
+    m.querySelector('form').querySelectorAll('input').forEach((i) => { i.disabled = true; });
+    bt.textContent = 'Fechar'; bt.onclick = (e) => { e.preventDefault(); fecha(); };
+  };
 }
 
 function abreModal(modo, aoEntrar) {
@@ -369,7 +416,8 @@ function abreModal(modo, aoEntrar) {
       <label class="caixa-tipo"><input type="radio" name="c-tipo" value="PROFESSOR"><span>🍎 Professor</span></label>
     </div>` : ''}
     <label>Nick <input id="c-nick" maxlength="20" autocomplete="username" required></label>
-    <label>Código (senha) <input id="c-cod" type="password" maxlength="20" autocomplete="${cad ? 'new-password' : 'current-password'}" required></label>
+    <label>Senha <input id="c-cod" type="password" maxlength="20" autocomplete="${cad ? 'new-password' : 'current-password'}" required></label>
+    <label class="ver-senha"><input type="checkbox" data-mostra="#c-cod"> Mostrar senha</label>
     ${cad ? `
     <label>Nome completo <input id="c-nome" maxlength="80" autocomplete="name" required></label>
     <label>Telefone com DDD <input id="c-tel" maxlength="15" inputmode="numeric" autocomplete="tel" placeholder="(11)912.345.678" required></label>
@@ -423,7 +471,7 @@ function abreModal(modo, aoEntrar) {
     const d = { acao: 'login', nick: $('#c-nick').value.trim(), codigo: $('#c-cod').value.trim() };
     if (cad && !/^[A-Za-z0-9_]{3,20}$/.test(d.nick)) { msg.textContent = 'Nick: 3 a 20 letras, números ou _.'; return; }
     if (!d.nick) { msg.textContent = 'Informe o nick.'; return; }
-    if (d.codigo.length < 4) { msg.textContent = 'Código: pelo menos 4 caracteres.'; return; }
+    if (d.codigo.length < 4) { msg.textContent = 'Senha: pelo menos 4 caracteres.'; return; }
     if (cad) {
       const tipo = document.querySelector('input[name="c-tipo"]:checked');
       if (!tipo) { perguntaTipo(); return; }

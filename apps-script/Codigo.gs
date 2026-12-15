@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0014';
-const VERSAO_SITE = '0019';
+const VERSAO_PLANILHA = '0015';
+const VERSAO_SITE = '0020';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
@@ -81,6 +81,7 @@ function trata_(d) {
     else if (d.acao === 'minhasSalas') r = minhasSalas_(ss, d);
     else if (d.acao === 'sala') r = salaAluno_(ss, d);
     else if (d.acao === 'contato') r = comTrava_(function () { return contato_(ss, d); });
+    else if (d.acao === 'senha') r = comTrava_(function () { return trocaSenha_(ss, d); });
     else r = { ok: true };
     r.versaoPlanilha = VERSAO_PLANILHA;
     return r;
@@ -148,6 +149,18 @@ function autentica_(ss, d) {
   return u;
 }
 
+/** Troca a senha: só grava se a senha atual (d.codigo) estiver certa. */
+function trocaSenha_(ss, d) {
+  const u = autenticaReal_(ss, d);
+  if (!u) return { ok: false, erro: 'Senha atual errada. A senha não foi trocada.' };
+  const nova = String(d.nova || '').trim();
+  if (nova.length < 4 || nova.length > 20) return { ok: false, erro: 'Nova senha: de 4 a 20 caracteres.' };
+  if (nova === u.codigo) return { ok: false, erro: 'A nova senha precisa ser diferente da atual.' };
+  u.sh.getRange(u.linha, u.col['Senha/Código']).setNumberFormat('@').setValue(nova);
+  log_(ss, 'Planilha', 'Usuário ' + u.nick + ' trocou a senha pelo site');
+  return { ok: true };
+}
+
 /** Usuário real (ignora "ver como"). */
 function autenticaReal_(ss, d) {
   return autentica_(ss, { nick: d.nick, codigo: d.codigo });
@@ -176,7 +189,7 @@ function login_(ss, d) {
   const nick = String(d.nick || '').trim(), codigo = String(d.codigo || '').trim();
   if (d.cadastro && !/^[A-Za-z0-9_]{3,20}$/.test(nick)) return { ok: false, erro: 'Nick: 3 a 20 letras, números ou _.' };
   if (!nick) return { ok: false, erro: 'Informe o nick.' };
-  if (codigo.length < 4) return { ok: false, erro: 'Código precisa de pelo menos 4 caracteres.' };
+  if (codigo.length < 4) return { ok: false, erro: 'Senha precisa de pelo menos 4 caracteres.' };
   let u = acharUsuario_(ss, nick);
   if (d.cadastro) {
     if (u) return { ok: false, erro: 'Este nick já existe. Escolha outro ou use Entrar.' };
@@ -210,7 +223,7 @@ function login_(ss, d) {
     log_(ss, 'Planilha', 'Novo usuário ' + nick + ' cadastrado pelo site');
     u = acharUsuario_(ss, nick);
   } else if (!u || u.codigo !== codigo) {
-    return { ok: false, erro: 'Nick ou código errado. Novo por aqui? Use Criar conta.' };
+    return { ok: false, erro: 'Nick ou senha errada. Novo por aqui? Use Criar conta.' };
   }
   const info = infoAcesso_(u);
   return { ok: true, progresso: progressoDe_(ss, nick), acesso: info.acesso, restantes: info.restantes,
