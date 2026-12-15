@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0018';
+const VERSAO_SITE = '0019';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -118,6 +118,133 @@ function rodape() {
   const el = $('#versao');
   if (el) el.textContent = `SI v${VERSAO_SITE} - PLA v${ls.get('versaoPlanilha', '----')}`;
 }
+
+// ====== ACESSIBILIDADE (mesmo painel do Nobusão) ======
+const ACESS = ['dalt', 'bv', 'contraste', 'disl', 'mov', 'ler', 'voz', 'alvos', 'tempo', 'libras'];
+const acessOn = (k) => document.documentElement.hasAttribute('data-' + k);
+function setAcess(k, v) {
+  try { localStorage.setItem('bg_a_' + k, v ? '1' : '0'); } catch (e) { /* sem armazenamento */ }
+  if (v) document.documentElement.setAttribute('data-' + k, ''); else document.documentElement.removeAttribute('data-' + k);
+  if (k === 'libras') { if (v) ligaLibras(); else desligaLibras(); }
+  if (k === 'voz') botoesFala();
+}
+function setFonte(v) {
+  try { localStorage.setItem('bg_a_fonte', v); } catch (e) { /* idem */ }
+  if (v && v !== '1') document.documentElement.setAttribute('data-fonte', v); else document.documentElement.removeAttribute('data-fonte');
+  document.querySelectorAll('[data-fonte-b]').forEach((b) => { const on = b.dataset.fonteB === (v || '1'); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); });
+}
+
+function fala(texto) {
+  if (!('speechSynthesis' in window) || !texto) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(String(texto).replace(/\s+/g, ' ').slice(0, 3000));
+  u.lang = 'pt-BR'; u.rate = 0.95;
+  const voz = speechSynthesis.getVoices().find((v) => /^pt(-|_)BR/i.test(v.lang)) || speechSynthesis.getVoices().find((v) => /^pt/i.test(v.lang));
+  if (voz) u.voice = voz;
+  speechSynthesis.speak(u);
+}
+
+// "Ler a questão": botão 🔊 em cada questão
+function botoesFala() {
+  document.querySelectorAll('.questao .cab, .cartao-corpo .cab').forEach((cab) => {
+    let b = cab.querySelector('.falar');
+    if (!acessOn('voz')) { if (b) b.remove(); return; }
+    if (b) return;
+    b = document.createElement('button');
+    b.type = 'button'; b.className = 'falar'; b.textContent = '🔊 Ouvir';
+    b.setAttribute('aria-label', 'Ouvir a questão em voz alta');
+    b.onclick = () => {
+      const q = cab.parentElement;
+      const partes = [q.querySelector('.ctx'), q.querySelector('.intro')].filter(Boolean).map((e) => e.innerText);
+      q.querySelectorAll('.alt').forEach((a) => partes.push('Alternativa ' + a.innerText.replace(/\n+/g, '. ')));
+      fala(partes.join('. '));
+    };
+    cab.appendChild(b);
+  });
+}
+new MutationObserver(() => { if (acessOn('voz')) botoesFala(); }).observe(document.documentElement, { childList: true, subtree: true });
+
+// "Ler o que eu tocar"
+document.addEventListener('click', (ev) => {
+  if (!acessOn('ler')) return;
+  const el = ev.target;
+  if (!el || el.closest('button,a,input,select,textarea,label,[role=button],.acess')) return;
+  const b = el.closest('p,h1,h2,h3,li,small,span,div,b,td');
+  const t = b && (b.innerText || '').trim();
+  if (t && t.length <= 1500) fala(t);
+}, true);
+
+// Libras: VLibras do Governo Federal, carregado só quando a pessoa liga
+function ligaLibras() {
+  let w = document.querySelector('[vw]');
+  if (w) { w.style.display = ''; return; }
+  w = document.createElement('div');
+  w.setAttribute('vw', ''); w.className = 'enabled';
+  w.innerHTML = '<div vw-access-button class="active"></div><div vw-plugin-wrapper><div class="vw-plugin-top-wrapper"></div></div>';
+  document.body.appendChild(w);
+  const sc = document.createElement('script');
+  sc.src = 'https://vlibras.gov.br/app/vlibras-plugin.js';
+  sc.onload = () => { try { new window.VLibras.Widget('https://vlibras.gov.br/app'); if (document.readyState === 'complete' && typeof window.onload === 'function') window.onload(); } catch (e) { /* segue */ } };
+  sc.onerror = () => { w.remove(); alert('Não foi possível abrir o VLibras agora. Tente mais tarde.'); };
+  document.head.appendChild(sc);
+}
+function desligaLibras() { const w = document.querySelector('[vw]'); if (w) w.style.display = 'none'; }
+
+function acessPainel() {
+  const op = (k, ic, t, d) => `<label class="ac-op"><input type="checkbox" data-acess="${k}" ${acessOn(k) ? 'checked' : ''}><span><b>${ic} ${t}</b><small>${d}</small></span></label>`;
+  let f = '1'; try { f = localStorage.getItem('bg_a_fonte') || '1'; } catch (e) { /* idem */ }
+  const fb = (v, t, px) => `<button type="button" class="ac-fonte ${f === v ? 'sel' : ''}" data-fonte-b="${v}" aria-pressed="${f === v}" style="font-size:${px}px">${t}</button>`;
+  let m = $('#modal');
+  if (!m) { m = document.createElement('div'); m.id = 'modal'; document.body.appendChild(m); }
+  m.innerHTML = `<div class="fundo-modal"></div><div class="caixa acess" role="dialog" aria-modal="true" aria-labelledby="ac-tit">
+    <button type="button" class="fechar" aria-label="Fechar">×</button>
+    <h2 id="ac-tit">♿ Acessibilidade</h2>
+    <p class="muted">Vale para todo o site e para o app. Fica guardado neste aparelho.</p>
+    <h3>👁️ Visão</h3>
+    <div class="ac-linha"><b>🔠 Tamanho das letras</b><span class="ac-fontes" role="group" aria-label="Tamanho das letras">${fb('1', 'A', 16)}${fb('2', 'A+', 20)}${fb('3', 'A++', 24)}</span></div>
+    ${op('bv', '🔍', 'Baixa visão', 'Letras maiores, mais grossas e mais contraste.')}
+    ${op('contraste', '🌓', 'Alto contraste', 'Fundo preto com letras brancas e amarelas.')}
+    ${op('dalt', '🎨', 'Modo daltônico', 'Azul e laranja no lugar de verde e vermelho, com ✔ e ✖.')}
+    ${op('disl', '📖', 'Leitura facilitada (dislexia)', 'Mais espaço entre letras, palavras e linhas.')}
+    ${op('mov', '🧘', 'Menos movimento', 'Tira animações e efeitos que mexem na tela.')}
+    <h3>👂 Audição</h3>
+    ${op('libras', '🤟', 'Tradução em Libras (VLibras)', 'Mostra o botão do VLibras, do Governo Federal, que traduz os textos para Libras.')}
+    <p class="muted">O site não usa som: tudo o que importa está escrito na tela.</p>
+    <h3>🔊 Leitura em voz alta</h3>
+    ${op('voz', '🗣️', 'Ouvir a questão', 'Mostra o botão 🔊 Ouvir em cada questão, que lê o texto e as alternativas.')}
+    ${op('ler', '👆', 'Ler o que eu tocar', 'Toque em qualquer texto e ouça. Os botões continuam funcionando normalmente.')}
+    <h3>✋ Movimento e coordenação</h3>
+    ${op('alvos', '👆', 'Botões maiores', 'Botões e espaços maiores, mais fáceis de tocar.')}
+    ${op('tempo', '⏳', 'Mais tempo', 'Depois de acertar, a próxima questão só abre quando você tocar em Próxima.')}
+    <h3>⌨️ Teclado e leitor de tela</h3>
+    <p class="muted">O site funciona com teclado (Tab, Enter e Esc) e com leitores de tela como TalkBack, VoiceOver e NVDA. No começo de cada página há o atalho "Pular para o conteúdo".</p>
+    <button type="button" class="ok-ac">Fechar</button></div>`;
+  m.hidden = false;
+  const fecha = () => { m.hidden = true; const b = $('.ac-flut'); if (b) b.focus(); };
+  m.querySelector('.fechar').onclick = fecha; m.querySelector('.fundo-modal').onclick = fecha; m.querySelector('.ok-ac').onclick = fecha;
+  m.querySelectorAll('[data-acess]').forEach((c) => { c.onchange = () => setAcess(c.dataset.acess, c.checked); });
+  m.querySelectorAll('[data-fonte-b]').forEach((b) => { b.onclick = () => setFonte(b.dataset.fonteB); });
+  m.querySelector('#ac-tit').setAttribute('tabindex', '-1'); m.querySelector('#ac-tit').focus();
+}
+
+function acessIni() {
+  if (!document.querySelector('.ac-flut')) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'ac-flut'; b.textContent = '♿';
+    b.setAttribute('aria-label', 'Acessibilidade'); b.title = 'Acessibilidade';
+    b.onclick = acessPainel;
+    document.body.appendChild(b);
+  }
+  if (acessOn('libras')) ligaLibras();
+  // avisos de acerto/erro são lidos pelo leitor de tela
+  document.querySelectorAll('.feed').forEach((f) => { f.setAttribute('role', 'status'); f.setAttribute('aria-live', 'polite'); });
+}
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape') return;
+  const m = $('#modal'); if (m && !m.hidden) { m.hidden = true; }
+  const pt = document.querySelector('.pergunta-tipo'); if (pt) pt.remove();
+});
+document.addEventListener('DOMContentLoaded', acessIni);
 
 // ====== APP INSTALÁVEL (celular, tablet, computador) ======
 let pedidoInstalar = null;
@@ -353,7 +480,7 @@ function mostraQuestao(box, q, o) {
     <div class="ctx">${md(q.ctx)}</div>
     ${q.intro ? `<div class="intro">${md(q.intro)}</div>` : ''}
     <div class="resp"></div>
-    <div class="feed"></div>
+    <div class="feed" role="status" aria-live="polite"></div>
     <div class="acoes">${o.aoVoltar ? '<button class="link voltar">‹ Anterior</button>' : ''}${o.aoPular ? '<button class="link pular">Pular</button>' : ''}<button class="prox" hidden>Próxima ›</button></div>
     <small class="fonte">Fonte: ${esc(q.fonte)}${digitar ? ' — adaptada para resposta digitada' : ''}</small>`;
   const $b = (s) => box.querySelector(s);
@@ -381,7 +508,7 @@ function mostraQuestao(box, q, o) {
     return r;
   }
   function fim(certo, texto, extra) {
-    $b('.feed').innerHTML = `<div class="${certo ? 'ok' : 'ruim'}">${certo ? '✔ Acertou!' + (o.autoAvanca === false ? '' : ' <span class="muted">Indo para a próxima…</span>') : '✘ Errou.'} ${texto}</div>`;
+    $b('.feed').innerHTML = `<div class="${certo ? 'ok' : 'ruim'}">${certo ? '✔ Acertou!' + (o.autoAvanca === false || acessOn('tempo') ? '' : ' <span class="muted">Indo para a próxima…</span>') : '✘ Errou.'} ${texto}</div>`;
     if (o.aoPular) $b('.pular').hidden = true;
     $b('.prox').hidden = false; $b('.prox').focus({ preventScroll: true });
     o.aoResponder(certo, { ...extra, certo, texto });
@@ -463,7 +590,7 @@ function criaNavegador(box, buscaNova) {
           box.querySelector('.acoes').prepend(b);
         }
         if (hist.length < 2 && bt) bt.remove();
-        if (certo) timer = setTimeout(() => { timer = null; if (ver === hist.length - 1 && !pendente) avancar(); }, ESPERA_AUTO);
+        if (certo && !acessOn('tempo')) timer = setTimeout(() => { timer = null; if (ver === hist.length - 1 && !pendente) avancar(); }, ESPERA_AUTO);
       } });
     primeira = false;
   }
@@ -1131,7 +1258,7 @@ async function iniciaFree() {
       app.querySelector('.feed').innerHTML = `<div class="${x.certo ? 'ok' : 'ruim'}">${x.certo ? '✔ Acertou! <span class="muted">Indo para a próxima…</span>' : '✘ Errou.'} Resposta: <b>${esc(x.texto)}</b>
         ${x.explicacao ? `<p class="muted">${esc(x.explicacao)}</p>` : ''}${fonte}</div>`;
       app.querySelector('.prox').hidden = false;
-      if (x.certo) timer = setTimeout(proxima, ESPERA_AUTO + 1000);
+      if (x.certo && !acessOn('tempo')) timer = setTimeout(proxima, ESPERA_AUTO + 1000);
     }; });
   }
   proxima();
