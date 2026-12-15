@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0013';
+const VERSAO_SITE = '0014';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -251,6 +251,7 @@ async function iniciaHome() {
   montaLogin();
   rodape();
   minhasSalasHome();
+  heroHome();
   const lista = $('#ranking');
   const r = await api({ acao: 'ranking' });
   if (!lista) return;
@@ -302,7 +303,7 @@ function mostraQuestao(box, q, o) {
     return r;
   }
   function fim(certo, texto, extra) {
-    $b('.feed').innerHTML = `<div class="${certo ? 'ok' : 'ruim'}">${certo ? '✔ Acertou! <span class="muted">Indo para a próxima…</span>' : '✘ Errou.'} ${texto}</div>`;
+    $b('.feed').innerHTML = `<div class="${certo ? 'ok' : 'ruim'}">${certo ? '✔ Acertou!' + (o.autoAvanca === false ? '' : ' <span class="muted">Indo para a próxima…</span>') : '✘ Errou.'} ${texto}</div>`;
     if (o.aoPular) $b('.pular').hidden = true;
     $b('.prox').hidden = false; $b('.prox').focus({ preventScroll: true });
     o.aoResponder(certo, { ...extra, certo, texto });
@@ -602,6 +603,36 @@ function iniciaContato() {
     f.reset(); res.textContent = 'Mensagem enviada! Responderemos pelo seu e-mail.';
   };
   api({ acao: 'versao' });
+}
+
+// ====== TOPO DA PÁGINA INICIAL: questão de amostra jogável ======
+async function heroHome() {
+  const s = sessao.get();
+  const cad = (tipo) => { abreModal('cadastro'); if (tipo) { const r = document.querySelector(`input[name="c-tipo"][value="${tipo}"]`); if (r) r.checked = true; } };
+  if (s) {
+    $('.h-acoes').innerHTML = `<a class="h-btn" href="${BASE}enem/">Continuar estudando</a>` +
+      (sessao.professor() ? `<a class="h-btn sec" href="${BASE}professor/">Minhas turmas</a>` : `<a class="h-btn sec" href="${BASE}free/">Questões do dia</a>`);
+    $('#h-nota').hidden = true;
+    const pf = $('.prof-faixa'); if (pf) pf.hidden = true;
+  } else {
+    $('#h-cad').onclick = () => cad('ALUNO');
+    $('#h-prof').onclick = () => cad('PROFESSOR');
+  }
+  // anima as bolinhas do cartão uma vez (respeita quem prefere sem movimento)
+  const bolas = document.querySelectorAll('.cartao-bolas i');
+  const parado = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  bolas.forEach((b, i) => { if (parado) b.classList.add('cheia'); else setTimeout(() => b.classList.add('cheia'), 250 + i * 140); });
+
+  const box = $('#h-questao');
+  let idx;
+  try { idx = await (await fetch(url('dados/enem/indice.json'), { cache: 'no-cache' })).json(); } catch (e) { idx = null; }
+  if (!idx || !idx.amostra || !idx.amostra.length) { box.innerHTML = '<p class="muted">Abra o PROVÃO ENEM para começar.</p>'; return; }
+  const pos = idx.amostra[Math.floor(Math.random() * idx.amostra.length)];
+  const r = await api({ acao: 'questao', prova: 'ENEM', pos, ...credenciais() });
+  if (!r.ok) { box.innerHTML = `<p class="muted">Não deu para carregar a questão agora. <a href="${BASE}enem/">Abrir o PROVÃO ENEM</a></p>`; return; }
+  mostraQuestao(box, r.q, { prova: 'ENEM', pos, autoAvanca: false, tags: ['<span class="tag gratis">grátis, sem conta</span>'],
+    aoResponder: () => {}, aoProxima: () => { location.href = BASE + 'enem/'; } });
+  const prox = box.querySelector('.prox'); if (prox) prox.textContent = 'Mais questões do ENEM ›';
 }
 
 // ====== MINHAS SALAS (aluno, página inicial) ======

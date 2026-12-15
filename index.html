@@ -3,34 +3,98 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bateu Gabarito — questões reais do ENEM, FUVEST e concursos</title>
-<meta name="description" content="Treine com questões reais do ENEM, da FUVEST e de concursos públicos. Grátis, com placar e ranking.">
-<link rel="stylesheet" href="estilo.css?v=0013">
+<title>Bateu Gabarito — questões reais do ENEM, FUVEST e UNICAMP</title>
+<meta name="description" content="Treine com questões reais do ENEM, da FUVEST e da UNICAMP. Grátis, com placar, ranking e salas com o seu professor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css?v=0014">
 </head>
-<body>
+<body class="home">
 <header>
   <a class="logo" href="./"><i>✔</i>Bateu Gabarito</a>
+  <nav><a href="enem/">ENEM</a><a href="fuvest/">FUVEST</a><a href="unicamp/">UNICAMP</a></nav>
   <div id="login"></div>
 </header>
-<main>
-  <section class="hero">
-    <h1>Questões reais. Placar de verdade.</h1>
-    <p class="muted">Faça 5 questões de amostra de cada prova sem cadastro. Com conta grátis, mais 3 por dia.</p>
-  </section>
-  <section class="cards">
-    <a class="card" href="enem/"><h2>ENEM</h2><p>2.757 questões, de 2009 a 2023, misturadas num PROVÃO.</p></a>
-    <a class="card" href="fuvest/"><h2>FUVEST</h2><p>622 questões da 1ª fase, de 2018 a 2024.</p></a>
-    <a class="card" href="unicamp/"><h2>UNICAMP</h2><p>484 questões da 1ª fase, de 2018 a 2024.</p></a>
-    <a class="card so-logado" href="free/" hidden><h2>Free</h2><p>Questões do dia, de múltipla escolha. Só para quem tem conta.</p></a>
-    <a class="card" href="concursos/"><h2>Concursos</h2><p>BACEN, AGU, Receita, INSS, bancos, Saúde e PMs. Em preparação.</p></a>
-  </section>
+
+<section class="h-topo">
+  <div class="h-texto">
+    <h1>Bateu o gabarito?</h1>
+    <p class="h-sub">Treine com questões que caíram de verdade no ENEM, na FUVEST e na UNICAMP. Responde, vê a certa na hora e o seu placar fica guardado.</p>
+    <div class="h-acoes">
+      <button id="h-cad" class="h-btn">Criar conta grátis</button>
+      <a class="h-btn sec" href="enem/">Testar sem conta</a>
+    </div>
+    <p class="h-nota" id="h-nota">Sem conta: 5 questões de cada prova. Com conta grátis: mais 3 por dia.</p>
+  </div>
+
+  <div class="cartao" aria-label="Questão de amostra do ENEM">
+    <div class="cartao-cab">
+      <span>Cartão-resposta</span>
+      <span class="cartao-bolas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    </div>
+    <div id="h-questao" class="cartao-corpo"><p class="muted">Separando uma questão do ENEM pra você…</p></div>
+  </div>
+</section>
+
+<main class="h-main">
   <section id="minhas-salas" hidden></section>
-  <h2>Ranking</h2>
-  <section id="ranking" class="rankings"><p class="muted">Carregando…</p></section>
-  <p class="muted" style="text-align:center;margin-top:24px"><a href="privacidade.html#fale">Contato</a> · <a href="privacidade.html">Privacidade</a></p>
+
+  <section class="folhas" aria-label="Provas">
+    <h2>Escolha a prova</h2>
+    <a class="folha" href="enem/">
+      <span class="folha-nome">ENEM</span>
+      <span class="folha-bolas" aria-hidden="true"><i></i><i class="b"></i><i></i><i></i><i></i></span>
+      <span class="folha-info">2.757 questões, de 2009 a 2023</span>
+    </a>
+    <a class="folha" href="fuvest/">
+      <span class="folha-nome">FUVEST</span>
+      <span class="folha-bolas" aria-hidden="true"><i></i><i></i><i></i><i class="b"></i><i></i></span>
+      <span class="folha-info">622 questões da 1ª fase, de 2018 a 2024</span>
+    </a>
+    <a class="folha" href="unicamp/">
+      <span class="folha-nome">UNICAMP</span>
+      <span class="folha-bolas" aria-hidden="true"><i class="b"></i><i></i><i></i><i></i></span>
+      <span class="folha-info">484 questões da 1ª fase, de 2018 a 2024</span>
+    </a>
+    <a class="folha so-logado" href="free/" hidden>
+      <span class="folha-nome">Free</span>
+      <span class="folha-bolas" aria-hidden="true"><i></i><i></i><i class="b"></i></span>
+      <span class="folha-info">Questões do dia, de múltipla escolha</span>
+    </a>
+    <a class="folha apagada" href="concursos/">
+      <span class="folha-nome">Concursos</span>
+      <span class="folha-bolas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="folha-info">BACEN, INSS, bancos, PMs e mais. Em preparação.</span>
+    </a>
+  </section>
+
+  <section class="passos" aria-label="Como funciona">
+    <h2>Como funciona</h2>
+    <ol>
+      <li><b>Responda</b><span>Escolha a alternativa ou digite a resposta. As provas de todos os anos vêm misturadas.</span></li>
+      <li><b>Confira na hora</b><span>A certa aparece assim que você responde. Acertou, já vai para a próxima.</span></li>
+      <li><b>Acompanhe o placar</b><span>Acertos e erros por área ficam salvos na sua conta, no celular ou no computador.</span></li>
+    </ol>
+  </section>
+
+  <section class="prof-faixa">
+    <div>
+      <h2>É professor?</h2>
+      <p>Monte salas com as questões que você escolher, lendo uma por uma, e acompanhe quanto cada aluno acertou.</p>
+    </div>
+    <button id="h-prof" class="h-btn">Criar conta de professor</button>
+  </section>
+
+  <section class="quadro">
+    <h2>Quadro de honra</h2>
+    <div id="ranking" class="rankings"><p class="muted">Carregando…</p></div>
+  </section>
+
+  <p class="h-rodape"><a href="privacidade.html#fale">Fale com a gente</a><a href="privacidade.html">Privacidade</a></p>
 </main>
 <footer><span id="versao"></span></footer>
-<script src="app.js?v=0013"></script>
+<script src="app.js?v=0014"></script>
 <script>BG.iniciaHome();</script>
 </body>
 </html>

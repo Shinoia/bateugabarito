@@ -127,3 +127,74 @@ main.largo{max-width:1100px}
 #leitor{max-height:70vh;overflow:auto}
 .card[hidden]{display:none}
 .feed a{font-size:.85rem}
+
+/* ===== Página inicial: cartão-resposta ===== */
+body.home{--tinta:#13235b;--marca:#ffc928;--grade:#e9a3ab;--papel:#ffffff;--fundo-h:#eef2fb;
+  font-family:"Atkinson Hyperlegible",system-ui,sans-serif;background:var(--fundo-h)}
+body.home h1,body.home h2,body.home .logo,body.home .folha-nome,body.home .h-btn{font-family:"Bricolage Grotesque",system-ui,sans-serif}
+.h-topo{max-width:1080px;margin:0 auto;padding:44px 20px 28px;display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:center}
+.h-texto h1{font-size:clamp(2.6rem,6.4vw,4.6rem);line-height:.98;letter-spacing:-.03em;color:var(--tinta);margin:0 0 18px;font-weight:800}
+.h-sub{font-size:1.15rem;line-height:1.55;max-width:34ch;margin:0 0 24px;color:#2b3350}
+.h-acoes{display:flex;flex-wrap:wrap;gap:12px}
+.h-btn{display:inline-block;background:var(--tinta);color:#fff;border:2px solid var(--tinta);border-radius:999px;padding:13px 24px;font-size:1.05rem;font-weight:800;text-decoration:none;cursor:pointer}
+.h-btn.sec{background:transparent;color:var(--tinta)}
+.h-btn:focus-visible,.folha:focus-visible{outline:3px solid var(--marca);outline-offset:3px}
+.h-nota{margin:14px 0 0;color:#5b6480;font-size:.92rem}
+
+/* o cartão: papel com linhas de grade rosadas, como a folha de respostas */
+.cartao{background:var(--papel);border:2px solid var(--tinta);border-radius:6px;box-shadow:8px 8px 0 var(--tinta);overflow:hidden}
+.cartao-cab{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-bottom:2px solid var(--grade);
+  background:repeating-linear-gradient(90deg,transparent 0 22px,#fbe7e9 22px 23px);font-weight:700;color:#a4505a;font-size:.9rem}
+.cartao-bolas{display:flex;gap:6px}
+.cartao-bolas i,.folha-bolas i{width:15px;height:15px;border-radius:50%;border:2px solid var(--grade);display:inline-block}
+.cartao-bolas i.cheia{background:var(--tinta);border-color:var(--tinta);transition:background .25s,border-color .25s}
+.cartao-corpo{padding:16px 18px;max-height:min(70vh,620px);overflow:auto}
+.cartao-corpo .ctx{font-size:.98rem}
+.cartao-corpo .alt{padding:8px 10px}
+.cartao-corpo .acoes{margin-top:8px}
+
+.h-main{max-width:1080px;margin:0 auto;padding:8px 20px 40px}
+.h-main h2{color:var(--tinta);font-size:1.7rem;letter-spacing:-.01em;margin:36px 0 14px}
+
+/* provas como linhas de um cartão-resposta */
+.folhas{display:grid;gap:10px}
+.folha{display:grid;grid-template-columns:150px auto 1fr;gap:18px;align-items:center;background:var(--papel);
+  border:2px solid var(--tinta);border-radius:6px;padding:16px 20px;text-decoration:none;color:var(--texto)}
+.folha:hover{background:#fffbe9}
+.folha:hover .folha-bolas i.b{background:var(--marca);border-color:var(--tinta)}
+.folha-nome{font-size:1.5rem;font-weight:800;color:var(--tinta)}
+.folha-bolas{display:flex;gap:8px}
+.folha-bolas i{width:20px;height:20px}
+.folha-bolas i.b{background:var(--tinta);border-color:var(--tinta)}
+.folha-info{color:#4a5270}
+.folha.apagada{border-style:dashed;opacity:.75}
+.folha[hidden]{display:none}
+
+.passos ol{list-style:none;counter-reset:p;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.passos li{counter-increment:p;display:grid;gap:6px;padding-top:12px;border-top:3px solid var(--tinta)}
+.passos li::before{content:counter(p);font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:2.2rem;color:var(--marca);-webkit-text-stroke:1.5px var(--tinta);line-height:1}
+.passos li b{font-size:1.15rem;color:var(--tinta)}
+.passos li span{color:#4a5270;line-height:1.5}
+
+.prof-faixa{margin-top:40px;background:var(--tinta);color:#fff;border-radius:6px;padding:26px 28px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
+.prof-faixa h2{color:var(--marca);margin:0 0 6px}
+.prof-faixa p{margin:0;max-width:52ch;line-height:1.5}
+.prof-faixa .h-btn{background:var(--marca);color:var(--tinta);border-color:var(--marca)}
+.prof-faixa[hidden]{display:none}
+
+.quadro .rank{border:2px solid var(--tinta);border-radius:6px}
+.quadro .rank li:first-child b{background:var(--marca);padding:0 6px;border-radius:4px}
+.h-rodape{display:flex;gap:20px;justify-content:center;margin-top:36px}
+body.home #minhas-salas h2{margin-top:28px}
+
+@media (max-width:820px){
+  .h-topo{grid-template-columns:1fr;padding-top:28px;gap:28px}
+  .cartao{box-shadow:5px 5px 0 var(--tinta)}
+  .folha{grid-template-columns:1fr auto;gap:6px 12px}
+  .folha-info{grid-column:1/-1}
+  .passos ol{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.cartao-bolas i.cheia{transition:none}}
+.folha{grid-template-columns:150px 150px 1fr}
+.passos li{align-content:start}
+@media (max-width:820px){.folha{grid-template-columns:1fr auto}.cartao-corpo{max-height:none}}
