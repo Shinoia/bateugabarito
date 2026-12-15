@@ -28,14 +28,24 @@
 <h2>Onde ficam</h2>
 <p>Os dados ficam numa planilha Google, com acesso restrito ao administrador do site.</p>
 <h2>Seus direitos</h2>
-<p>Você pode pedir a qualquer momento para ver, corrigir ou apagar seus dados. Para isso, fale com o administrador pelo e-mail <b id="contato">[e-mail de contato]</b>.</p>
+<p>Você pode pedir a qualquer momento para ver, corrigir ou apagar seus dados. Para isso, use o <a href="#fale">formulário de contato</a> abaixo.</p>
 <h2>Questões</h2>
 <p>As questões vêm de provas públicas (INEP e FUVEST), com a fonte indicada em cada uma. O site não tem vínculo oficial com essas instituições.</p>
 <p class="muted">Atualizada em 14/12/2026.</p>
 </article>
+<form id="fale" class="politica contato">
+<h2>Fale com a gente</h2>
+<label>Nome <input id="ct-nome" maxlength="80" autocomplete="name" required></label>
+<label>E-mail <input id="ct-email" type="email" maxlength="80" autocomplete="email" required></label>
+<label>Telefone (opcional) <input id="ct-tel" maxlength="20" inputmode="tel" autocomplete="tel"></label>
+<label>Mensagem <textarea id="ct-msg" rows="5" maxlength="2000" required></textarea></label>
+<input id="ct-site" class="isca" tabindex="-1" autocomplete="off" aria-hidden="true">
+<button id="ct-ok">Enviar</button>
+<small id="ct-res"></small>
+</form>
 </main>
 <footer><span id="versao"></span></footer>
 <script src="app.js"></script>
-<script>BG._teste && (function(){var e=document.getElementById('versao');try{e.textContent='SI v0004 - PLA v'+(JSON.parse(localStorage.getItem('bg_versaoPlanilha'))||'----');}catch(x){}})();</script>
+<script>BG.iniciaContato();</script>
 </body>
 </html>

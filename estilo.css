@@ -80,3 +80,8 @@ button.sec{background:#fff;color:var(--azul)}
 .caixa input{min-width:0;width:100%}
 .caixa .aceite input{width:auto}
 .vazio button.sec,.caixa button.sec{border:1.5px solid var(--azul)}
+.contato{margin-top:16px;display:grid;gap:10px}
+.contato label{display:grid;gap:4px;font-weight:600;font-size:.9rem}
+.contato textarea{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--borda);resize:vertical}
+.contato small{color:var(--azul2)}
+.isca{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}

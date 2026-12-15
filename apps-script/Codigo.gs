@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0002';
-const VERSAO_SITE = '0004';
+const VERSAO_PLANILHA = '0003';
+const VERSAO_SITE = '0005';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest' };
@@ -18,12 +18,14 @@ const CAB_PROVA = ['Nick', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Pro
 const CAB_PM = ['Nick', 'Órgão', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Progresso', 'Último acesso'];
 const CAB_KEY = ['Usuário', 'Senha/Código', 'Perfil', 'Celular', 'Criado em', 'LIBERADO', 'Nome', 'E-mail', 'CEP', 'Número', 'Hoje'];
 const LINHA_USUARIOS_KEY = 21; // usuários do site começam abaixo da linha 20
+const CAB_CONTATO = ['Data/hora', 'Nome', 'E-mail', 'Telefone', 'Nick', 'Mensagem'];
+const LINHAS_ENTRE_CONTATOS = 3; // linhas em branco entre uma mensagem e outra
 const ABAS_PROVA_OK = /^(ENEM|FUVEST|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE)$/;
 
 /** Única função do menu EXECUTAR: monta as abas e confere a pasta de questões. */
 function executar() {
   const ss = SpreadsheetApp.getActive();
-  criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss));
+  criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss)); criaContato_(ss);
   ['ENEM', 'FUVEST'].forEach(function (g) { abaProva_(ss, g); });
   const p1 = ss.getSheetByName('Página1');
   if (p1 && ss.getSheets().length > 1 && p1.getLastRow() === 0) ss.deleteSheet(p1);
@@ -60,6 +62,7 @@ function trata_(d) {
     else if (d.acao === 'responder') r = responder_(ss, d);
     else if (d.acao === 'salvar') r = comTrava_(function () { return salvar_(ss, d); });
     else if (d.acao === 'ranking') r = ranking_(ss);
+    else if (d.acao === 'contato') r = comTrava_(function () { return contato_(ss, d); });
     else r = { ok: true };
     r.versaoPlanilha = VERSAO_PLANILHA;
     return r;
@@ -349,6 +352,34 @@ function ranking_(ss) {
     if (lista.length) out[nome] = lista;
   });
   return { ok: true, ranking: out };
+}
+
+// ================= CONTATO =================
+function criaContato_(ss) {
+  let sh = ss.getSheetByName('CONTATO');
+  if (sh) return sh;
+  sh = ss.insertSheet('CONTATO', 3);
+  sh.getRange(1, 1, 1, CAB_CONTATO.length).setValues([CAB_CONTATO])
+    .setFontWeight('bold').setBackground('#13235b').setFontColor('#ffffff');
+  sh.setFrozenRows(1); sh.setColumnWidth(6, 520);
+  return sh;
+}
+
+function contato_(ss, d) {
+  if (d.site) return { ok: true }; // campo escondido preenchido = robô
+  const nome = String(d.nome || '').trim().slice(0, 80), email = String(d.email || '').trim().slice(0, 80);
+  const tel = String(d.telefone || '').trim().slice(0, 20), msg = String(d.mensagem || '').trim().slice(0, 2000);
+  if (nome.length < 3) return { ok: false, erro: 'Informe seu nome.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, erro: 'E-mail inválido.' };
+  if (msg.length < 5) return { ok: false, erro: 'Escreva sua mensagem.' };
+  const sh = criaContato_(ss);
+  sh.insertRowsBefore(2, 1 + LINHAS_ENTRE_CONTATOS); // mensagem nova no topo + 3 linhas em branco
+  const linha = [agora_(), nome, email, tel, String(d.nick || '').slice(0, 20), msg];
+  // texto puro: impede que algo digitado vire fórmula
+  sh.getRange(2, 1, 1, linha.length).setNumberFormat('@').setValues([linha])
+    .setFontWeight('normal').setBackground(null).setFontColor('#000000').setWrap(true).setVerticalAlignment('top');
+  log_(ss, 'Planilha', 'Mensagem de contato recebida de ' + nome.split(' ')[0]);
+  return { ok: true };
 }
 
 // ================= ABAS FIXAS =================

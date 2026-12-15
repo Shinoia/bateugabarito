@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0004';
+const VERSAO_SITE = '0005';
 const LIMITE_DIA = 3;
 
 const BASE = new URL('.', document.currentScript.src).href;
@@ -417,4 +417,27 @@ async function iniciaProvao(chave) {
   novaFila();
 }
 
-window.BG = { iniciaHome, iniciaProvao, _teste: { codifica, decodifica, juntaProgresso } };
+// ====== CONTATO (página de privacidade) ======
+function iniciaContato() {
+  rodape();
+  const f = $('#fale');
+  if (!f) return;
+  const s = sessao.get();
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const res = $('#ct-res');
+    const d = { acao: 'contato', nome: $('#ct-nome').value.trim(), email: $('#ct-email').value.trim(),
+      telefone: $('#ct-tel').value.trim(), mensagem: $('#ct-msg').value.trim(), site: $('#ct-site').value, nick: s ? s.nick : '' };
+    if (d.nome.length < 3) { res.textContent = 'Informe seu nome.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { res.textContent = 'E-mail inválido.'; return; }
+    if (d.mensagem.length < 5) { res.textContent = 'Escreva sua mensagem.'; return; }
+    $('#ct-ok').disabled = true; res.textContent = 'Enviando…';
+    const r = await api(d);
+    $('#ct-ok').disabled = false;
+    if (!r.ok) { res.textContent = r.erro || 'Não deu certo. Tente de novo.'; return; }
+    f.reset(); res.textContent = 'Mensagem enviada! Responderemos pelo seu e-mail.';
+  };
+  api({ acao: 'versao' });
+}
+
+window.BG = { iniciaHome, iniciaProvao, iniciaContato, _teste: { codifica, decodifica, juntaProgresso } };
