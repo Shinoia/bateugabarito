@@ -110,7 +110,8 @@ def linhas_do_pdf(caminho, pasta_img, prefixo_img):
                     lx0, ly0, lx1, ly1 = ln['bbox']
                     negrito = all(('Bold' in sp['font'] or sp['flags'] & 16) for sp in ln['spans'] if sp['text'].strip())
                     borda = ly0 < pg.rect.height * 0.09 or ly0 > pg.rect.height * 0.91
-                    itens.append({'x0': lx0, 'y0': ly0, 'x1': lx1, 'tipo': 't', 'texto': t, 'neg': negrito, 'borda': borda})
+                    itens.append({'x0': lx0, 'y0': ly0, 'x1': lx1, 'tipo': 't', 'texto': t, 'neg': negrito, 'borda': borda,
+                                  'rodape': ly0 > pg.rect.height * 0.91})
             elif b['type'] == 1 and (x1 - x0) > 40 and (y1 - y0) > 25:
                 itens.append({'x0': x0, 'y0': y0, 'x1': x1, 'tipo': 'img', 'bbox': (x0, y0, x1, y1), 'pg': pg.number,
                               'h': hashlib.md5(b.get('image', b'') or b'').hexdigest() + f"{round(x1 - x0)}x{round(y1 - y0)}"})
@@ -133,7 +134,8 @@ def linhas_do_pdf(caminho, pasta_img, prefixo_img):
         capa = len(re.findall(r'fiscal|caderno|folha de respostas|cartao[- ]resposta|instrucoes|assinatura|transcri', txt_pg)) >= 2
         tem_q = any(i['tipo'] == 't' and re.match(r'^(quest[aã]o\s*)?0*\d{1,3}\s*[.)\-–]', i['texto'], re.I) for i in ordem)
         muito_capa = len(re.findall(r'fiscal|caderno|folha de respostas|cartao[- ]resposta|instrucoes|assinatura|transcri|candidato', txt_pg)) >= 4
-        if (capa and not tem_q) or muito_capa: continue
+        grade = len(re.findall(r'\bA\s+B\s+C\s+D\b', pg.get_text())) >= 5  # folha de respostas / rascunho
+        if (capa and not tem_q) or muito_capa or grade: continue
         paginas.append((pg, ordem))
         for i in ordem:
             if i['tipo'] == 't' and i['borda']: contagem[re.sub(r'\d+', '#', i['texto'])] += 1
@@ -152,7 +154,7 @@ def linhas_do_pdf(caminho, pasta_img, prefixo_img):
     for pg, ordem in paginas:
         for i in ordem:
             if i['tipo'] == 't':
-                if i['borda'] and (re.sub(r'\d+', '#', i['texto']) in repetidos or re.fullmatch(r'\d{1,3}', i['texto'].strip())): continue
+                if i['borda'] and (re.sub(r'\d+', '#', i['texto']) in repetidos or (i['rodape'] and re.fullmatch(r'\d{1,3}', i['texto'].strip()))): continue
                 saida.append(('t', i['texto'], i['neg']))
             else:
                 if cont_img[i['h']] > 1: continue  # logotipo/marca d'água: a mesma imagem em várias páginas
@@ -321,6 +323,12 @@ def converte_prova(uf, pasta, slug, saida_site):
     linhas = []
     for k, arq in enumerate(provas):
         linhas += linhas_do_pdf(os.path.join(pasta, arq), os.path.join(pasta_img, str(k)), f'img/concursos/{uf.lower()}/{pid}/{k}/')
+    texto_todo = ' '.join(t for k, t, _ in linhas if k == 't')
+    if texto_todo:
+        bons = len(re.findall(r'[A-Za-zÀ-ÿ ]', texto_todo)) / len(texto_todo)
+        if bons < 0.8:
+            rel['obs'] = 'texto do PDF ilegível (fonte codificada): precisa de OCR'
+            return [], rel
     capa = pymupdf.open(os.path.join(pasta, provas[0]))[0].get_text() + ' ' + slug.replace('-', ' ')
     gab, origem = le_gabarito(pasta, arquivos, capa)
     rel['obs'] = origem
@@ -388,6 +396,14 @@ def main(entrada, saida_site, saida_drive):
             qs, rel = converte_prova(uf, p, slug, saida_site)
             todas += qs; relatorio.append(rel)
             print(f"{uf} {slug}: {rel['ok']} questões ({len(rel['fora'])} de fora) {rel['obs']}")
+        # mesma prova publicada duas vezes no PCI: fica só uma cópia de cada questão
+        vistas, unicas = set(), []
+        for q in todas:
+            k = hashlib.md5(re.sub(r'\W+', '', sem_acento(q['ctx'] + ''.join(a['t'] for a in q['alts']))).encode()).hexdigest()
+            if k in vistas: continue
+            vistas.add(k); unicas.append(q)
+        if len(unicas) < len(todas): print(f'  {uf}: {len(todas) - len(unicas)} questões repetidas removidas')
+        todas = unicas
         if not todas: continue
         # ordem estável: o que já existia mantém a posição, o novo vai para o fim
         idx_path = os.path.join(saida_site, 'dados', 'concursos', uf.lower(), 'indice.json')
