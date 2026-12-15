@@ -1,0 +1,34 @@
+# Bateu Gabarito
+
+Questões reais do ENEM, da FUVEST e de concursos públicos, em formato PROVÃO: todas as provas de todos os anos misturadas numa página só. O aluno responde, avança e o placar fica salvo.
+
+- **ENEM:** 2.757 questões (2009 a 2023)
+- **FUVEST:** 622 questões da 1ª fase (2018 a 2024)
+- **Concursos:** página pronta, questões públicas em preparação
+
+## Como funciona
+
+| Parte | Onde fica |
+|---|---|
+| Site | GitHub Pages (este repositório) |
+| Índice das questões (sem texto nem gabarito) | `dados/<prova>/indice.json` |
+| Questões com gabarito | Google Drive, pasta `BateuGabarito-Questoes` (fora do GitHub) |
+| Imagens | `img/<prova>/<ano>/<questão>/` |
+| Login, placar e progresso | Planilha Google, via Apps Script (`apps-script/Codigo.gs`) |
+
+Questões de **digitar** (marcadas como "adaptada"): quando todas as alternativas são números ou uma palavra só, o aluno digita a resposta. Se travar, pode abrir as alternativas.
+
+Acesso: sem login, 5 questões de amostra por prova; com conta, 3 por dia; com X na coluna LIBERADO da aba KEY, todas.
+
+Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posição de cada questão é usada no código de progresso dos alunos.
+
+## Fontes
+
+- ENEM: provas e gabaritos oficiais do INEP, organizados pelo projeto aberto [enem-api](https://github.com/yunger7/enem-api).
+- FUVEST: provas e gabaritos oficiais da FUVEST, organizados pelo conjunto de dados [BLUEX](https://github.com/portuguese-benchmark-datasets/BLUEX).
+
+Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou bancas. Pedidos de remoção são atendidos.
+
+Versão: site 0004 · planilha 0002
+
+Créditos: SHINO @CQCFODA
