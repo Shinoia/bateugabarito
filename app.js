@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0007';
+const VERSAO_SITE = '0008';
 const LIMITE_DIA = 3;
 
 const BASE = new URL('.', document.currentScript.src).href;
@@ -37,6 +37,9 @@ function md(t) {
   h = h.replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>');
   return '<p>' + h + '</p>';
 }
+
+function norm(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+const chaveProg = (g) => 'prog_' + sessao.quem() + '_' + g;
 
 // Progresso: 2 bits por questão (0 = não respondida, 1 = acertou, 2 = errou), em base64
 function decodifica(b64, n) {
@@ -75,7 +78,11 @@ const sessao = {
   get() { return ls.get('sessao', null); },
   set(s) { ls.set('sessao', s); },
   atualiza(r) { const s = this.get(); if (s && r && r.acesso) { s.acesso = r.acesso; s.restantes = r.restantes; this.set(s); } },
-  professor() { const s = this.get(); return !!(s && s.perfil === 'PROFESSOR'); },
+  professor() { return this.perfil() === 'PROFESSOR'; },
+  // "ver como" (SUPREME): o site age como outro usuário, só para olhar
+  quem() { const s = this.get(); return s ? (s.como ? s.como.nick : s.nick) : 'anon'; },
+  perfil() { const s = this.get(); return s ? (s.como ? s.como.perfil : s.perfil) : ''; },
+  admin() { const s = this.get(); return !!(s && !s.como && (s.perfil === 'ADMIN' || s.perfil === 'SUPREME')); },
   sair() { ls.del('sessao'); ls.del('remoto'); },
 };
 
@@ -98,7 +105,20 @@ function montaLogin(aoEntrar) {
   if (!box) return;
   const s = sessao.get();
   if (s) {
-    const area = sessao.professor() ? `<a class="botao-link" href="${BASE}professor/">Área do professor</a>`
+    if (s.como) {
+      box.innerHTML = `<span class="vendo">👁 Vendo como <b>${esc(s.como.nick)}</b> (${esc(s.como.perfil.toLowerCase())})</span>
+        ${sessao.professor() ? `<a class="botao-link" href="${BASE}professor/">Área do professor</a>` : `<a class="botao-link" href="${BASE}#minhas-salas">Salas</a>`}
+        <button class="sec" id="voltar">Voltar ao painel</button>`;
+      $('#voltar').onclick = async () => {
+        delete s.como; sessao.set(s);
+        const r = await api({ acao: 'login', nick: s.nick, codigo: s.codigo });
+        ls.set('remoto', r.ok ? r.progresso || {} : {});
+        location.href = BASE + 'admin/';
+      };
+      return;
+    }
+    const area = sessao.admin() ? `<a class="botao-link" href="${BASE}admin/">Painel</a>`
+      : sessao.professor() ? `<a class="botao-link" href="${BASE}professor/">Área do professor</a>`
       : `<a class="botao-link" href="${BASE}#minhas-salas">Minhas salas</a>`;
     box.innerHTML = `<span>Olá, <b>${esc(s.nick)}</b></span> ${statusAcesso()} ${area} <button class="link" id="sair">Sair</button>`;
     $('#sair').onclick = () => { sessao.sair(); location.reload(); };
@@ -157,7 +177,8 @@ function abreModal(modo, aoEntrar) {
     ev.preventDefault();
     const msg = $('#c-msg');
     const d = { acao: 'login', nick: $('#c-nick').value.trim(), codigo: $('#c-cod').value.trim() };
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(d.nick)) { msg.textContent = 'Nick: 3 a 20 letras, números ou _.'; return; }
+    if (cad && !/^[A-Za-z0-9_]{3,20}$/.test(d.nick)) { msg.textContent = 'Nick: 3 a 20 letras, números ou _.'; return; }
+    if (!d.nick) { msg.textContent = 'Informe o nick.'; return; }
     if (d.codigo.length < 4) { msg.textContent = 'Código: pelo menos 4 caracteres.'; return; }
     if (cad) {
       const tipo = document.querySelector('input[name="c-tipo"]:checked');
@@ -199,7 +220,7 @@ async function iniciaHome() {
 }
 
 // ====== UMA QUESTÃO NA TELA (PROVÃO e salas) ======
-function credenciais() { const s = sessao.get(); return s ? { nick: s.nick, codigo: s.codigo } : {}; }
+function credenciais() { const s = sessao.get(); return s ? { nick: s.nick, codigo: s.codigo, ...(s.como ? { como: s.como.nick } : {}) } : {}; }
 
 /** Mostra a questão q em box. o: {prova, pos, extra, tags, rolar, aoResponder(certo), aoPular, aoProxima} */
 function mostraQuestao(box, q, o) {
@@ -296,8 +317,8 @@ async function iniciaProvao(chave) {
     st.fill(0);
     const remoto = ls.get('remoto', {});
     grupos.forEach((g) => {
-      const cod = juntaProgresso(ls.get('prog_' + g, ''), remoto[g] || '', tamGrupo[g]);
-      ls.set('prog_' + g, cod);
+      const cod = juntaProgresso(ls.get(chaveProg(g), ''), remoto[g] || '', tamGrupo[g]);
+      ls.set(chaveProg(g), cod);
       const arr = decodifica(cod, tamGrupo[g]);
       for (let i = 0; i < n; i++) if (grupoDe(i) === g) st[i] = arr[posNoGrupo[i]];
     });
@@ -305,7 +326,7 @@ async function iniciaProvao(chave) {
   function salvaLocal(g) {
     const arr = new Uint8Array(tamGrupo[g]);
     for (let i = 0; i < n; i++) if (grupoDe(i) === g) arr[posNoGrupo[i]] = st[i];
-    ls.set('prog_' + g, codifica(arr));
+    ls.set(chaveProg(g), codifica(arr));
   }
   carregaEstado();
 
@@ -315,10 +336,11 @@ async function iniciaProvao(chave) {
     let ac = 0, er = 0, orgao = '';
     for (let i = 0; i < n; i++) if (grupoDe(i) === g) { if (st[i] === 1) ac++; else if (st[i] === 2) er++; if (st[i] && idx.orgaos) orgao = idx.orgaos[i]; }
     const s = sessao.get();
-    return { acao: 'salvar', nick: s.nick, codigo: s.codigo, grupo: g, acertos: ac, erros: er, total: tamGrupo[g], progresso: ls.get('prog_' + g, ''), orgao };
+    return { acao: 'salvar', nick: s.nick, codigo: s.codigo, grupo: g, acertos: ac, erros: er, total: tamGrupo[g], progresso: ls.get(chaveProg(g), ''), orgao };
   }
   async function sincroniza(beacon) {
     if (!sessao.get() || !sujos.size) return;
+    if (sessao.get().como) { sujos.clear(); pendentes = 0; return; } // vendo como: não grava
     const lista = [...sujos]; sujos.clear(); pendentes = 0;
     for (const g of lista) {
       const p = pacote(g);
@@ -481,7 +503,7 @@ function iniciaContato() {
 async function minhasSalasHome() {
   const box = $('#minhas-salas');
   const s = sessao.get();
-  if (!box || !s || sessao.professor()) return;
+  if (!box || !s || sessao.professor() || sessao.admin()) return;
   box.hidden = false;
   box.innerHTML = '<h2>Minhas salas</h2><p class="muted">Carregando…</p>';
   const r = await api({ acao: 'minhasSalas', ...credenciais() });
@@ -692,4 +714,112 @@ async function iniciaProfessor() {
   };
 }
 
-window.BG = { iniciaHome, iniciaProvao, iniciaContato, iniciaSala, iniciaProfessor, _teste: { codifica, decodifica, juntaProgresso } };
+// ====== PAINEL (ADMIN e SUPREME) ======
+async function iniciaAdmin() {
+  rodape(); montaLogin(() => location.reload());
+  const app = $('#painel');
+  if (!sessao.admin()) { app.innerHTML = '<div class="vazio"><h2>Área só para administradores</h2><p>Entre com a conta ADMIN ou SUPREME.</p></div>'; return; }
+  const adm = (op, dados) => api({ acao: 'admin', op, ...dados, ...credenciais() });
+  let usuarios = [], salas = [], supremo = false;
+
+  app.innerHTML = `<div class="abas"><button class="aba ativa" data-aba="u">Usuários</button><button class="aba" data-aba="s">Salas</button></div>
+    <div id="aba-u"><input id="busca" placeholder="Buscar por nick, nome, telefone ou cidade"><div id="lista-u"></div></div>
+    <div id="aba-s" hidden></div><div id="detalhe"></div>`;
+  document.querySelectorAll('.aba').forEach((b) => { b.onclick = () => {
+    document.querySelectorAll('.aba').forEach((x) => x.classList.toggle('ativa', x === b));
+    $('#aba-u').hidden = b.dataset.aba !== 'u'; $('#aba-s').hidden = b.dataset.aba !== 's'; $('#detalhe').innerHTML = '';
+    if (b.dataset.aba === 's') carregaSalas();
+  }; });
+
+  async function carregaUsuarios() {
+    $('#lista-u').innerHTML = '<p class="muted">Carregando…</p>';
+    const r = await adm('usuarios');
+    if (!r.ok) { $('#lista-u').innerHTML = `<p class="muted">${esc(r.erro)}</p>`; return; }
+    usuarios = r.usuarios; supremo = r.supremo; telaUsuarios();
+  }
+  function telaUsuarios() {
+    const q = norm($('#busca').value);
+    const lista = usuarios.filter((u) => !q || norm([u.nick, u.nome, u.tel, u.cidade, u.uf, u.perfil].join(' ')).includes(q));
+    $('#lista-u').innerHTML = `<p class="muted">${lista.length} conta(s)</p><table class="alunos"><tr><th>Nick</th><th>Tipo</th><th>Nome</th><th>Telefone</th><th>Cidade</th><th>Liberado</th><th></th></tr>` +
+      lista.map((u) => `<tr class="${u.perfil === 'PROFESSOR' ? 'linha-prof' : ''}"><td><b>${esc(u.nick)}</b></td><td>${esc(u.perfil)}</td><td>${esc(u.nome)}</td>
+        <td>${esc(u.tel)}</td><td>${esc(u.cidade)}${u.uf ? ' - ' + esc(u.uf) : ''}</td><td>${u.liberado ? '✔ X' : ''}</td>
+        <td><button class="link ver" data-nick="${esc(u.nick)}">Ver</button></td></tr>`).join('') + '</table>';
+    document.querySelectorAll('#lista-u .ver').forEach((b) => { b.onclick = () => detalhe(b.dataset.nick); });
+  }
+  $('#busca').oninput = telaUsuarios;
+
+  async function detalhe(nick) {
+    const box = $('#detalhe');
+    box.innerHTML = '<p class="muted">Carregando…</p>';
+    const r = await adm('detalhe', { alvo: nick });
+    if (!r.ok) { box.innerHTML = `<p class="muted">${esc(r.erro)}</p>`; return; }
+    const u = r.usuario, prot = u.perfil === 'ADMIN' || u.perfil === 'SUPREME';
+    const provas = Object.keys(r.provas);
+    box.innerHTML = `<section class="sala-card"><div class="sala-topo"><h3>${esc(u.nick)} <small class="muted">${esc(u.perfil)}</small></h3>
+      <span class="muted">Acesso: ${u.acesso === 'total' ? 'total' : `${u.restantes} de ${LIMITE_DIA} hoje`} · Hoje viu: ${u.hoje.length ? esc(u.hoje.join(', ')) : 'nenhuma'}</span></div>
+      <h4>Progresso nas provas</h4>
+      ${provas.length ? '<table class="alunos"><tr><th>Prova</th><th>Feitas</th><th>✔</th><th>✘</th><th>%</th><th>Último acesso</th></tr>' + provas.map((p) => { const x = r.provas[p]; return `<tr><td>${esc(p)}</td><td>${x.respondidas}/${x.total}</td><td>${x.acertos}</td><td>${x.erros}</td><td>${x.respondidas ? Math.round(x.acertos / x.respondidas * 100) : 0}%</td><td>${esc(x.ultimo)}</td></tr>`; }).join('') + '</table>' : '<p class="muted">Ainda não fez provas.</p>'}
+      <h4>Salas</h4>
+      ${r.salas.length ? '<table class="alunos"><tr><th>Sala</th><th>Professor</th><th>Papel</th><th>Feitas</th><th>✔</th><th>✘</th></tr>' + r.salas.map((x) => `<tr><td>${esc(x.nome)}</td><td>${esc(x.professor)}</td><td>${x.papel}</td><td>${x.respondidas}/${x.total}</td><td>${x.acertos}</td><td>${x.erros}</td></tr>`).join('') + '</table>' : '<p class="muted">Não está em nenhuma sala.</p>'}
+      ${supremo && !prot ? `<div class="sala-acoes">
+        <button class="ver-como">👁 Ver o site como ${esc(u.nick)}</button>
+        <button class="sec liberar">${u.liberado ? 'Tirar X (bloquear)' : 'Pôr X (liberar)'}</button>
+        <button class="sec tipo">Mudar para ${u.perfil === 'PROFESSOR' ? 'Aluno' : 'Professor'}</button>
+        <button class="link perigo excluir">Excluir conta</button></div><small class="msg"></small>` : ''}
+    </section>`;
+    box.scrollIntoView({ behavior: 'smooth' });
+    if (!(supremo && !prot)) return;
+    const msg = (t) => { box.querySelector('.msg').textContent = t; };
+    box.querySelector('.ver-como').onclick = async () => {
+      msg('Abrindo…');
+      const x = await adm('entrarComo', { alvo: u.nick });
+      if (!x.ok) { msg(x.erro); return; }
+      const s = sessao.get(); s.como = x.como; sessao.set(s); ls.set('remoto', x.progresso || {});
+      location.href = BASE + (x.como.perfil === 'PROFESSOR' ? 'professor/' : '');
+    };
+    box.querySelector('.liberar').onclick = async () => { msg('Salvando…'); const x = await adm('liberar', { alvo: u.nick, valor: !u.liberado }); if (!x.ok) msg(x.erro); else { await carregaUsuarios(); detalhe(u.nick); } };
+    box.querySelector('.tipo').onclick = async () => { msg('Salvando…'); const x = await adm('tipo', { alvo: u.nick, tipo: u.perfil === 'PROFESSOR' ? 'ALUNO' : 'PROFESSOR' }); if (!x.ok) msg(x.erro); else { await carregaUsuarios(); detalhe(u.nick); } };
+    box.querySelector('.excluir').onclick = async () => {
+      if (!confirm(`Excluir a conta ${u.nick}? Ela some da planilha e sai de todas as salas. Não dá para desfazer.`)) return;
+      msg('Excluindo…'); const x = await adm('excluirConta', { alvo: u.nick });
+      if (!x.ok) msg(x.erro); else { box.innerHTML = ''; carregaUsuarios(); }
+    };
+  }
+
+  async function carregaSalas() {
+    const box = $('#aba-s');
+    box.innerHTML = '<p class="muted">Carregando…</p>';
+    const r = await adm('salas');
+    if (!r.ok) { box.innerHTML = `<p class="muted">${esc(r.erro)}</p>`; return; }
+    salas = r.salas; supremo = r.supremo;
+    if (!salas.length) { box.innerHTML = '<p class="muted">Nenhuma sala criada ainda.</p>'; return; }
+    box.innerHTML = salas.map((x) => `<div class="sala-card" data-id="${esc(x.id)}">
+      <div class="sala-topo"><h3>${esc(x.nome)}</h3><span class="muted">Professor: ${esc(x.professor)} · ${x.total} questões · ${esc(x.criterios)}</span></div>
+      <table class="alunos"><tr><th>Telefone</th><th>Aluno</th>${supremo ? '<th>Ações</th>' : ''}</tr>
+      ${x.alunos.length ? x.alunos.map((a) => `<tr><td>${esc(a.tel)}</td><td>${a.nick ? esc(a.nick) : '<span class="muted">não cadastrado</span>'}</td>
+        ${supremo ? `<td><select class="mover" data-tel="${esc(a.tel)}"><option value="">Mover para…</option>${salas.filter((o) => o.id !== x.id).map((o) => `<option value="${esc(o.id)}">${esc(o.nome)} (${esc(o.professor)})</option>`).join('')}</select>
+          <button class="link perigo tirar" data-tel="${esc(a.tel)}">Tirar</button></td>` : ''}</tr>`).join('') : `<tr><td colspan="3" class="muted">Sem alunos.</td></tr>`}
+      </table>
+      ${supremo ? `<form class="add-aluno"><input placeholder="Telefone do aluno com DDD" inputmode="tel" maxlength="16"><button>Adicionar</button></form>
+        <div class="sala-acoes"><button class="link perigo excluir">Excluir sala</button></div>` : ''}<small class="msg"></small></div>`).join('');
+    if (!supremo) return;
+    document.querySelectorAll('#aba-s .sala-card').forEach((card) => {
+      const sala = salas.find((x) => x.id === card.dataset.id);
+      const msg = (t) => { card.querySelector('.msg').textContent = t; };
+      const salva = async (op, dados) => { msg('Salvando…'); const x = await adm(op, dados); if (!x.ok) msg(x.erro); else carregaSalas(); };
+      card.querySelector('.add-aluno').onsubmit = (ev) => {
+        ev.preventDefault();
+        const t = ev.target.querySelector('input').value.replace(/\D/g, '');
+        if (t.length < 10 || t.length > 11) { msg('Telefone com DDD (10 ou 11 números).'); return; }
+        salva('alunosSala', { sala: sala.id, telefones: sala.alunos.map((a) => a.tel).concat([t]) });
+      };
+      card.querySelectorAll('.tirar').forEach((b) => { b.onclick = () => salva('alunosSala', { sala: sala.id, telefones: sala.alunos.map((a) => a.tel).filter((t) => t !== b.dataset.tel) }); });
+      card.querySelectorAll('.mover').forEach((sel) => { sel.onchange = () => { if (sel.value) salva('mover', { de: sala.id, para: sel.value, telefone: sel.dataset.tel }); }; });
+      card.querySelector('.excluir').onclick = () => { if (confirm(`Excluir a sala "${sala.nome}"?`)) salva('excluirSala', { sala: sala.id }); };
+    });
+  }
+
+  carregaUsuarios();
+}
+
+window.BG = { iniciaHome, iniciaProvao, iniciaContato, iniciaSala, iniciaProfessor, iniciaAdmin, _teste: { codifica, decodifica, juntaProgresso } };

@@ -22,6 +22,8 @@ Acesso: sem login, 5 questões de amostra por prova; com conta, 3 por dia; com X
 
 Professores: conta de Professor com X em LIBERADO cria salas (página `professor/`), sorteia questões por prova, ano e área e inclui alunos pelo telefone. Alunos veem as salas na página inicial; questões de sala não gastam o limite diário.
 
+Painel (`admin/`): ADMIN vê contas, progresso e salas; SUPREME também libera, muda tipo, exclui contas, mexe nas salas e pode ver o site como qualquer aluno ou professor (sem gravar nada no progresso dele).
+
 Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posição de cada questão é usada no código de progresso dos alunos.
 
 ## Fontes
@@ -31,6 +33,6 @@ Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posi
 
 Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou bancas. Pedidos de remoção são atendidos.
 
-Versão: site 0007 · planilha 0006
+Versão: site 0008 · planilha 0007
 
 Créditos: SHINO @CQCFODA

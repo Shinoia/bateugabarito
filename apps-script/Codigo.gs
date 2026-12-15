@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0006';
-const VERSAO_SITE = '0007';
+const VERSAO_PLANILHA = '0007';
+const VERSAO_SITE = '0008';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest' };
@@ -71,6 +71,7 @@ function trata_(d) {
     else if (d.acao === 'salvar') r = comTrava_(function () { return salvar_(ss, d); });
     else if (d.acao === 'ranking') r = ranking_(ss);
     else if (d.acao === 'prof') r = comTrava_(function () { return professor_(ss, d); });
+    else if (d.acao === 'admin') r = comTrava_(function () { return admin_(ss, d); });
     else if (d.acao === 'minhasSalas') r = minhasSalas_(ss, d);
     else if (d.acao === 'sala') r = salaAluno_(ss, d);
     else if (d.acao === 'contato') r = comTrava_(function () { return contato_(ss, d); });
@@ -128,9 +129,22 @@ function acharUsuario_(ss, nick) {
   return null;
 }
 
+/** Confere nick + código. SUPREME com d.como = age como outro usuário (só para ver). */
 function autentica_(ss, d) {
   const u = acharUsuario_(ss, String(d.nick || '').trim());
-  return u && u.codigo === String(d.codigo || '').trim() ? u : null;
+  if (!u || u.codigo !== String(d.codigo || '').trim()) return null;
+  if (d.como && u.perfil === 'SUPREME' && d.como !== u.nick) {
+    const alvo = acharUsuario_(ss, String(d.como));
+    if (!alvo) return null;
+    alvo.comoPor = u.nick;
+    return alvo;
+  }
+  return u;
+}
+
+/** Usuário real (ignora "ver como"). */
+function autenticaReal_(ss, d) {
+  return autentica_(ss, { nick: d.nick, codigo: d.codigo });
 }
 
 function acesso_(u) {
@@ -154,7 +168,8 @@ function infoAcesso_(u) {
 
 function login_(ss, d) {
   const nick = String(d.nick || '').trim(), codigo = String(d.codigo || '').trim();
-  if (!/^[A-Za-z0-9_]{3,20}$/.test(nick)) return { ok: false, erro: 'Nick: 3 a 20 letras, números ou _.' };
+  if (d.cadastro && !/^[A-Za-z0-9_]{3,20}$/.test(nick)) return { ok: false, erro: 'Nick: 3 a 20 letras, números ou _.' };
+  if (!nick) return { ok: false, erro: 'Informe o nick.' };
   if (codigo.length < 4) return { ok: false, erro: 'Código precisa de pelo menos 4 caracteres.' };
   let u = acharUsuario_(ss, nick);
   if (d.cadastro) {
@@ -302,6 +317,7 @@ function permissao_(ss, d, prova, pos, q, consome) {
   }
   if (acesso_(u) === 'total') return { ok: true, u: u };
   if (vistasHoje_(u).indexOf(q.id) >= 0) return { ok: true, u: u };
+  if (u.comoPor) return { ok: true, u: u }; // SUPREME vendo como: mostra sem gastar o limite do aluno
   if (!consome) return { ok: false, erro: 'Questão expirou. Carregue a página de novo.' };
   return comTrava_(function () {
     const u2 = acharUsuario_(ss, u.nick);
@@ -396,7 +412,9 @@ function abaProva_(ss, grupo) {
 }
 
 function salvar_(ss, d) {
-  if (!autentica_(ss, d)) return { ok: false, erro: 'Faça login de novo.' };
+  const quem = autentica_(ss, d);
+  if (!quem) return { ok: false, erro: 'Faça login de novo.' };
+  if (quem.comoPor) return { ok: true, soLeitura: true }; // SUPREME vendo como: não mexe no progresso do aluno
   const grupo = String(d.grupo || '').toUpperCase();
   if (!ABAS_PROVA_OK.test(grupo)) return { ok: false, erro: 'Prova desconhecida.' };
   const sh = abaProva_(ss, grupo);
@@ -587,6 +605,7 @@ function mapaRespostas_(txt) {
 
 /** Guarda a resposta do aluno na sala (só a primeira resposta de cada questão conta). */
 function registraSala_(ss, sala, u, chave, certo) {
+  if (u.comoPor) return; // SUPREME vendo como não grava resultado
   const sh = abaRes_(ss);
   const r = resultadosDe_(ss, sala.id).filter(function (x) { return x.nick === u.nick; })[0];
   const m = mapaRespostas_(r ? r.respostas : '');
@@ -684,6 +703,118 @@ function professor_(ss, d) {
     return { id: s.id, nome: s.nome, criterios: s.criterios, total: s.questoes.length, criada: s.criada,
       alunos: s.alunos.map(function (t) { const a = porTel[t]; return { tel: t, nick: a ? a.nick : '', perfil: a ? a.perfil : '' }; }) };
   }) };
+}
+
+// ================= PAINEL ADMIN / SUPREME =================
+/** ADMIN: vê contas, progresso e salas. SUPREME: também edita e pode "ver como". */
+function admin_(ss, d) {
+  const eu = autenticaReal_(ss, d);
+  if (!eu) return { ok: false, login: true, erro: 'Faça login.' };
+  if (eu.perfil !== 'ADMIN' && eu.perfil !== 'SUPREME') return { ok: false, erro: 'Área só para administradores.' };
+  const supremo = eu.perfil === 'SUPREME';
+  const op = d.op || 'usuarios';
+  const so = function () { if (!supremo) throw new Error('Só o perfil SUPREME pode alterar.'); };
+  const protegido = function (u) { return u.perfil === 'ADMIN' || u.perfil === 'SUPREME'; };
+  const alvo = function () {
+    const u = acharUsuario_(ss, String(d.alvo || ''));
+    if (!u) throw new Error('Usuário não encontrado.');
+    return u;
+  };
+  const salaPorId = function (id) {
+    const s = lerSalas_(ss).filter(function (x) { return x.id === String(id || ''); })[0];
+    if (!s) throw new Error('Sala não encontrada.');
+    return s;
+  };
+
+  if (op === 'usuarios') {
+    const sh = criaKey_(ss), col = colunasKey_(sh), n = sh.getLastRow();
+    const lista = [];
+    if (n > 1) sh.getRange(2, 1, n - 1, sh.getLastColumn()).getValues().forEach(function (l) {
+      const nick = String(l[col['Usuário'] - 1] || '');
+      if (!/^[A-Za-z0-9_À-ú]{2,20}$/.test(nick)) return;
+      const pega = function (c) { return col[c] ? String(l[col[c] - 1] || '') : ''; };
+      let perfil = pega('Perfil').toUpperCase(); if (perfil === 'USER' || !perfil) perfil = 'ALUNO';
+      lista.push({ nick: nick, perfil: perfil, nome: pega('Nome'), tel: tel_(pega('Celular')), email: pega('E-mail'),
+        cidade: pega('Cidade'), uf: pega('UF'), liberado: pega('LIBERADO').trim().toUpperCase() === 'X', criado: pega('Criado em') });
+    });
+    return { ok: true, supremo: supremo, usuarios: lista };
+  }
+  if (op === 'detalhe') {
+    const u = alvo();
+    const provas = {};
+    ss.getSheets().forEach(function (sh) {
+      const nome = sh.getName();
+      if (!ABAS_PROVA_OK.test(nome) || sh.getLastRow() < 2) return;
+      const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
+      const achado = sh.getRange('A:A').createTextFinder(u.nick).matchEntireCell(true).matchCase(true).findNext();
+      if (!achado || achado.getRow() < 2) return;
+      const l = sh.getRange(achado.getRow(), 1, 1, cab.length).getValues()[0];
+      const v = function (c) { return l[cab.indexOf(c)]; };
+      provas[nome] = { acertos: Number(v('Acertos')) || 0, erros: Number(v('Erros')) || 0, respondidas: Number(v('Respondidas')) || 0,
+        total: Number(v('Total')) || 0, ultimo: String(v('Último acesso') || '') };
+    });
+    const salas = lerSalas_(ss).filter(function (s) { return s.alunos.indexOf(u.tel) >= 0 || s.professor === u.nick; })
+      .map(function (s) {
+        const r = resultadosDe_(ss, s.id).filter(function (x) { return x.nick === u.nick; })[0];
+        return { id: s.id, nome: s.nome, professor: s.professor, papel: s.professor === u.nick ? 'professor' : 'aluno',
+          total: s.questoes.length, respondidas: r ? r.respondidas : 0, acertos: r ? r.acertos : 0, erros: r ? r.erros : 0 };
+      });
+    const info = infoAcesso_(u);
+    return { ok: true, supremo: supremo, usuario: { nick: u.nick, perfil: u.perfil, tel: u.tel, liberado: u.liberado,
+      acesso: info.acesso, restantes: info.restantes, hoje: vistasHoje_(u) }, provas: provas, salas: salas };
+  }
+  if (op === 'salas') {
+    const porTel = {};
+    const sh = criaKey_(ss), col = colunasKey_(sh), n = sh.getLastRow();
+    if (n > 1) sh.getRange(2, 1, n - 1, sh.getLastColumn()).getValues().forEach(function (l) {
+      const t = tel_(l[col['Celular'] - 1]); if (t) porTel[t] = String(l[col['Usuário'] - 1]);
+    });
+    return { ok: true, supremo: supremo, salas: lerSalas_(ss).map(function (s) {
+      return { id: s.id, nome: s.nome, professor: s.professor, total: s.questoes.length, criterios: s.criterios,
+        alunos: s.alunos.map(function (t) { return { tel: t, nick: porTel[t] || '' }; }) };
+    }) };
+  }
+  if (op === 'entrarComo') {
+    so();
+    const u = alvo();
+    if (protegido(u)) throw new Error('Não dá para ver como outro administrador.');
+    const info = infoAcesso_(u);
+    return { ok: true, como: { nick: u.nick, perfil: u.perfil, liberado: u.liberado }, progresso: progressoDe_(ss, u.nick),
+      acesso: info.acesso, restantes: info.restantes };
+  }
+  // ---- daqui para baixo: só SUPREME altera ----
+  so();
+  if (op === 'alunosSala') {
+    gravaAlunos_(ss, salaPorId(d.sala), (d.telefones || []).map(String));
+  } else if (op === 'mover') {
+    const de = salaPorId(d.de), t = tel_(d.telefone);
+    if (de.id === String(d.para)) throw new Error('Escolha outra sala.');
+    gravaAlunos_(ss, de, de.alunos.filter(function (x) { return x !== t; }));
+    const para = salaPorId(d.para);
+    gravaAlunos_(ss, para, para.alunos.concat([t]));
+  } else if (op === 'excluirSala') {
+    const s = salaPorId(d.sala);
+    abaSalas_(ss).deleteRow(s.linha);
+  } else if (op === 'liberar') {
+    const u = alvo();
+    u.sh.getRange(u.linha, u.col['LIBERADO']).setValue(d.valor ? 'X' : '');
+  } else if (op === 'tipo') {
+    const u = alvo();
+    if (protegido(u)) throw new Error('Não dá para mudar o tipo de um administrador.');
+    const tipo = String(d.tipo || '').toUpperCase();
+    if (tipo !== 'ALUNO' && tipo !== 'PROFESSOR') throw new Error('Tipo inválido.');
+    u.sh.getRange(u.linha, u.col['Perfil']).setValue(tipo);
+    u.sh.getRange(u.linha, 1, 1, u.sh.getLastColumn()).setBackground(tipo === 'PROFESSOR' ? COR_PROFESSOR : null);
+  } else if (op === 'excluirConta') {
+    const u = alvo();
+    if (protegido(u)) throw new Error('Não dá para excluir um administrador.');
+    lerSalas_(ss).forEach(function (s) { if (s.alunos.indexOf(u.tel) >= 0) gravaAlunos_(ss, s, s.alunos.filter(function (x) { return x !== u.tel; })); });
+    u.sh.deleteRow(u.linha);
+  } else {
+    throw new Error('Operação desconhecida.');
+  }
+  log_(ss, 'Planilha', 'SUPREME ' + eu.nick + ': ' + op + ' ' + String(d.alvo || d.sala || d.telefone || ''));
+  return { ok: true };
 }
 
 // ================= ABAS FIXAS =================
