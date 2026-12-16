@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0021';
+const VERSAO_SITE = '0022';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -15,6 +15,16 @@ const PROVAS = {
   UNICAMP: { titulo: 'UNICAMP', pasta: 'unicamp' },
   CONCURSOS: { titulo: 'Concursos', pasta: 'concursos' },
 };
+// Concursos por estado: prova C-SP, pasta dados/concursos/sp
+const ESTADOS = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: 'Bahia', CE: 'Ceará', DF: 'Distrito Federal',
+  ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará',
+  PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul',
+  RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
+function provaInfo(chave) {
+  if (PROVAS[chave]) return PROVAS[chave];
+  const m = /^C-([A-Z]{2})$/.exec(chave);
+  return m && ESTADOS[m[1]] ? { titulo: 'Concursos ' + m[1], pasta: 'concursos/' + m[1].toLowerCase(), uf: m[1] } : null;
+}
 // órgão -> aba da planilha (página Concursos)
 const GRUPO_ORGAO = {
   PMERJ: 'PM', PMDF: 'PM', 'PM RR': 'PM', 'PM AC': 'PM',
@@ -490,6 +500,7 @@ function abreModal(modo, aoEntrar) {
     if (!r.ok) { msg.textContent = r.erro || 'Não deu certo.'; return; }
     sessao.set({ nick: d.nick, codigo: d.codigo, acesso: r.acesso, restantes: r.restantes, perfil: r.perfil, liberado: r.liberado, facil: !!r.facil });
     ls.set('remoto', r.progresso || {});
+    if (r.estado && ESTADOS[r.estado]) ls.set('uf', r.estado);
     fecha();
     if (aoEntrar) aoEntrar(); else location.reload();
   };
@@ -649,7 +660,7 @@ function criaNavegador(box, buscaNova) {
 
 // ====== PROVÃO ======
 async function iniciaProvao(chave) {
-  const prova = PROVAS[chave];
+  const prova = provaInfo(chave);
   rodape();
   const app = $('#provao');
   let idx;
@@ -665,7 +676,7 @@ async function iniciaProvao(chave) {
   }
   const n = idx.total;
   const amostra = new Set(idx.amostra || []);
-  const grupoDe = (i) => (idx.orgaos ? (GRUPO_ORGAO[idx.orgaos[i]] || idx.orgaos[i]) : chave);
+  const grupoDe = (i) => (idx.orgaos && !prova.uf ? (GRUPO_ORGAO[idx.orgaos[i]] || idx.orgaos[i]) : chave);
   const grupos = [...new Set(Array.from({ length: n }, (_, i) => grupoDe(i)))];
   const posNoGrupo = new Array(n); const tamGrupo = {};
   for (let i = 0; i < n; i++) { const g = grupoDe(i); posNoGrupo[i] = tamGrupo[g] = (tamGrupo[g] ?? -1) + 1; }
@@ -722,20 +733,27 @@ async function iniciaProvao(chave) {
   // ----- filtros -----
   const areas = [...new Set(idx.areas)].sort();
   const extra = idx.orgaos ? [...new Set(idx.orgaos)].sort() : [];
+  const cats = idx.cats ? [...new Set(idx.cats)].sort() : [];
+  const anosQ = idx.anoQ ? [...new Set(idx.anoQ)].sort((a, b) => b - a) : [];
+  const opc = (l) => l.map((a) => `<option>${esc(a)}</option>`).join('');
   app.innerHTML = `
     <div class="barra">
-      <label>Área <select id="f-area"><option value="">Todas</option>${areas.map((a) => `<option>${esc(a)}</option>`).join('')}</select></label>
-      ${extra.length ? `<label>Órgão <select id="f-org"><option value="">Todos</option>${extra.map((a) => `<option>${esc(a)}</option>`).join('')}</select></label>` : ''}
+      ${cats.length ? `<label>Tipo <select id="f-cat"><option value="">Todos</option>${opc(cats)}</select></label>` : ''}
+      ${extra.length ? `<label>${prova.uf ? 'Concurso' : 'Órgão'} <select id="f-org"><option value="">Todos</option>${opc(extra)}</select></label>` : ''}
+      ${anosQ.length ? `<label>Ano <select id="f-ano"><option value="">Todos</option>${opc(anosQ)}</select></label>` : ''}
+      <label>${prova.uf ? 'Matéria' : 'Área'} <select id="f-area"><option value="">Todas</option>${opc(areas)}</select></label>
       <div id="placar" class="placar"></div>
     </div>
     <div id="questao" class="questao"></div>
     <details class="detalhe"><summary>Desempenho por área</summary><div id="por-area"></div>
       <button class="link perigo" id="zerar">Zerar meu progresso nesta prova</button></details>`;
 
+  const boxQ = $('#questao');
   let fila = [];
   function filtrada(i) {
     const fa = $('#f-area').value, fo = $('#f-org') ? $('#f-org').value : '';
-    return (!fa || idx.areas[i] === fa) && (!fo || idx.orgaos[i] === fo);
+    const fc = $('#f-cat') ? $('#f-cat').value : '', fy = $('#f-ano') ? $('#f-ano').value : '';
+    return (!fa || idx.areas[i] === fa) && (!fo || idx.orgaos[i] === fo) && (!fc || idx.cats[i] === fc) && (!fy || String(idx.anoQ[i]) === fy);
   }
   function novaFila() {
     const logado = !!sessao.get();
@@ -746,7 +764,7 @@ async function iniciaProvao(chave) {
     placar(); proxima();
   }
   $('#f-area').onchange = novaFila;
-  if ($('#f-org')) $('#f-org').onchange = novaFila;
+  ['#f-org', '#f-cat', '#f-ano'].forEach((f) => { if ($(f)) $(f).onchange = novaFila; });
   $('#zerar').onclick = () => {
     if (!confirm('Zerar todo o seu progresso nesta prova? Acertos e erros voltam a zero.')) return;
     st.fill(0); grupos.forEach((g) => { salvaLocal(g); sujos.add(g); });
@@ -755,6 +773,7 @@ async function iniciaProvao(chave) {
   };
 
   function placar() {
+    if ($('#questao') !== boxQ) return;
     let ac = 0, er = 0, tot = 0;
     for (let i = 0; i < n; i++) if (filtrada(i)) { tot++; if (st[i] === 1) ac++; else if (st[i] === 2) er++; }
     const resp = ac + er;
@@ -789,6 +808,7 @@ async function iniciaProvao(chave) {
 
   async function proxima() {
     const box = $('#questao');
+    if (!box || box !== boxQ) return; // saiu desta prova (ex.: trocou de estado)
     const sf = sessao.get();
     if (sf && sf.facil && !sf.como && feitasSeguidas >= 3) { feitasSeguidas = 0; perguntaFacil(box, proxima); return; }
     if (!fila.length) {
@@ -882,6 +902,46 @@ function perguntaFacil(box, depois) {
       p.onclick = depois;
     };
   });
+}
+
+// ====== CONCURSOS POR ESTADO ======
+async function iniciaConcursos() {
+  rodape();
+  const box = $('#estado-box'), tit = $('#conc-tit');
+  let lista = {};
+  try { lista = await (await fetch(url('dados/concursos/estados.json'), { cache: 'no-cache' })).json(); } catch (e) { lista = {}; }
+  const qtd = (uf) => (lista[uf] && lista[uf].total) || 0;
+
+  function escolhe() {
+    tit.textContent = 'Concursos por estado';
+    $('#provao').innerHTML = '';
+    box.innerHTML = `<p class="muted">Escolha o estado em que você quer estudar. Dá para trocar quando quiser.</p>
+      <div class="estados" role="list">${Object.keys(ESTADOS).map((uf) => `
+        <button class="estado${qtd(uf) ? '' : ' vazio-uf'}" data-uf="${uf}" role="listitem">
+          <b>${uf}</b><span>${esc(ESTADOS[uf])}</span><small>${qtd(uf) ? qtd(uf).toLocaleString('pt-BR') + ' questões' : 'em preparação'}</small></button>`).join('')}</div>`;
+    box.querySelectorAll('[data-uf]').forEach((b) => { b.onclick = () => usa(b.dataset.uf, true); });
+    montaLogin(() => { const uf = ls.get('uf', ''); if (uf) usa(uf); });
+  }
+
+  async function usa(uf, salvar) {
+    ls.set('uf', uf);
+    const s = sessao.get();
+    if (salvar && s && !s.como) api({ acao: 'estado', nick: s.nick, codigo: s.codigo, uf });
+    tit.textContent = 'Concursos ' + ESTADOS[uf];
+    box.innerHTML = `<p class="estado-atual">📍 <b>${esc(ESTADOS[uf])}</b> ${lista[uf] && lista[uf].concursos ? `<span class="muted">· ${lista[uf].concursos} provas</span>` : ''}
+      <button class="link" id="troca-uf">Trocar estado</button></p>`;
+    $('#troca-uf').onclick = escolhe;
+    if (!qtd(uf)) {
+      $('#provao').innerHTML = `<div class="vazio"><h2>Em preparação</h2><p>As provas de concursos deste estado (${esc(ESTADOS[uf])}) estão sendo organizadas. Volte em breve!</p></div>`;
+      montaLogin(() => usa(ls.get('uf', uf)));
+      return;
+    }
+    $('#provao').innerHTML = '<p class="muted">Carregando questões…</p>';
+    await iniciaProvao('C-' + uf);
+  }
+
+  const uf = ls.get('uf', '');
+  if (uf && ESTADOS[uf]) usa(uf); else escolhe();
 }
 
 // ====== CONTATO (página de privacidade) ======
@@ -1001,10 +1061,13 @@ async function iniciaProfessor() {
   if (!sessao.professor()) { app.innerHTML = '<div class="vazio"><h2>Área só para professores</h2><p>Sua conta é de aluno.</p></div>'; return; }
   // índices públicos (sem texto nem gabarito) para sortear questões
   const idx = {};
-  for (const p of ['ENEM', 'FUVEST', 'UNICAMP']) {
-    try { idx[p] = await (await fetch(url(`dados/${p.toLowerCase()}/indice.json`), { cache: 'no-cache' })).json(); } catch (e) { /* sem índice */ }
+  const ufProf = ls.get('uf', '');
+  const provasProf = ['ENEM', 'FUVEST', 'UNICAMP'].concat(ufProf ? ['C-' + ufProf] : []);
+  for (const p of provasProf) {
+    try { idx[p] = await (await fetch(url(`dados/${provaInfo(p).pasta}/indice.json`), { cache: 'no-cache' })).json(); } catch (e) { /* sem índice */ }
   }
   const anoDe = (id) => Number(id.split('-')[1]);
+  const anoQ = (ix, i) => (ix.anoQ ? ix.anoQ[i] : anoDe(ix.ids[i]));
   let salas = [], blocos = [];
   const escolhidas = new Map(); // 'PROVA:pos' -> rótulo
 
@@ -1063,7 +1126,7 @@ async function iniciaProfessor() {
   function disponiveis(b) {
     const ix = idx[b.prova]; if (!ix) return [];
     const out = [];
-    ix.ids.forEach((id, i) => { if (anoDe(id) === b.ano && (!b.area || ix.areas[i] === b.area)) out.push(i); });
+    ix.ids.forEach((id, i) => { if (anoQ(ix, i) === b.ano && (!b.area || ix.areas[i] === b.area)) out.push(i); });
     return out;
   }
 
@@ -1159,7 +1222,7 @@ async function iniciaProfessor() {
       <label>Nome da sala <input id="s-nome" maxlength="60" placeholder="Ex.: 3º A — Revisão ENEM"></label>
       <h3>Questões</h3>
       <div class="bloco-form">
-        <select id="b-prova"><option>ENEM</option><option>FUVEST</option><option>UNICAMP</option></select>
+        <select id="b-prova">${provasProf.filter((p) => idx[p]).map((p) => `<option value="${p}">${p.startsWith('C-') ? 'Concursos ' + p.slice(2) : p}</option>`).join('')}</select>
         <select id="b-ano"></select>
         <select id="b-area"></select>
         <input id="b-qtd" type="number" min="1" max="100" value="10" aria-label="Quantidade">
@@ -1363,4 +1426,4 @@ async function iniciaFree() {
   proxima();
 }
 
-window.BG = { iniciaFree, iniciaHome, iniciaProvao, iniciaContato, iniciaSala, iniciaProfessor, iniciaAdmin, _teste: { codifica, decodifica, juntaProgresso } };
+window.BG = { iniciaFree, iniciaConcursos, iniciaHome, iniciaProvao, iniciaContato, iniciaSala, iniciaProfessor, iniciaAdmin, _teste: { codifica, decodifica, juntaProgresso } };
