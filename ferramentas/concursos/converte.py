@@ -110,7 +110,7 @@ def linhas_do_pdf(caminho, pasta_img, prefixo_img):
                     lx0, ly0, lx1, ly1 = ln['bbox']
                     negrito = all(('Bold' in sp['font'] or sp['flags'] & 16) for sp in ln['spans'] if sp['text'].strip())
                     borda = ly0 < pg.rect.height * 0.09 or ly0 > pg.rect.height * 0.91
-                    itens.append({'x0': lx0, 'y0': ly0, 'x1': lx1, 'tipo': 't', 'texto': t, 'neg': negrito, 'borda': borda,
+                    itens.append({'x0': lx0, 'y0': ly0, 'x1': lx1, 'tipo': 't', 'texto': t, 'neg': negrito, 'borda': borda and not re.match(r'(QUEST|Quest)', t),
                                   'rodape': ly0 > pg.rect.height * 0.91})
             elif b['type'] == 1 and (x1 - x0) > 40 and (y1 - y0) > 25:
                 itens.append({'x0': x0, 'y0': y0, 'x1': x1, 'tipo': 'img', 'bbox': (x0, y0, x1, y1), 'pg': pg.number,
@@ -170,7 +170,7 @@ def linhas_do_pdf(caminho, pasta_img, prefixo_img):
     return saida
 
 
-RX_QUESTAO = re.compile(r'^(?:QUEST[ÃA]O|Quest[ãa]o)\s*(?:N[ºo°.]\s*)?0*(\d{1,3})\b[\s\.\-–:)]*(.*)$|^0*(\d{1,3})\s*[\.\)\-–]\s*(.*)$|^0*(\d{1,3})$|^0*(\d{1,3})\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ"“])(.*)$')
+RX_QUESTAO = re.compile(r'^(?:QUEST[ÃA]O|Quest[ãa]o)\s*(?:N[ºo°.]\s*)?0*(\d{1,3})(?!\d)[\s\.\-–:)_]*(.*)$|^0*(\d{1,3})\s*[\.\)\-–]\s*(.*)$|^0*(\d{1,3})$|^0*(\d{1,3})\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ"“])(.*)$')
 RX_ALT = re.compile(r'^\(?\s*([A-Ea-e])\s*[\)\.\-–]\s*(.*)$|^\(\s*([A-Ea-e])\s*\)\s*(.*)$')
 RX_FAIXA = re.compile(r'quest(?:ões|oes|ão|ao)\s+(?:de\s+)?(?:n[úu]meros?\s+|nos?\s+|n\.?[ºo°]s?\s*)?0*(\d{1,3})\s*(?:a|à|até|e|-|–)\s*0*(\d{1,3})', re.I)
 RX_DISC = re.compile(r'^[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9 ,\-–/()ªº]{6,80}$')
@@ -281,7 +281,42 @@ def junta(partes):
 
 
 # ---------------------------------------------------------------- gabarito
-def le_gabarito(pasta, arquivos, texto_prova):
+def gabarito_tipos(tg, capa, slug):
+    """Copeve/Fundepes: uma página por cargo ("Cargo: X") com Tipo 1..4 lado a lado (questão + resposta)."""
+    if not re.search(r'Tipo\s*1.*Tipo\s*2.*Tipo\s*3', tg, re.I | re.S) or 'Cargo' not in tg: return None
+    tipo = re.search(r'tipo\s*\n*\s*([1-4])\b', sem_acento(capa[:1500]))
+    k = int(tipo.group(1)) - 1 if tipo else 0
+    alvo = sem_acento(slug.replace('-', ' '))
+    gen = {'cargo', 'nivel', 'superior', 'medio', 'fundamental', 'incompleto', 'completo', 'tecnico'}
+    try: cargo = meta_da_pasta('AL', slug)['cargo'] or slug
+    except Exception: cargo = slug
+    cw = set(re.findall(r'[a-z0-9]{3,}', sem_acento(cargo))) - gen
+    paginas = []
+    for pg in tg.split('\f'):
+        mc = re.search(r'Cargo:\s*(?:\d+\.\s*)?(.+?)(?=N[íi]vel|TIPO|Tipo|QUEST|Quest)', pg, re.S)
+        if not mc: continue
+        mapa = {}
+        nt = len(set(re.findall(r'Tipo\s*([1-4])', pg, re.I))) or 4
+        if k >= nt: continue
+        for ln in pg.splitlines():
+            pares = re.findall(r'(?<!\S)(\d{1,3})\s+(NULA|ANULADA|[A-E]|X|\*)(?!\S)', ln)
+            if len(pares) >= nt and len(pares) % nt == 0:
+                por = len(pares) // nt
+                for n, l in pares[k * por:(k + 1) * por]:
+                    mapa[int(n)] = 'X' if l in ('NULA', 'ANULADA', '*') else l
+        if len(mapa) < 5: continue
+        pal = set(re.findall(r'[a-z0-9]{3,}', sem_acento(mc.group(1)))) - gen
+        if not pal: continue
+        ok = len(pal & cw)
+        paginas.append((ok / len(pal | cw), ok, ' '.join(mc.group(1).split()), mapa, len(cw - pal)))
+    if not paginas: return None
+    paginas.sort(key=lambda x: (-x[0], -x[1]))
+    if paginas[0][1] == 0 or paginas[0][4] > 1 or (len(paginas) > 1 and paginas[0][:2] == paginas[1][:2] and paginas[0][3] != paginas[1][3]):
+        return {}, 'gabarito com vários cargos e não deu para saber qual: crie gabarito.txt'
+    return paginas[0][3], f'(cargo {paginas[0][2][:40]}, tipo {k + 1})'
+
+
+def le_gabarito(pasta, arquivos, texto_prova, slug=''):
     txt_manual = os.path.join(pasta, 'gabarito.txt')
     if os.path.exists(txt_manual):
         pares = re.findall(r'0*(\d{1,3})\s*[-–:.)]?\s*([A-Ea-e]|C|E|X|\*|ANULADA|NULA)\b', open(txt_manual, encoding='utf-8').read())
@@ -304,6 +339,9 @@ def le_gabarito(pasta, arquivos, texto_prova):
                     if len(pares) >= 5:
                         return {int(n): l.upper() for n, l in pares}, f'{gab[0]} (cargo {c}, tipo {t})'
             return {}, f'gabarito FCC sem o caderno {c} tipo {t}'
+    r = gabarito_tipos(tg, texto_prova, slug)
+    if r is not None:
+        return (r[0], gab[0] + ' ' + r[1]) if r[0] else r
     # 1º jeito: tabelas (linha de números + linha de letras), comum em Cespe, FGV, FCC
     blocos_t = gabarito_tabela(os.path.join(pasta, gab[0]))
     if blocos_t:
@@ -400,7 +438,7 @@ def converte_prova(uf, pasta, slug, saida_site):
             rel['obs'] = 'texto do PDF ilegível (fonte codificada): precisa de OCR'
             return [], rel
     capa = pymupdf.open(os.path.join(pasta, provas[0]))[0].get_text() + ' ' + slug.replace('-', ' ')
-    gab, origem = le_gabarito(pasta, arquivos, capa)
+    gab, origem = le_gabarito(pasta, arquivos, capa, slug)
     rel['obs'] = origem
     if 'cargo escolhido pelo nome' in origem and len(provas) > 1:
         rel['obs'] = origem + ' · prova em várias partes com gabarito de vários cargos: não dá para garantir a resposta, ficou de fora'
