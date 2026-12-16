@@ -282,33 +282,40 @@ def junta(partes):
 
 # ---------------------------------------------------------------- gabarito
 def gabarito_tipos(tg, capa, slug):
-    """Copeve/Fundepes: uma página por cargo ("Cargo: X") com Tipo 1..4 lado a lado (questão + resposta)."""
-    if not re.search(r'Tipo\s*1.*Tipo\s*2.*Tipo\s*3', tg, re.I | re.S) or 'Cargo' not in tg: return None
-    tipo = re.search(r'tipo\s*\n*\s*([1-4])\b', sem_acento(capa[:1500]))
+    """Gabarito com vários cargos, um bloco por cargo ("Cargo: X"), com 1 a 4 tipos de prova lado a lado."""
+    rx = re.compile(r'Cargo(?:\s+ou\s+op\S*)?(?:\s*\([^)]*\))?\s*:\s*(?:[A-Z]?\d+\s*[\.\-–]\s*)?(.+?)(?=N[íi]vel|Prova\s*Tipo|Tipo|Quest)', re.S | re.I)
+    cabs = list(rx.finditer(tg))
+    if len(cabs) < 2 or not re.search(r'tipo', tg, re.I): return None
+    tipo = re.search(r'tipo\s*\n*\s*0*([1-4])\b', sem_acento(capa[:1500]))
     k = int(tipo.group(1)) - 1 if tipo else 0
-    alvo = sem_acento(slug.replace('-', ' '))
-    gen = {'cargo', 'nivel', 'superior', 'medio', 'fundamental', 'incompleto', 'completo', 'tecnico'}
+    gen = {'cargo', 'nivel', 'superior', 'medio', 'fundamental', 'incompleto', 'completo', 'area', 'prova', 'tipo'}
     try: cargo = meta_da_pasta('AL', slug)['cargo'] or slug
     except Exception: cargo = slug
     cw = set(re.findall(r'[a-z0-9]{3,}', sem_acento(cargo))) - gen
     paginas = []
-    for pg in tg.split('\f'):
-        mc = re.search(r'Cargo:\s*(?:\d+\.\s*)?(.+?)(?=N[íi]vel|TIPO|Tipo|QUEST|Quest)', pg, re.S)
-        if not mc: continue
+    for i, mc in enumerate(cabs):
+        seg = tg[mc.start():cabs[i + 1].start() if i + 1 < len(cabs) else len(tg)]
+        tipos = sorted(set(re.findall(r'Tipo(?:\s+gabarito)?\s*:?\s*0*([1-4])\b', seg, re.I)))
+        nt = len(tipos) or 1
+        if nt == 1:
+            if tipos and int(tipos[0]) != k + 1: continue
+            kk = 0
+        else:
+            if k >= nt: continue
+            kk = k
         mapa = {}
-        nt = len(set(re.findall(r'Tipo\s*([1-4])', pg, re.I))) or 4
-        if k >= nt: continue
-        for ln in pg.splitlines():
-            pares = re.findall(r'(?<!\S)(\d{1,3})\s+(NULA|ANULADA|[A-E]|X|\*)(?!\S)', ln)
+        for ln in seg.splitlines():
+            pares = re.findall(r'(?<![\S])0*(\d{1,3})\s*-?\s+(NULA|ANULADA|[A-E]|X|\*)(?!\S)', ln)
             if len(pares) >= nt and len(pares) % nt == 0:
                 por = len(pares) // nt
-                for n, l in pares[k * por:(k + 1) * por]:
+                for n, l in pares[kk * por:(kk + 1) * por]:
                     mapa[int(n)] = 'X' if l in ('NULA', 'ANULADA', '*') else l
         if len(mapa) < 5: continue
-        pal = set(re.findall(r'[a-z0-9]{3,}', sem_acento(mc.group(1)))) - gen
+        nome = ' '.join(mc.group(1).split())
+        pal = set(re.findall(r'[a-z0-9]{3,}', sem_acento(nome))) - gen
         if not pal: continue
         ok = len(pal & cw)
-        paginas.append((ok / len(pal | cw), ok, ' '.join(mc.group(1).split()), mapa, len(cw - pal)))
+        paginas.append((ok / len(pal | cw), ok, nome, mapa, len(cw - pal)))
     if not paginas: return None
     paginas.sort(key=lambda x: (-x[0], -x[1]))
     if paginas[0][1] == 0 or paginas[0][4] > 1 or (len(paginas) > 1 and paginas[0][:2] == paginas[1][:2] and paginas[0][3] != paginas[1][3]):
@@ -326,19 +333,19 @@ def le_gabarito(pasta, arquivos, texto_prova, slug=''):
     # FCC: blocos "Cargo ou opção C03 ... Tipo gabarito 1" — escolhe pelo código do caderno e pelo tipo
     import subprocess
     tg = subprocess.run(['pdftotext', '-layout', os.path.join(pasta, gab[0]), '-'], capture_output=True, text=True).stdout
-    if re.search(r'Cargo ou op', tg):
+    if re.search(r'Cargo ou op', tg, re.I):
         capa_c = texto_prova[:3000]
         cod = re.search(r"Caderno de Prova\s*['’‘`\"]?\s*([A-Z]\d{2})", capa_c) or \
             re.search(r'(?:^|[-_])([a-z]\d{2})(?:[-_]|$)', ' '.join(arquivos).lower())
-        tip = re.search(r'Tipo\s*0*(\d)', capa_c)
+        tip = re.search(r'tipo[-_ ]?0*(\d)', ' '.join(a for a in arquivos if 'gab' not in a.lower()).lower()) or re.search(r'Tipo\s*0*(\d)', capa_c)
         if cod:
             c = cod.group(1).upper(); t = tip.group(1) if tip else '1'
-            for m in re.finditer(r'Cargo ou op\S*\s+([A-Z]\d{2})[^\n]*\n\s*Tipo gabarito\s+(\d)(.*?)(?=Cargo ou op|\Z)', tg, re.S):
+            for m in re.finditer(r'Cargo ou op\S*\s+([A-Z]\d{2})[^\n]*\n\s*Tipo gabarito:?\s*(\d)(.*?)(?=Cargo ou op|\Z)', tg, re.S | re.I):
                 if m.group(1) == c and m.group(2) == t:
                     pares = re.findall(r'(?<!\d)0*(\d{1,3})\s*-\s*(ANULADA|NULA|[A-E]|X|\*)(?![a-zA-Z])', m.group(3))
                     if len(pares) >= 5:
                         return {int(n): l.upper() for n, l in pares}, f'{gab[0]} (cargo {c}, tipo {t})'
-            return {}, f'gabarito FCC sem o caderno {c} tipo {t}'
+            if re.search(r'Cargo ou op\S*\s+' + c + r'[^\n]*\n\s*Tipo gabarito', tg, re.I): return {}, f'gabarito FCC sem o caderno {c} tipo {t}'
     r = gabarito_tipos(tg, texto_prova, slug)
     if r is not None:
         return (r[0], gab[0] + ' ' + r[1]) if r[0] else r
