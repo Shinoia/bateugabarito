@@ -288,6 +288,40 @@ def le_gabarito(pasta, arquivos, texto_prova):
         return {int(n): l.upper() for n, l in pares}, 'gabarito.txt'
     gab = [a for a in arquivos if 'gab' in a.lower() and a.lower().endswith('.pdf')]
     if not gab: return {}, 'sem gabarito'
+    # FCC: blocos "Cargo ou opção C03 ... Tipo gabarito 1" — escolhe pelo código do caderno e pelo tipo
+    import subprocess
+    tg = subprocess.run(['pdftotext', '-layout', os.path.join(pasta, gab[0]), '-'], capture_output=True, text=True).stdout
+    if re.search(r'Cargo ou op', tg):
+        capa_c = texto_prova[:3000]
+        cod = re.search(r"Caderno de Prova\s*['’‘`\"]?\s*([A-Z]\d{2})", capa_c) or \
+            re.search(r'(?:^|[-_])([a-z]\d{2})(?:[-_]|$)', ' '.join(arquivos).lower())
+        tip = re.search(r'Tipo\s*0*(\d)', capa_c)
+        if cod:
+            c = cod.group(1).upper(); t = tip.group(1) if tip else '1'
+            for m in re.finditer(r'Cargo ou op\S*\s+([A-Z]\d{2})[^\n]*\n\s*Tipo gabarito\s+(\d)(.*?)(?=Cargo ou op|\Z)', tg, re.S):
+                if m.group(1) == c and m.group(2) == t:
+                    pares = re.findall(r'(?<!\d)0*(\d{1,3})\s*-\s*(ANULADA|NULA|[A-E]|X|\*)(?![a-zA-Z])', m.group(3))
+                    if len(pares) >= 5:
+                        return {int(n): l.upper() for n, l in pares}, f'{gab[0]} (cargo {c}, tipo {t})'
+            return {}, f'gabarito FCC sem o caderno {c} tipo {t}'
+    # 1º jeito: tabelas (linha de números + linha de letras), comum em Cespe, FGV, FCC
+    blocos_t = gabarito_tabela(os.path.join(pasta, gab[0]))
+    if blocos_t:
+        capa = sem_acento(texto_prova[:3000])
+        tipo_capa = re.findall(r'tipo\s*0*(\d)', capa)
+        def nota(tit):
+            t = sem_acento(tit)
+            pal = set(re.findall(r'[a-z0-9]{4,}', t)) - {'cargo', 'gabarito', 'gabaritos', 'prova', 'tipo', 'definitivo', 'preliminar',
+                                                          'oficial', 'oficiais', 'item', 'concurso', 'publico', 'estado', 'aplicacao'}
+            n = sum(1 for w in pal if w in capa)
+            tt = re.findall(r'tipo\s*0*(\d)', t)
+            if tt and tipo_capa and tt[0] == tipo_capa[0]: n += 2
+            elif tt and tt[0] == '1': n += 0.5  # sem tipo na capa: o PCI costuma trazer o tipo 1
+            return n
+        notas = sorted(((nota(t), len(m), t, m) for t, m in blocos_t), key=lambda x: (-x[0], -x[1]))
+        if len(notas) == 1 or notas[0][0] > notas[1][0]:
+            return notas[0][3], gab[0] + (f' (bloco: {notas[0][2][:60]}; conferir)' if len(notas) > 1 else '')
+        return {}, 'gabarito com vários cargos e não deu para saber qual: crie gabarito.txt'
     t = ''.join(p.get_text() for p in pymupdf.open(os.path.join(pasta, gab[0])))
     # vários cargos no mesmo gabarito: escolhe o bloco cujo título mais combina com a capa da prova e o nome da pasta
     capa = sem_acento(texto_prova[:2500])
@@ -305,6 +339,42 @@ def le_gabarito(pasta, arquivos, texto_prova):
     if len(notas) > 1 and notas[0][0] == notas[1][0]:
         return {}, 'gabarito com vários cargos e não deu para saber qual: crie gabarito.txt'
     return {int(n): l.upper() for n, l in notas[0][2]}, gab[0] + (' (cargo escolhido pelo nome; conferir)' if len(notas) > 1 else '')
+
+
+def gabarito_tabela(caminho):
+    """Lê gabaritos em tabela: uma linha com números (1 2 3...) e logo abaixo as letras.
+    Devolve [(título do bloco, {num: letra})]. Títulos = linhas de texto antes da tabela."""
+    import subprocess
+    try:
+        txt = subprocess.run(['pdftotext', '-layout', caminho, '-'], capture_output=True, text=True, timeout=60).stdout
+    except Exception:
+        return []
+    linhas = [l for l in txt.splitlines() if l.strip()]
+    blocos, titulo, atual = [], '', {}
+    i = 0
+    while i < len(linhas):
+        tk = linhas[i].split()
+        if tk and re.match(r'(item|quest)', sem_acento(tk[0])): tk = tk[1:]
+        nums = [t for t in tk if re.fullmatch(r'\d{1,3}', t)]
+        if len(tk) >= 3 and len(nums) == len(tk) and i + 1 < len(linhas):
+            lt = linhas[i + 1].split()
+            if lt and lt[0].lower().startswith('gabarito'): lt = lt[1:]
+            if len(lt) >= len([n for n in nums if n != '0']) and all(re.fullmatch(r'\*?[A-EX]|\*|0|NULA|ANULADA', t, re.I) for t in lt[:len(nums)]):
+                for n, l in zip(nums, lt):
+                    if n == '0' or l == '0': continue
+                    l = l.upper()
+                    atual[int(n)] = 'X' if l in ('*', 'X', 'NULA', 'ANULADA') else l.lstrip('*')
+                i += 2
+                continue
+        # linha de texto: se já havia tabela, fecha o bloco
+        if atual:
+            blocos.append((titulo, atual)); atual = {}; titulo = ''
+        t = linhas[i].strip()
+        if not re.search(r'pcimark|pciconcursos', t, re.I) and len(t) < 160:
+            titulo = (titulo + ' ' + t)[-300:]
+        i += 1
+    if atual: blocos.append((titulo, atual))
+    return [(t, m) for t, m in blocos if len(m) >= 5]
 
 
 # ---------------------------------------------------------------- uma prova
@@ -332,6 +402,9 @@ def converte_prova(uf, pasta, slug, saida_site):
     capa = pymupdf.open(os.path.join(pasta, provas[0]))[0].get_text() + ' ' + slug.replace('-', ' ')
     gab, origem = le_gabarito(pasta, arquivos, capa)
     rel['obs'] = origem
+    if 'cargo escolhido pelo nome' in origem and len(provas) > 1:
+        rel['obs'] = origem + ' · prova em várias partes com gabarito de vários cargos: não dá para garantir a resposta, ficou de fora'
+        return [], rel
     brutas = segmenta(linhas)
     rotulo = f"{meta['orgao']}/{uf}" + (f" · {meta['cargo']}" if meta['cargo'] else '')
     fonte_base = f"{meta['orgao']}/{uf} {meta['ano'] or ''} · {meta['banca'] or 'banca não identificada'} · {meta['cargo']}".strip()

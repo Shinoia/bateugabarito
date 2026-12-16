@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0022';
+const VERSAO_SITE = '0023';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -731,10 +731,10 @@ async function iniciaProvao(chave) {
   montaLogin(aoEntrar);
 
   // ----- filtros -----
-  const areas = [...new Set(idx.areas)].sort();
-  const extra = idx.orgaos ? [...new Set(idx.orgaos)].sort() : [];
-  const cats = idx.cats ? [...new Set(idx.cats)].sort() : [];
-  const anosQ = idx.anoQ ? [...new Set(idx.anoQ)].sort((a, b) => b - a) : [];
+  const areas = [...new Set(idx.areas)].filter((a) => a !== '—').sort();
+  const extra = idx.orgaos ? [...new Set(idx.orgaos)].filter((o) => o !== '—').sort() : [];
+  const cats = idx.cats ? [...new Set(idx.cats)].filter((o) => o !== '—').sort() : [];
+  const anosQ = idx.anoQ ? [...new Set(idx.anoQ)].filter((a) => a).sort((a, b) => b - a) : [];
   const opc = (l) => l.map((a) => `<option>${esc(a)}</option>`).join('');
   app.innerHTML = `
     <div class="barra">
@@ -752,6 +752,7 @@ async function iniciaProvao(chave) {
   let fila = [];
   function filtrada(i) {
     const fa = $('#f-area').value, fo = $('#f-org') ? $('#f-org').value : '';
+    if (idx.orgaos && idx.orgaos[i] === '—') return false; // questão retirada
     const fc = $('#f-cat') ? $('#f-cat').value : '', fy = $('#f-ano') ? $('#f-ano').value : '';
     return (!fa || idx.areas[i] === fa) && (!fo || idx.orgaos[i] === fo) && (!fc || idx.cats[i] === fc) && (!fy || String(idx.anoQ[i]) === fy);
   }
