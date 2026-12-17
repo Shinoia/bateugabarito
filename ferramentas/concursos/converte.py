@@ -281,6 +281,14 @@ def junta(partes):
 
 
 # ---------------------------------------------------------------- gabarito
+def palavras_cargo_(slug):
+    try: cargo = meta_da_pasta('AL', slug)['cargo'] or slug
+    except Exception: cargo = slug
+    gen = {'cargo', 'nivel', 'superior', 'medio', 'fundamental', 'area', 'prova', 'tipo', 'analista', 'tecnico', 'judiciario',
+           'professor', 'auxiliar', 'assistente', 'agente', 'especialidade', 'apoio', 'especializado', 'administrativa', 'administrativo'}
+    return set(re.findall(r'[a-z0-9]{4,}', sem_acento(cargo))) - gen
+
+
 def gabarito_tipos(tg, capa, slug):
     """Gabarito com vários cargos, um bloco por cargo ("Cargo: X"), com 1 a 4 tipos de prova lado a lado."""
     rx = re.compile(r'Cargo(?:\s+ou\s+op\S*)?(?:\s*\([^)]*\))?\s*:\s*(?:[A-Z]?\d+\s*[\.\-–]\s*)?(.+?)(?=N[íi]vel|Prova\s*Tipo|Tipo|Quest)', re.S | re.I)
@@ -363,8 +371,17 @@ def le_gabarito(pasta, arquivos, texto_prova, slug=''):
             if tt and tipo_capa and tt[0] == tipo_capa[0]: n += 2
             elif tt and tt[0] == '1': n += 0.5  # sem tipo na capa: o PCI costuma trazer o tipo 1
             return n
-        notas = sorted(((nota(t), len(m), t, m) for t, m in blocos_t), key=lambda x: (-x[0], -x[1]))
-        if len(notas) == 1 or notas[0][0] > notas[1][0]:
+        cwb = palavras_cargo_(slug)
+        def ncar(t): return len(cwb & set(re.findall(r'[a-z0-9]{4,}', sem_acento(t))))
+        notas = sorted(((nota(t), len(m), t, m, ncar(t)) for t, m in blocos_t), key=lambda x: (-x[4], -x[0], -x[1]))
+        if len(notas) > 1 and notas[0][4] == 0:
+            # nenhum bloco cita o cargo: só aceita se os blocos forem tipos da mesma prova e o tipo bater com a capa
+            tps = [re.findall(r'tipo\s*0*(\d)', sem_acento(n[2])) for n in notas]
+            if not (tipo_capa and all(tps) and tps[0][0] == tipo_capa[0] and sum(1 for t in tps if t[0] == tipo_capa[0]) == 1):
+                return {}, 'gabarito com vários cargos e não deu para saber qual: crie gabarito.txt'
+        elif len(notas) > 1 and notas[0][4] == notas[1][4]:
+            return {}, 'gabarito com vários cargos e não deu para saber qual: crie gabarito.txt'
+        if len(notas) == 1 or notas[0][0] > notas[1][0] or notas[0][4] > notas[1][4]:
             return notas[0][3], gab[0] + (f' (bloco: {notas[0][2][:60]}; conferir)' if len(notas) > 1 else '')
         return {}, 'gabarito com vários cargos e não deu para saber qual: crie gabarito.txt'
     t = ''.join(p.get_text() for p in pymupdf.open(os.path.join(pasta, gab[0])))
@@ -372,16 +389,17 @@ def le_gabarito(pasta, arquivos, texto_prova, slug=''):
     capa = sem_acento(texto_prova[:2500])
     blocos = re.split(r'\n(?=[^\n]*(?:cargo|tipo|prova|caderno|c[óo]digo|fun[çc][ãa]o|especialidade)[^\n]*\n)', t, flags=re.I)
     notas = []
+    cwb2 = palavras_cargo_(slug)
     for b in blocos:
         pares = re.findall(r'(?<!\d)0*(\d{1,3})\s*[-–:.)]?\s*(ANULADA|NULA|[A-E]|X|\*)(?![a-zA-Z])', b)
         if len(pares) < 5: continue
         cab = sem_acento(b[:200].split('\n')[0] if b.strip() else '')
         palavras = set(re.findall(r'[a-z0-9]{3,}', cab)) - {'cargo', 'gabarito', 'prova', 'tipo', 'definitivo', 'preliminar', 'classe'}
         nota = sum(1 for w in palavras if w in capa)
-        notas.append((nota, len(pares), pares))
+        notas.append((nota, len(pares), pares, len(cwb2 & palavras)))
     if not notas: return {}, 'gabarito ilegível'
-    notas.sort(key=lambda x: (-x[0], -x[1]))
-    if len(notas) > 1 and notas[0][0] == notas[1][0]:
+    notas.sort(key=lambda x: (-x[3], -x[0], -x[1]))
+    if len(notas) > 1 and (notas[0][3] == 0 or notas[0][3] == notas[1][3] or notas[0][0] == notas[1][0] and notas[0][3] == notas[1][3]):
         return {}, 'gabarito com vários cargos e não deu para saber qual: crie gabarito.txt'
     return {int(n): l.upper() for n, l in notas[0][2]}, gab[0] + (' (cargo escolhido pelo nome; conferir)' if len(notas) > 1 else '')
 
