@@ -315,8 +315,17 @@ function pasta_() {
 
 function lerArquivo_(nome) {
   const it = pasta_().getFilesByName(nome);
-  if (!it.hasNext()) throw new Error('Arquivo ' + nome + ' não está na pasta de questões.');
-  return JSON.parse(it.next().getBlob().getDataAsString('UTF-8'));
+  if (it.hasNext()) return JSON.parse(it.next().getBlob().getDataAsString('UTF-8'));
+  // partes de concursos podem vir juntas num .zip por estado (ex.: conc-mg.zip com conc-mg-parte-001.json...)
+  const m = /^(conc-[a-z]{2})-parte-\d+\.json$/.exec(nome);
+  if (m) {
+    const z = pasta_().getFilesByName(m[1] + '.zip');
+    if (z.hasNext()) {
+      const achado = Utilities.unzip(z.next().getBlob().setContentType('application/zip')).filter(function (b) { return b.getName() === nome; })[0];
+      if (achado) return JSON.parse(achado.getDataAsString('UTF-8'));
+    }
+  }
+  throw new Error('Arquivo ' + nome + ' não está na pasta de questões.');
 }
 
 function config_() {
