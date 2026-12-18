@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0017';
-const VERSAO_SITE = '0022';
+const VERSAO_PLANILHA = '0018';
+const VERSAO_SITE = '0026';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
@@ -140,7 +140,7 @@ function acharUsuario_(ss, nick) {
       if (perfil === 'USER' || !perfil) perfil = 'ALUNO';
       return { linha: i + 2, sh: sh, col: col, nick: nick, codigo: pega('Senha/Código'), perfil: perfil, tel: tel_(pega('Celular')),
         liberado: pega('LIBERADO').trim().toUpperCase() === 'X', hoje: pega('Hoje'),
-        teste: pega('TESTE').trim().toUpperCase() === 'X', facil: pega('FÁCIL').trim().toUpperCase() === 'X', estado: pega('Estado').trim().toUpperCase() };
+        teste: pega('TESTE').trim().toUpperCase() === 'X', facil: pega('FÁCIL').trim().toUpperCase() === 'X', estado: pega('Estado').trim().toUpperCase(), ufCad: pega('UF').trim().toUpperCase() };
     }
   }
   return null;
@@ -246,7 +246,7 @@ function login_(ss, d) {
     return { ok: false, erro: 'Nick ou senha errada. Novo por aqui? Use Criar conta.' };
   }
   const info = infoAcesso_(u);
-  return { ok: true, progresso: progressoDe_(ss, nick), acesso: info.acesso, restantes: info.restantes, facil: !!u.facil, estado: u.estado || '',
+  return { ok: true, progresso: progressoDe_(ss, nick), acesso: info.acesso, restantes: info.restantes, facil: !!u.facil, estado: u.estado || '', ufCad: u.ufCad || '',
     perfil: u.perfil, liberado: u.liberado };
 }
 
@@ -1005,7 +1005,8 @@ function free_(ss, d) {
   }
   const q = freeQuestao_(i);
   // só o texto, na ordem embaralhada (o site não sabe qual é a certa)
-  return { ok: true, q: { cat: q.cat, p: q.p, opcoes: ordem.split('').map(function (k) { return q.o[Number(k)]; }) } };
+  // Modo teste (X na coluna TESTE): a certa (índice 0 no banco) vem marcada com ".."
+  return { ok: true, q: { cat: q.cat, p: q.p, opcoes: ordem.split('').map(function (k) { return q.o[Number(k)] + (u.teste && k === '0' ? ' ..' : ''); }) } };
 }
 
 // ================= ABAS FIXAS =================

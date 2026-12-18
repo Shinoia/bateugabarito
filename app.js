@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0025';
+const VERSAO_SITE = '0026';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -501,6 +501,7 @@ function abreModal(modo, aoEntrar) {
     sessao.set({ nick: d.nick, codigo: d.codigo, acesso: r.acesso, restantes: r.restantes, perfil: r.perfil, liberado: r.liberado, facil: !!r.facil });
     ls.set('remoto', r.progresso || {});
     if (r.estado && ESTADOS[r.estado]) ls.set('uf', r.estado);
+    ls.set('ufcad', r.ufCad && ESTADOS[r.ufCad] ? r.ufCad : '');
     fecha();
     if (aoEntrar) aoEntrar(); else location.reload();
   };
@@ -921,7 +922,7 @@ async function iniciaConcursos() {
         <button class="estado${qtd(uf) ? '' : ' vazio-uf'}" data-uf="${uf}" role="listitem">
           <b>${uf}</b><span>${esc(ESTADOS[uf])}</span><small>${qtd(uf) ? qtd(uf).toLocaleString('pt-BR') + ' questões' : 'em preparação'}</small></button>`).join('')}</div>`;
     box.querySelectorAll('[data-uf]').forEach((b) => { b.onclick = () => usa(b.dataset.uf, true); });
-    montaLogin(() => { const uf = ls.get('uf', ''); if (uf) usa(uf); });
+    montaLogin(() => { const uf = ufCad() || ls.get('uf', ''); if (uf) usa(uf); });
   }
 
   async function usa(uf, salvar) {
@@ -941,7 +942,9 @@ async function iniciaConcursos() {
     await iniciaProvao('C-' + uf);
   }
 
-  const uf = ls.get('uf', '');
+  // Ao entrar em Concursos, o aluno logado cai sempre no estado do CEP do cadastro
+  const ufCad = () => { const c = sessao.get() ? ls.get('ufcad', '') : ''; return ESTADOS[c] ? c : ''; };
+  const uf = ufCad() || ls.get('uf', '');
   if (uf && ESTADOS[uf]) usa(uf); else escolhe();
 }
 

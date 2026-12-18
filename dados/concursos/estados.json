@@ -22,5 +22,25 @@
 "ES": {
 "total": 950,
 "concursos": 79
+},
+"GO": {
+"total": 2440,
+"concursos": 119
+},
+"MA": {
+"total": 3766,
+"concursos": 143
+},
+"MT": {
+"total": 2603,
+"concursos": 120
+},
+"MS": {
+"total": 3345,
+"concursos": 101
+},
+"MG": {
+"total": 4183,
+"concursos": 147
 }
 }
