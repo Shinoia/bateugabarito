@@ -9,7 +9,7 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0019';
+const VERSAO_PLANILHA = '0020';
 const VERSAO_SITE = '0026';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
@@ -41,9 +41,11 @@ function provaDrive_(prova) {
   return m && UFS.indexOf(m[1]) >= 0 ? 'conc-' + m[1].toLowerCase() : null;
 }
 
-/** Única função do menu EXECUTAR: monta as abas e confere a pasta de questões. */
-function executar() {
+/** Única função do menu EXECUTAR: monta as abas e confere a pasta de questões.
+ *  Chamada pelo gatilho de tempo (a cada 10 min) só copia a planilha segura. */
+function executar(e) {
   const ss = SpreadsheetApp.getActive();
+  if (e && e.triggerUid) { espelhaSeguro_(ss); return; }
   criaLog_(ss); criaManual_(ss); colunasKey_(criaKey_(ss)); criaContato_(ss); abaSalas_(ss); abaRes_(ss); abaFree_(ss);
   ['ENEM', 'FUVEST', 'UNICAMP'].forEach(function (g) { abaProva_(ss, g); });
   const comEnd = preencheEnderecos_(ss);
@@ -60,8 +62,53 @@ function executar() {
   }
   if (comEnd) msg += ' Endereços preenchidos: ' + comEnd + '.';
   formataTudo_(ss);
+  gatilhoSeguro_();
+  try { espelhaSeguro_(ss); msg += ' Planilha segura atualizada.'; } catch (err) { msg += ' Planilha segura: ' + err.message; }
   ss.toast(msg + ' Versão ' + VERSAO_PLANILHA, 'Bateu Gabarito', 15);
   Logger.log(msg);
+}
+
+// ================= PLANILHA SEGURA =================
+// Cópia de todas as abas (menos as de ABAS_FORA_SEGURO) com a senha da KEY trocada por um código SHA-256.
+const ID_SEGURO = '1v2xTpdpzmC1I7zN3oG7YECebXbJAx9Ze8KWZaTnVH1Q';
+const ABAS_FORA_SEGURO = ['LOG', 'CONCURSOS-LINKS', 'DOWNLOADS'];
+
+function gatilhoSeguro_() {
+  const tem = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'executar'; });
+  if (!tem) ScriptApp.newTrigger('executar').timeBased().everyMinutes(10).create();
+}
+
+function senhaCodificada_(senha) {
+  if (!senha) return '';
+  const props = PropertiesService.getScriptProperties();
+  let sal = props.getProperty('SAL_SEGURO');
+  if (!sal) { sal = Utilities.getUuid(); props.setProperty('SAL_SEGURO', sal); }
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, sal + String(senha), Utilities.Charset.UTF_8)
+    .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
+}
+
+function espelhaSeguro_(ss) {
+  const dest = SpreadsheetApp.openById(ID_SEGURO);
+  ss.getSheets().forEach(function (sh) {
+    const nome = sh.getName();
+    if (ABAS_FORA_SEGURO.indexOf(nome) >= 0) return;
+    const lin = sh.getLastRow(), col = sh.getLastColumn();
+    let d = dest.getSheetByName(nome) || dest.insertSheet(nome);
+    d.clear();
+    if (!lin || !col) return;
+    const rg = sh.getRange(1, 1, lin, col);
+    const val = rg.getDisplayValues();
+    if (nome === 'KEY') {
+      const c = val[0].indexOf('Senha/Código');
+      if (c >= 0) for (let i = 1; i < val.length; i++) val[i][c] = senhaCodificada_(val[i][c]);
+    }
+    if (d.getMaxColumns() < col) d.insertColumnsAfter(d.getMaxColumns(), col - d.getMaxColumns());
+    if (d.getMaxRows() < lin) d.insertRowsAfter(d.getMaxRows(), lin - d.getMaxRows());
+    const alvo = d.getRange(1, 1, lin, col);
+    alvo.setNumberFormat('@').setValues(val).setBackgrounds(rg.getBackgrounds());
+    estilo_(alvo, false);
+    estilo_(d.getRange(1, 1, 1, col), true);
+  });
 }
 
 // ================= APP DA WEB =================
