@@ -9,7 +9,7 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0018';
+const VERSAO_PLANILHA = '0019';
 const VERSAO_SITE = '0026';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
@@ -28,7 +28,7 @@ const COR_PROFESSOR = '#b6d7a8'; // verde claro 1
 const MAX_QUESTOES_SALA = 300;
 const CAB_FREE = ['Nick', 'Acertos', 'Erros', 'Hoje', 'Atual', 'Vistas', 'Último acesso'];
 const LIMITE_FREE = 10;
-const LIBERA_CADASTROS_ATE = '2026-12-15'; // quem se cadastrar até 23:59 deste dia (horário de Brasília) já entra com X
+const LIBERA_CADASTROS_ATE = '2027-01-31'; // quem se cadastrar até 23:59 deste dia (horário de Brasília) já entra com X
 const MIN_ATIVOS_RANKING = 1000; // o Quadro de honra só aparece com mais que isso
 const DIAS_ATIVO = 30;          // ativo = usou o site nos últimos 30 dias
 const LINHAS_ENTRE_CONTATOS = 3; // linhas em branco entre uma mensagem e outra
