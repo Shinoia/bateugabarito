@@ -401,7 +401,20 @@ def le_gabarito(pasta, arquivos, texto_prova, slug=''):
     notas.sort(key=lambda x: (-x[3], -x[0], -x[1]))
     if len(notas) > 1 and (notas[0][3] == 0 or notas[0][3] == notas[1][3] or notas[0][0] == notas[1][0] and notas[0][3] == notas[1][3]):
         return {}, 'gabarito com vários cargos e não deu para saber qual: crie gabarito.txt'
-    return {int(n): l.upper() for n, l in notas[0][2]}, gab[0] + (' (cargo escolhido pelo nome; conferir)' if len(notas) > 1 else '')
+    pares = notas[0][2]
+    # o mesmo número aparecendo de novo = várias versões/tipos da prova no mesmo bloco
+    runs, vistos = [[]], set()
+    for n, l in pares:
+        if int(n) in vistos: runs.append([]); vistos = set()
+        vistos.add(int(n)); runs[-1].append((n, l))
+    runs = [r for r in runs if len(r) >= 5]
+    if len(runs) > 1:
+        nomes = sem_acento(' '.join(a for a in arquivos if 'gab' not in a.lower()))
+        v = re.search(r'(?:^|[^a-z])(?:v|versao|tipo)[-_ ]?0*(\d)(?!\d)', nomes) or re.search(r'(?:versao|tipo)\s*0*(\d)(?!\d)', sem_acento(texto_prova[:2500]))
+        if not v or not (1 <= int(v.group(1)) <= len(runs)):
+            return {}, 'gabarito com várias versões e não deu para saber qual: crie gabarito.txt'
+        pares = runs[int(v.group(1)) - 1]
+    return {int(n): l.upper() for n, l in pares}, gab[0] + (' (cargo escolhido pelo nome; conferir)' if len(notas) > 1 else '')
 
 
 def gabarito_tabela(caminho):
@@ -454,8 +467,16 @@ def converte_prova(uf, pasta, slug, saida_site):
     pid = hashlib.md5(slug.encode()).hexdigest()[:8]
     pasta_img = os.path.join(saida_site, 'img', 'concursos', uf.lower(), pid)
     linhas = []
+    maior = 0
     for k, arq in enumerate(provas):
-        linhas += linhas_do_pdf(os.path.join(pasta, arq), os.path.join(pasta_img, str(k)), f'img/concursos/{uf.lower()}/{pid}/{k}/')
+        lp = linhas_do_pdf(os.path.join(pasta, arq), os.path.join(pasta_img, str(k)), f'img/concursos/{uf.lower()}/{pid}/{k}/')
+        if len(provas) > 1:
+            nums = [b['num'] for b in segmenta(lp)]
+            if nums and min(nums) <= maior:
+                rel['obs'] = 'prova em vários PDFs com numeração que recomeça: não dá para casar com o gabarito'
+                return [], rel
+            if nums: maior = max(nums)
+        linhas += lp
     texto_todo = ' '.join(t for k, t, _ in linhas if k == 't')
     if texto_todo:
         bons = len(re.findall(r'[A-Za-zÀ-ÿ ]', texto_todo)) / len(texto_todo)

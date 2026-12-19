@@ -9,7 +9,7 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0020';
+const VERSAO_PLANILHA = '0021';
 const VERSAO_SITE = '0026';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
@@ -361,17 +361,20 @@ function pasta_() {
 }
 
 function lerArquivo_(nome) {
-  const it = pasta_().getFilesByName(nome);
-  if (it.hasNext()) return JSON.parse(it.next().getBlob().getDataAsString('UTF-8'));
-  // partes de concursos podem vir juntas num .zip por estado (ex.: conc-mg.zip com conc-mg-parte-001.json...)
+  // partes de concursos vêm num .zip por estado (ex.: conc-mg.zip com conc-mg-parte-001.json...);
+  // o .zip mais novo vale mais que arquivos soltos antigos
   const m = /^(conc-[a-z]{2})-parte-\d+\.json$/.exec(nome);
   if (m) {
     const z = pasta_().getFilesByName(m[1] + '.zip');
-    if (z.hasNext()) {
-      const achado = Utilities.unzip(z.next().getBlob().setContentType('application/zip')).filter(function (b) { return b.getName() === nome; })[0];
+    let zip = null;
+    while (z.hasNext()) { const f = z.next(); if (!zip || f.getLastUpdated() > zip.getLastUpdated()) zip = f; }
+    if (zip) {
+      const achado = Utilities.unzip(zip.getBlob().setContentType('application/zip')).filter(function (b) { return b.getName() === nome; })[0];
       if (achado) return JSON.parse(achado.getDataAsString('UTF-8'));
     }
   }
+  const it = pasta_().getFilesByName(nome);
+  if (it.hasNext()) return JSON.parse(it.next().getBlob().getDataAsString('UTF-8'));
   throw new Error('Arquivo ' + nome + ' não está na pasta de questões.');
 }
 

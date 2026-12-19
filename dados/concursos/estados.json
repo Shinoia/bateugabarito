@@ -1,62 +1,74 @@
 {
 "SP": {
-"total": 1215,
-"concursos": 22
+"total": 1141,
+"concursos": 21
 },
 "AL": {
-"total": 2301,
-"concursos": 81
+"total": 2293,
+"concursos": 77
 },
 "AC": {
 "total": 1,
 "concursos": 1
 },
 "CE": {
-"total": 5534,
-"concursos": 252
+"total": 5242,
+"concursos": 244
 },
 "DF": {
-"total": 1033,
-"concursos": 67
+"total": 926,
+"concursos": 55
 },
 "ES": {
 "total": 950,
 "concursos": 79
 },
 "GO": {
-"total": 2440,
-"concursos": 119
+"total": 2341,
+"concursos": 117
 },
 "MA": {
-"total": 3766,
-"concursos": 143
+"total": 3591,
+"concursos": 139
 },
 "MT": {
-"total": 2603,
-"concursos": 120
+"total": 2131,
+"concursos": 102
 },
 "MS": {
-"total": 3345,
-"concursos": 101
+"total": 2360,
+"concursos": 75
 },
 "MG": {
-"total": 4183,
-"concursos": 147
-},
-"PA": {
-"total": 3110,
+"total": 3247,
 "concursos": 110
 },
+"PA": {
+"total": 2622,
+"concursos": 101
+},
 "PB": {
-"total": 2727,
-"concursos": 88
+"total": 2258,
+"concursos": 71
 },
 "PR": {
-"total": 2380,
-"concursos": 76
+"total": 1908,
+"concursos": 66
 },
 "PE": {
-"total": 6956,
-"concursos": 235
+"total": 5541,
+"concursos": 181
+},
+"PI": {
+"total": 6257,
+"concursos": 198
+},
+"RJ": {
+"total": 6092,
+"concursos": 150
+},
+"RN": {
+"total": 2287,
+"concursos": 120
 }
 }
