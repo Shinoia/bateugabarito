@@ -407,7 +407,12 @@ def le_gabarito(pasta, arquivos, texto_prova, slug=''):
     for n, l in pares:
         if int(n) in vistos: runs.append([]); vistos = set()
         vistos.add(int(n)); runs[-1].append((n, l))
+    curtas = [r for r in runs if len(r) < 5]
     runs = [r for r in runs if len(r) >= 5]
+    conflito = {}
+    for n, l in pares: conflito.setdefault(int(n), set()).add(l.upper())
+    if any(len(v) > 1 for v in conflito.values()) and (len(runs) < 2 or curtas):
+        return {}, 'gabarito com colunas de vários cargos e não deu para separar: crie gabarito.txt'
     if len(runs) > 1:
         nomes = sem_acento(' '.join(a for a in arquivos if 'gab' not in a.lower()))
         v = re.search(r'(?:^|[^a-z])(?:v|versao|tipo)[-_ ]?0*(\d)(?!\d)', nomes) or re.search(r'(?:versao|tipo)\s*0*(\d)(?!\d)', sem_acento(texto_prova[:2500]))
