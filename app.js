@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0032';
+const VERSAO_SITE = '0033';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -1064,12 +1064,23 @@ async function iniciaProfessor() {
   if (!s) { app.innerHTML = '<div class="vazio"><h2>Entre com sua conta de professor</h2></div>'; return; }
   if (!sessao.professor()) { app.innerHTML = '<div class="vazio"><h2>Área só para professores</h2><p>Sua conta é de aluno.</p></div>'; return; }
   // índices públicos (sem texto nem gabarito) para sortear questões
+  // professor vê ENEM, FUVEST, UNICAMP e os concursos de TODOS os estados
   const idx = {};
-  const ufProf = ls.get('uf', '');
-  const provasProf = ['ENEM', 'FUVEST', 'UNICAMP'].concat(ufProf ? ['C-' + ufProf] : []);
-  for (const p of provasProf) {
-    try { idx[p] = await (await fetch(url(`dados/${provaInfo(p).pasta}/indice.json`), { cache: 'no-cache' })).json(); } catch (e) { /* sem índice */ }
-  }
+  let estadosConc = {};
+  try { estadosConc = await (await fetch(url('dados/concursos/estados.json'), { cache: 'no-cache' })).json(); } catch (e) { estadosConc = {}; }
+  const ufsConc = Object.keys(ESTADOS).filter((uf) => estadosConc[uf] && estadosConc[uf].total);
+  const provasProf = ['ENEM', 'FUVEST', 'UNICAMP'].concat(ufsConc.map((uf) => 'C-' + uf));
+  const carregaIdx = async (p) => {
+    if (idx[p] === undefined) {
+      try { idx[p] = await (await fetch(url(`dados/${provaInfo(p).pasta}/indice.json`), { cache: 'no-cache' })).json(); } catch (e) { idx[p] = null; }
+    }
+    return idx[p];
+  };
+  for (const p of ['ENEM', 'FUVEST', 'UNICAMP']) await carregaIdx(p);
+  const nomeProva = (p) => (p.startsWith('C-') ? 'Concursos ' + ESTADOS[p.slice(2)] : p);
+  const rotulo = (b) => `${nomeProva(b.prova)}${b.org ? ' · ' + b.org : ''}${b.cargo ? ' · ' + b.cargo : ''} ${b.ano || 'todos os anos'}${b.area ? ' · ' + b.area : ''}`;
+  const orgDe = (o) => String(o).split(' · ')[0];
+  const lerFiltro = () => ({ prova: $('#b-prova').value, org: $('#b-org').value, cargo: $('#b-org').value ? $('#b-cargo').value : '', ano: Number($('#b-ano').value) || 0, area: $('#b-area').value });
   const anoDe = (id) => Number(id.split('-')[1]);
   const anoQ = (ix, i) => (ix.anoQ ? ix.anoQ[i] : anoDe(ix.ids[i]));
   let salas = [], blocos = [];
@@ -1083,14 +1094,14 @@ async function iniciaProfessor() {
   }
 
   async function leitor() {
-    const b = { prova: $('#b-prova').value, ano: Number($('#b-ano').value), area: $('#b-area').value };
-    const pos = disponiveis(b);
+    const b = lerFiltro();
+    const todas = disponiveis(b), pos = todas.slice(0, 200);
     const box = $('#leitor');
     if (!pos.length) { box.innerHTML = ''; return; }
-    box.innerHTML = `<p class="muted">Carregando ${pos.length} questões de ${b.prova} ${b.ano}…</p>`;
+    box.innerHTML = `<p class="muted">Carregando ${pos.length} questões de ${esc(rotulo(b))}…</p>`;
     const r = await prof('listaQuestoes', { prova: b.prova, posicoes: pos });
     if (!r.ok) { box.innerHTML = `<p class="muted">${esc(r.erro)}</p>`; return; }
-    box.innerHTML = `<div class="lq-topo"><b>${b.prova} ${b.ano}${b.area ? ' · ' + esc(b.area) : ''}: ${r.questoes.length} questões</b>
+    box.innerHTML = `<div class="lq-topo"><b>${esc(rotulo(b))}: ${r.questoes.length} questões${todas.length > pos.length ? ` (das ${todas.length}; filtre mais para ver as outras)` : ''}</b>
       <button class="link" id="lq-fecha">fechar lista</button></div>` + r.questoes.map((x) => {
       if (!x.q) return '';
       const q = x.q, k = b.prova + ':' + x.pos;
@@ -1130,27 +1141,53 @@ async function iniciaProfessor() {
   function disponiveis(b) {
     const ix = idx[b.prova]; if (!ix) return [];
     const out = [];
-    ix.ids.forEach((id, i) => { if (anoQ(ix, i) === b.ano && (!b.area || ix.areas[i] === b.area)) out.push(i); });
+    ix.ids.forEach((id, i) => { if (ix.orgaos && ix.orgaos[i] === '—') return; // posição vaga (questão retirada)
+      if ((!b.ano || anoQ(ix, i) === b.ano) && (!b.org || (ix.orgaos && orgDe(ix.orgaos[i]) === b.org)) && (!b.cargo || (ix.orgaos && ix.orgaos[i] === b.org + ' · ' + b.cargo)) && (!b.area || ix.areas[i] === b.area)) out.push(i); });
     return out;
   }
 
   function telaBlocos() {
     const total = blocos.reduce((t, b) => t + b.qtd, 0);
     $('#blocos').innerHTML = blocos.length ? '<ul class="lista">' + blocos.map((b, j) => `
-      <li><span>${b.qtd} × ${b.prova} ${b.ano}${b.area ? ' · ' + esc(b.area) : ''}</span><button class="link perigo" data-j="${j}">remover</button></li>`).join('') +
+      <li><span>${b.qtd} × ${esc(rotulo(b))}</span><button class="link perigo" data-j="${j}">remover</button></li>`).join('') +
       `</ul><p><b>Total: ${total} questões</b></p>` : '<p class="muted">Nenhum bloco ainda.</p>';
     document.querySelectorAll('#blocos [data-j]').forEach((b) => { b.onclick = () => { blocos.splice(Number(b.dataset.j), 1); telaBlocos(); }; });
   }
 
+  const opcoes = (lista, sel) => lista.map((a) => `<option${String(a) === String(sel) ? ' selected' : ''}>${esc(a)}</option>`).join('');
+  // filtros em cascata: prova → concurso → ano → matéria (cada um mostra só o que existe)
+  async function preencheProva() {
+    const p = $('#b-prova').value;
+    $('#b-disp').textContent = 'Carregando…';
+    const ix = await carregaIdx(p);
+    if ($('#b-prova').value !== p) return;
+    const temOrg = !!(ix && ix.orgaos);
+    $('#b-org').hidden = !temOrg;
+    $('#b-org').innerHTML = '<option value="">Todos os órgãos</option>' + (temOrg ? opcoes([...new Set(ix.orgaos.map(orgDe).filter((o) => o !== '—'))].sort((a, b) => a.localeCompare(b, 'pt'))) : '');
+    preencheCargos();
+  }
+  function preencheCargos() {
+    const ix = idx[$('#b-prova').value], org = $('#b-org').value;
+    const cargos = ix && ix.orgaos && org ? [...new Set(ix.orgaos.filter((o) => orgDe(o) === org).map((o) => o.slice(org.length + 3)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt')) : [];
+    $('#b-cargo').hidden = !cargos.length;
+    $('#b-cargo').innerHTML = '<option value="">Todos os cargos</option>' + opcoes(cargos);
+    preencheAnos();
+  }
   function preencheAnos() {
-    const p = $('#b-prova').value, ix = idx[p];
-    $('#b-ano').innerHTML = (ix ? ix.anos : []).map((a) => `<option>${a}</option>`).join('');
-    $('#b-area').innerHTML = '<option value="">Todas as áreas</option>' + (ix ? [...new Set(ix.areas)].sort() : []).map((a) => `<option>${esc(a)}</option>`).join('');
+    const p = $('#b-prova').value, ix = idx[p], f = lerFiltro(), ano = $('#b-ano').value;
+    const anos = ix ? [...new Set(disponiveis({ prova: p, org: f.org, cargo: f.cargo }).map((i) => anoQ(ix, i)))].sort((a, b) => b - a) : [];
+    $('#b-ano').innerHTML = `<option value="">Todos os anos</option>` + opcoes(anos, ano);
+    preencheAreas();
+  }
+  function preencheAreas() {
+    const p = $('#b-prova').value, ix = idx[p], b = lerFiltro();
+    const areas = ix ? [...new Set(disponiveis({ prova: p, org: b.org, cargo: b.cargo, ano: b.ano }).map((i) => ix.areas[i]))].sort((x, y) => x.localeCompare(y, 'pt')) : [];
+    $('#b-area').innerHTML = '<option value="">Todas as matérias</option>' + opcoes(areas, b.area);
     contaDisp();
   }
   function contaDisp() {
-    const b = { prova: $('#b-prova').value, ano: Number($('#b-ano').value), area: $('#b-area').value };
-    $('#b-disp').textContent = `${disponiveis(b).length} disponíveis`;
+    $('#b-disp').textContent = `${disponiveis(lerFiltro()).length} disponíveis`;
+    $('#leitor').innerHTML = '';
   }
 
   function telaSalas() {
@@ -1226,8 +1263,10 @@ async function iniciaProfessor() {
       <label>Nome da sala <input id="s-nome" maxlength="60" placeholder="Ex.: 3º A — Revisão ENEM"></label>
       <h3>Questões</h3>
       <div class="bloco-form">
-        <select id="b-prova">${provasProf.filter((p) => idx[p]).map((p) => `<option value="${p}">${p.startsWith('C-') ? 'Concursos ' + p.slice(2) : p}</option>`).join('')}</select>
-        <select id="b-ano"></select>
+        <select id="b-prova" aria-label="Prova">${provasProf.filter((p) => idx[p] !== null).map((p) => `<option value="${p}">${esc(nomeProva(p))}</option>`).join('')}</select>
+        <select id="b-org" aria-label="Órgão" hidden></select>
+        <select id="b-cargo" aria-label="Cargo" hidden></select>
+        <select id="b-ano" aria-label="Ano"></select>
         <select id="b-area"></select>
         <input id="b-qtd" type="number" min="1" max="100" value="10" aria-label="Quantidade">
         <button id="b-add" type="button" class="sec">Sortear</button>
@@ -1242,13 +1281,15 @@ async function iniciaProfessor() {
     </section>
     <h2>Minhas salas</h2>
     <div id="salas"></div>`;
-  $('#b-prova').onchange = preencheAnos;
-  $('#b-ano').onchange = () => { contaDisp(); $('#leitor').innerHTML = ''; };
-  $('#b-area').onchange = () => { contaDisp(); $('#leitor').innerHTML = ''; };
-  preencheAnos(); telaBlocos(); telaSalas();
+  $('#b-prova').onchange = preencheProva;
+  $('#b-org').onchange = preencheCargos;
+  $('#b-cargo').onchange = preencheAnos;
+  $('#b-ano').onchange = preencheAreas;
+  $('#b-area').onchange = contaDisp;
+  preencheProva(); telaBlocos(); telaSalas();
   $('#b-ver').onclick = leitor;
   $('#b-add').onclick = () => {
-    const b = { prova: $('#b-prova').value, ano: Number($('#b-ano').value), area: $('#b-area').value, qtd: Math.max(1, Math.min(100, Number($('#b-qtd').value) || 0)) };
+    const b = { ...lerFiltro(), qtd: Math.max(1, Math.min(100, Number($('#b-qtd').value) || 0)) };
     const disp = disponiveis(b).length;
     if (!disp) return;
     b.qtd = Math.min(b.qtd, disp);
@@ -1266,7 +1307,7 @@ async function iniciaProfessor() {
       pool.slice(0, b.qtd).forEach((i) => { usadas.add(b.prova + ':' + i); lista.push(b.prova + ':' + i); });
     });
     const criterios = [escolhidas.size ? `${escolhidas.size} escolhidas` : '']
-      .concat(blocos.map((b) => `${b.qtd} ${b.prova} ${b.ano}${b.area ? ' ' + b.area : ''} (sorteio)`)).filter(Boolean).join('; ');
+      .concat(blocos.map((b) => `${b.qtd} ${rotulo(b)} (sorteio)`)).filter(Boolean).join('; ');
     m.textContent = 'Criando sala…';
     const r = await prof('criar', { nome, questoes: lista, criterios });
     if (!r.ok) { m.textContent = r.erro; return; }
