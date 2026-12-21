@@ -505,7 +505,7 @@ def converte_prova(uf, pasta, slug, saida_site):
         motivo = None
         resp = gab.get(n)
         ctx = junta(b['ctx'])
-        alts = [{'l': l, 't': junta(p), 'img': None} for l, p in b['alts']]
+        alts = [{'l': l, 't': re.sub(r'^(?:\(\s*[xX]?\s*\)|\))\s*', '', junta(p).replace('\u2003', ' ')), 'img': None} for l, p in b['alts']]
         ce = False
         if not alts and modo_ce:  # estilo Cebraspe: julgue o item (Certo/Errado)
             if resp in ('C', 'E'):

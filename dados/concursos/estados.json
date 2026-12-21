@@ -1,7 +1,7 @@
 {
 "SP": {
-"total": 1047,
-"concursos": 19
+"total": 10428,
+"concursos": 243
 },
 "AL": {
 "total": 2166,
@@ -82,5 +82,9 @@
 "RO": {
 "total": 2482,
 "concursos": 98
+},
+"SC": {
+"total": 7967,
+"concursos": 355
 }
 }
