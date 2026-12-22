@@ -1,90 +1,455 @@
 {
 "SP": {
 "total": 10428,
-"concursos": 243
+"concursos": 243,
+"atalhos": [
+{
+"rotulo": "TJ-SP",
+"orgao": "Tribunal de Justiça/SP"
+},
+{
+"rotulo": "PM-SP",
+"orgao": "Polícia Militar/SP"
+},
+{
+"rotulo": "PC-SP",
+"orgao": "Polícia Civil/SP"
+}
+]
 },
 "AL": {
 "total": 2166,
-"concursos": 75
+"concursos": 75,
+"atalhos": [
+{
+"rotulo": "TJ-AL",
+"orgao": "Tribunal de Justiça/AL"
+},
+{
+"rotulo": "PM-AL",
+"orgao": "Polícia Militar/AL"
+},
+{
+"rotulo": "TRT-AL",
+"orgao": "TRT 19ª Região/AL"
+}
+]
 },
 "AC": {
 "total": 1,
-"concursos": 1
+"concursos": 1,
+"atalhos": []
 },
 "CE": {
 "total": 5242,
-"concursos": 244
+"concursos": 244,
+"atalhos": [
+{
+"rotulo": "TJ-CE",
+"orgao": "Tribunal de Justiça/CE"
+},
+{
+"rotulo": "PC-CE",
+"orgao": "Polícia Civil/CE"
+},
+{
+"rotulo": "TRT-CE",
+"orgao": "TRT 7ª Região/CE"
+}
+]
 },
 "DF": {
 "total": 926,
-"concursos": 55
+"concursos": 55,
+"atalhos": [
+{
+"rotulo": "TJ-DF",
+"orgao": "Tribunal de Justiça/DF"
+},
+{
+"rotulo": "PC-DF",
+"orgao": "Polícia Civil/DF"
+}
+]
 },
 "ES": {
 "total": 927,
-"concursos": 72
+"concursos": 72,
+"atalhos": [
+{
+"rotulo": "PM-ES",
+"orgao": "Polícia Militar/ES"
+},
+{
+"rotulo": "TRT-ES",
+"orgao": "TRT 17ª Região/ES"
+}
+]
 },
 "GO": {
 "total": 2243,
-"concursos": 114
+"concursos": 114,
+"atalhos": [
+{
+"rotulo": "TJ-GO",
+"orgao": "Tribunal de Justiça/GO"
+},
+{
+"rotulo": "PM-GO",
+"orgao": "Polícia Militar/GO"
+},
+{
+"rotulo": "PC-GO",
+"orgao": "Polícia Civil/GO"
+}
+]
 },
 "MA": {
 "total": 3591,
-"concursos": 139
+"concursos": 139,
+"atalhos": [
+{
+"rotulo": "TJ-MA",
+"orgao": "Tribunal de Justiça/MA"
+},
+{
+"rotulo": "PC-MA",
+"orgao": "Polícia Civil/MA"
+},
+{
+"rotulo": "TRT-MA",
+"orgao": "TRT 16ª Região/MA"
+}
+]
 },
 "MT": {
 "total": 2131,
-"concursos": 102
+"concursos": 102,
+"atalhos": [
+{
+"rotulo": "TJ-MT",
+"orgao": "Tribunal de Justiça/MT"
+},
+{
+"rotulo": "PM-MT",
+"orgao": "Polícia Militar/MT"
+},
+{
+"rotulo": "TRT-MT",
+"orgao": "TRT 23ª Região/MT"
+}
+]
 },
 "MS": {
 "total": 2360,
-"concursos": 75
+"concursos": 75,
+"atalhos": [
+{
+"rotulo": "TJ-MS",
+"orgao": "Tribunal de Justiça/MS"
+},
+{
+"rotulo": "PC-MS",
+"orgao": "Polícia Civil/MS"
+},
+{
+"rotulo": "TRT-MS",
+"orgao": "TRT 24ª Região/MS"
+}
+]
 },
 "MG": {
 "total": 3042,
-"concursos": 104
+"concursos": 104,
+"atalhos": [
+{
+"rotulo": "TJ-MG",
+"orgao": "Tribunal de Justiça/MG"
+},
+{
+"rotulo": "PC-MG",
+"orgao": "Polícia Civil/MG"
+},
+{
+"rotulo": "TRT-MG",
+"orgao": "TRT 3ª Região/MG"
+}
+]
 },
 "PA": {
 "total": 2622,
-"concursos": 101
+"concursos": 101,
+"atalhos": [
+{
+"rotulo": "TJ-PA",
+"orgao": "Tribunal de Justiça/PA"
+},
+{
+"rotulo": "PM-PA",
+"orgao": "Polícia Militar/PA"
+},
+{
+"rotulo": "PC-PA",
+"orgao": "Polícia Civil/PA"
+}
+]
 },
 "PB": {
 "total": 2258,
-"concursos": 71
+"concursos": 71,
+"atalhos": [
+{
+"rotulo": "TJ-PB",
+"orgao": "Tribunal de Justiça/PB"
+},
+{
+"rotulo": "PM-PB",
+"orgao": "Polícia Militar/PB"
+},
+{
+"rotulo": "PC-PB",
+"orgao": "Polícia Civil/PB"
+}
+]
 },
 "PR": {
 "total": 1906,
-"concursos": 65
+"concursos": 65,
+"atalhos": [
+{
+"rotulo": "TJ-PR",
+"orgao": "Tribunal de Justiça/PR"
+},
+{
+"rotulo": "PC-PR",
+"orgao": "Polícia Civil/PR"
+},
+{
+"rotulo": "TRT-PR",
+"orgao": "TRT 9ª Região/PR"
+}
+]
 },
 "PE": {
 "total": 5433,
-"concursos": 175
+"concursos": 175,
+"atalhos": [
+{
+"rotulo": "TJ-PE",
+"orgao": "Tribunal de Justiça/PE"
+},
+{
+"rotulo": "PM-PE",
+"orgao": "Polícia Militar/PE"
+},
+{
+"rotulo": "PC-PE",
+"orgao": "Polícia Civil/PE"
+}
+]
 },
 "PI": {
 "total": 6257,
-"concursos": 198
+"concursos": 198,
+"atalhos": [
+{
+"rotulo": "TJ-PI",
+"orgao": "Tribunal de Justiça/PI"
+},
+{
+"rotulo": "PM-PI",
+"orgao": "Polícia Militar/PI"
+},
+{
+"rotulo": "PC-PI",
+"orgao": "Polícia Civil/PI"
+}
+]
 },
 "RJ": {
 "total": 6018,
-"concursos": 148
+"concursos": 148,
+"atalhos": [
+{
+"rotulo": "TJ-RJ",
+"orgao": "Tribunal de Justiça/RJ"
+},
+{
+"rotulo": "PC-RJ",
+"orgao": "Polícia Civil/RJ"
+},
+{
+"rotulo": "TRT-RJ",
+"orgao": "TRT 1ª Região/RJ"
+}
+]
 },
 "RN": {
 "total": 2287,
-"concursos": 120
+"concursos": 120,
+"atalhos": [
+{
+"rotulo": "TJ-RN",
+"orgao": "Tribunal de Justiça/RN"
+},
+{
+"rotulo": "TRT-RN",
+"orgao": "TRT 21ª Região/RN"
+},
+{
+"rotulo": "TRE-RN",
+"orgao": "TRE/RN"
+}
+]
 },
 "RS": {
 "total": 3117,
-"concursos": 123
+"concursos": 123,
+"atalhos": [
+{
+"rotulo": "TJ-RS",
+"orgao": "Tribunal de Justiça/RS"
+},
+{
+"rotulo": "TRT-RS",
+"orgao": "TRT 4ª Região/RS"
+}
+]
 },
 "RR": {
 "total": 2132,
-"concursos": 88
+"concursos": 88,
+"atalhos": [
+{
+"rotulo": "TJ-RR",
+"orgao": "Tribunal de Justiça/RR"
+},
+{
+"rotulo": "TRT-RR",
+"orgao": "TRT 11ª Região/RR"
+}
+]
 },
 "RO": {
 "total": 2482,
-"concursos": 98
+"concursos": 98,
+"atalhos": [
+{
+"rotulo": "TJ-RO",
+"orgao": "Tribunal de Justiça/RO"
+},
+{
+"rotulo": "PM-RO",
+"orgao": "Polícia Militar/RO"
+},
+{
+"rotulo": "PC-RO",
+"orgao": "Polícia Civil/RO"
+}
+]
 },
 "SC": {
 "total": 7967,
-"concursos": 355
+"concursos": 355,
+"atalhos": [
+{
+"rotulo": "TJ-SC",
+"orgao": "Tribunal de Justiça/SC"
+},
+{
+"rotulo": "PM-SC",
+"orgao": "Polícia Militar/SC"
+},
+{
+"rotulo": "PC-SC",
+"orgao": "Polícia Civil/SC"
+}
+]
+},
+"AP": {
+"total": 3091,
+"concursos": 103,
+"atalhos": [
+{
+"rotulo": "TJ-AP",
+"orgao": "Tribunal de Justiça/AP"
+},
+{
+"rotulo": "PM-AP",
+"orgao": "Polícia Militar/AP"
+},
+{
+"rotulo": "PC-AP",
+"orgao": "Polícia Civil/AP"
+}
+]
+},
+"AM": {
+"total": 3415,
+"concursos": 120,
+"atalhos": [
+{
+"rotulo": "TJ-AM",
+"orgao": "Tribunal de Justiça/AM"
+},
+{
+"rotulo": "PC-AM",
+"orgao": "Polícia Civil/AM"
+},
+{
+"rotulo": "TRT-AM",
+"orgao": "TRT 11ª Região/AM"
+}
+]
+},
+"BA": {
+"total": 1867,
+"concursos": 73,
+"atalhos": [
+{
+"rotulo": "TJ-BA",
+"orgao": "Tribunal de Justiça/BA"
+},
+{
+"rotulo": "PC-BA",
+"orgao": "Polícia Civil/BA"
+},
+{
+"rotulo": "TRT-BA",
+"orgao": "TRT 5ª Região/BA"
+}
+]
+},
+"SE": {
+"total": 2004,
+"concursos": 71,
+"atalhos": [
+{
+"rotulo": "TJ-SE",
+"orgao": "Tribunal de Justiça/SE"
+},
+{
+"rotulo": "PM-SE",
+"orgao": "Polícia Militar/SE"
+},
+{
+"rotulo": "TRT-SE",
+"orgao": "TRT 20ª Região/SE"
+}
+]
+},
+"TO": {
+"total": 378,
+"concursos": 26,
+"atalhos": [
+{
+"rotulo": "PM-TO",
+"orgao": "Polícia Militar/TO"
+},
+{
+"rotulo": "TRE-TO",
+"orgao": "TRE/TO"
+}
+]
 }
 }

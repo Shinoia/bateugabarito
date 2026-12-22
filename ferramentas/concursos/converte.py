@@ -505,7 +505,7 @@ def converte_prova(uf, pasta, slug, saida_site):
         motivo = None
         resp = gab.get(n)
         ctx = junta(b['ctx'])
-        alts = [{'l': l, 't': re.sub(r'^(?:\(\s*[xX]?\s*\)|\))\s*', '', junta(p).replace('\u2003', ' ')), 'img': None} for l, p in b['alts']]
+        alts = [{'l': l, 't': re.sub(r'\s*_{5,}\s*$', '', re.sub(r'^(?:\(\s*[xX]?\s*\)|\))\s*', '', junta(p).replace('\u2003', ' '))), 'img': None} for l, p in b['alts']]
         ce = False
         if not alts and modo_ce:  # estilo Cebraspe: julgue o item (Certo/Errado)
             if resp in ('C', 'E'):
@@ -542,6 +542,23 @@ def converte_prova(uf, pasta, slug, saida_site):
 
 
 # ---------------------------------------------------------------- tudo
+# atalhos do menu: os órgãos mais conhecidos de cada estado (TJ, PM, PC, TRT, TRE)
+ATALHOS = [('Tribunal de Justiça/', 'TJ'), ('Polícia Militar/', 'PM'), ('Polícia Civil/', 'PC'), ('TRT ', 'TRT'), ('TRE/', 'TRE')]
+def poe_atalhos(estados, saida_site, maximo=3, minimo=50):
+    for uf in list(estados):
+        p = os.path.join(saida_site, 'dados', 'concursos', uf.lower(), 'indice.json')
+        if not os.path.exists(p): continue
+        cont = {}
+        for o in json.load(open(p, encoding='utf-8')).get('orgaos', []):
+            org = o.split(' · ')[0]
+            if org != '—': cont[org] = cont.get(org, 0) + 1
+        at = []
+        for pre, sigla in ATALHOS:
+            cands = sorted([o for o in cont if o.startswith(pre) and cont[o] >= minimo], key=lambda o: -cont[o])
+            if cands: at.append({'rotulo': f'{sigla}-{uf}', 'orgao': cands[0]})
+            if len(at) >= maximo: break
+        estados[uf]['atalhos'] = at
+
 def main(entrada, saida_site, saida_drive):
     os.makedirs(saida_drive, exist_ok=True)
     relatorio = []
@@ -600,6 +617,7 @@ def main(entrada, saida_site, saida_drive):
                   open(os.path.join(saida_drive, f'config-{base}.json'), 'w', encoding='utf-8'))
         estados[uf] = {'total': len(validas), 'concursos': len({q['id'].rsplit('-', 1)[0] for q in lista if q})}
     os.makedirs(os.path.dirname(est_path), exist_ok=True)
+    poe_atalhos(estados, saida_site)
     json.dump(estados, open(est_path, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
     # relatório
     linhas = ''.join(

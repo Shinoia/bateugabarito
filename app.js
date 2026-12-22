@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0033';
+const VERSAO_SITE = '0034';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -337,10 +337,47 @@ function linkFree() {
   else { const n = document.createElement('nav'); n.appendChild(a); document.querySelector('header .logo').after(n); }
 }
 
+// ====== MENU CONFORME O ESTADO ======
+// estado da pessoa: o último aberto em Concursos ou, antes disso, o do CEP do cadastro
+function ufMenu() {
+  const u = ls.get('uf', '');
+  if (ESTADOS[u]) return u;
+  const c = sessao.get() ? ls.get('ufcad', '') : '';
+  return ESTADOS[c] ? c : '';
+}
+let estadosMenu = null;
+async function menuEstado() {
+  const nav = document.querySelector('header nav');
+  if (!nav) return;
+  const uf = ufMenu();
+  // FUVEST e UNICAMP são vestibulares de SP: só aparecem para SP (ou para quem ainda não tem estado)
+  nav.querySelectorAll('a').forEach((a) => {
+    const h = a.getAttribute('href') || '';
+    if (/(fuvest|unicamp)\/?$/.test(h)) a.hidden = !!uf && uf !== 'SP' && !a.classList.contains('ativo');
+  });
+  nav.querySelectorAll('.nav-uf').forEach((a) => a.remove());
+  if (!uf) return;
+  if (!estadosMenu) {
+    try { estadosMenu = await (await fetch(url('dados/concursos/estados.json'))).json(); } catch (e) { estadosMenu = {}; }
+  }
+  const at = (estadosMenu[uf] && estadosMenu[uf].atalhos) || [];
+  const conc = [...nav.querySelectorAll('a')].find((a) => /concursos\/?$/.test(a.getAttribute('href') || ''));
+  if (!conc || ufMenu() !== uf) return;
+  const aqui = new URLSearchParams(location.search).get('orgao') || '';
+  at.forEach((x) => {
+    const a = document.createElement('a');
+    a.className = 'nav-uf' + (aqui === x.orgao ? ' ativo' : '');
+    a.href = `${BASE}concursos/?uf=${uf}&orgao=${encodeURIComponent(x.orgao)}`;
+    a.textContent = x.rotulo; a.title = x.orgao;
+    conc.before(a);
+  });
+  if (aqui) conc.classList.remove('ativo');
+}
+
 function montaLogin(aoEntrar) {
   const box = $('#login');
   if (!box) return;
-  linkFree();
+  linkFree(); menuEstado();
   const s = sessao.get();
   if (s) {
     if (s.como) {
@@ -734,13 +771,17 @@ async function iniciaProvao(chave) {
   // ----- filtros -----
   const areas = [...new Set(idx.areas)].filter((a) => a !== '—').sort();
   const extra = idx.orgaos ? [...new Set(idx.orgaos)].filter((o) => o !== '—').sort() : [];
+  const orgDe = (o) => String(o).split(' · ')[0];
+  const orgaosUF = prova.uf && idx.orgaos ? [...new Set(extra.map(orgDe))].sort((a, b) => a.localeCompare(b, 'pt')) : [];
+  const orgaoUrl = new URLSearchParams(location.search).get('orgao') || '';
   const cats = idx.cats ? [...new Set(idx.cats)].filter((o) => o !== '—').sort() : [];
   const anosQ = idx.anoQ ? [...new Set(idx.anoQ)].filter((a) => a).sort((a, b) => b - a) : [];
   const opc = (l) => l.map((a) => `<option>${esc(a)}</option>`).join('');
   app.innerHTML = `
     <div class="barra">
       ${cats.length ? `<label>Tipo <select id="f-cat"><option value="">Todos</option>${opc(cats)}</select></label>` : ''}
-      ${extra.length ? `<label>${prova.uf ? 'Concurso' : 'Órgão'} <select id="f-org"><option value="">Todos</option>${opc(extra)}</select></label>` : ''}
+      ${orgaosUF.length ? `<label>Órgão <select id="f-orgao"><option value="">Todos</option>${orgaosUF.map((o) => `<option${o === orgaoUrl ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>` : ''}
+      ${extra.length ? `<label>${prova.uf ? 'Cargo' : 'Órgão'} <select id="f-org"><option value="">Todos</option>${opc(extra)}</select></label>` : ''}
       ${anosQ.length ? `<label>Ano <select id="f-ano"><option value="">Todos</option>${opc(anosQ)}</select></label>` : ''}
       <label>${prova.uf ? 'Matéria' : 'Área'} <select id="f-area"><option value="">Todas</option>${opc(areas)}</select></label>
       <div id="placar" class="placar"></div>
@@ -755,6 +796,8 @@ async function iniciaProvao(chave) {
     const fa = $('#f-area').value, fo = $('#f-org') ? $('#f-org').value : '';
     if (idx.orgaos && idx.orgaos[i] === '—') return false; // questão retirada
     const fc = $('#f-cat') ? $('#f-cat').value : '', fy = $('#f-ano') ? $('#f-ano').value : '';
+    const fg = $('#f-orgao') ? $('#f-orgao').value : '';
+    if (fg && orgDe(idx.orgaos[i]) !== fg) return false;
     return (!fa || idx.areas[i] === fa) && (!fo || idx.orgaos[i] === fo) && (!fc || idx.cats[i] === fc) && (!fy || String(idx.anoQ[i]) === fy);
   }
   function novaFila() {
@@ -767,6 +810,14 @@ async function iniciaProvao(chave) {
   }
   $('#f-area').onchange = novaFila;
   ['#f-org', '#f-cat', '#f-ano'].forEach((f) => { if ($(f)) $(f).onchange = novaFila; });
+  // Órgão escolhido: a lista de cargos mostra só os desse órgão
+  function cargosDoOrgao() {
+    const sel = $('#f-org'), fg = $('#f-orgao') ? $('#f-orgao').value : '';
+    if (!sel) return;
+    const lista = extra.filter((o) => !fg || orgDe(o) === fg);
+    sel.innerHTML = '<option value="">Todos</option>' + lista.map((o) => `<option value="${esc(o)}">${esc(fg ? o.slice(fg.length + 3) || o : o)}</option>`).join('');
+  }
+  if ($('#f-orgao')) { $('#f-orgao').onchange = () => { cargosDoOrgao(); novaFila(); }; cargosDoOrgao(); }
   $('#zerar').onclick = () => {
     if (!confirm('Zerar todo o seu progresso nesta prova? Acertos e erros voltam a zero.')) return;
     st.fill(0); grupos.forEach((g) => { salvaLocal(g); sujos.add(g); });
@@ -926,7 +977,8 @@ async function iniciaConcursos() {
   }
 
   async function usa(uf, salvar) {
-    ls.set('uf', uf);
+    if (salvar && location.search) history.replaceState(null, '', location.pathname); // trocou de estado: some o órgão da URL
+    ls.set('uf', uf); menuEstado();
     const s = sessao.get();
     if (salvar && s && !s.como) api({ acao: 'estado', nick: s.nick, codigo: s.codigo, uf });
     tit.textContent = 'Concursos ' + ESTADOS[uf];
@@ -944,7 +996,8 @@ async function iniciaConcursos() {
 
   // Ao entrar em Concursos, o aluno logado cai sempre no estado do CEP do cadastro
   const ufCad = () => { const c = sessao.get() ? ls.get('ufcad', '') : ''; return ESTADOS[c] ? c : ''; };
-  const uf = ufCad() || ls.get('uf', '');
+  const pUf = String(new URLSearchParams(location.search).get('uf') || '').toUpperCase();
+  const uf = (ESTADOS[pUf] && pUf) || ufCad() || ls.get('uf', '');
   if (uf && ESTADOS[uf]) usa(uf); else escolhe();
 }
 
