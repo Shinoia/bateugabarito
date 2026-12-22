@@ -448,3 +448,8 @@ html[data-bv][data-fonte="3"]{font-size:165%}
 .estado.vazio-uf{opacity:.6}
 .estado-atual{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 12px}
 @media (max-width:600px){.estados{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* filtros: nomes longos (cargo) não saem da caixa */
+.barra label{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%}
+.barra select,.bloco-form select{min-width:0;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.barra label select{flex:1 1 auto}
+#f-org{width:22rem}
