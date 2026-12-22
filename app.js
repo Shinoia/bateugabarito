@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0035';
+const VERSAO_SITE = '0036';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -126,7 +126,7 @@ const sessao = {
 
 function rodape() {
   const el = $('#versao');
-  if (el) el.textContent = `SI v${VERSAO_SITE} - PLA v${ls.get('versaoPlanilha', '----')}`;
+  if (el) el.textContent = `Si v${VERSAO_SITE.slice(-3)} - Pla v${String(ls.get('versaoPlanilha', '---')).slice(-3)}`;
 }
 
 // ====== ACESSIBILIDADE (mesmo painel do Nobusão) ======
