@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0024';
-const VERSAO_SITE = '0045';
+const VERSAO_PLANILHA = '0025';
+const VERSAO_SITE = '0046';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
@@ -65,6 +65,7 @@ function executar(e) {
   formataTudo_(ss);
   gatilhoSeguro_();
   try { espelhaSeguro_(ss); msg += ' Planilha segura atualizada.'; } catch (err) { msg += ' Planilha segura: ' + err.message; }
+  msg += ' ' + testaEmail_();
   ss.toast(msg + ' Versão ' + VERSAO_PLANILHA, 'Bateu Gabarito', 15);
   Logger.log(msg);
 }
@@ -345,7 +346,7 @@ function limiteEsqueci_(nome) {
   const c = CacheService.getScriptCache(), k = 'esq_' + String(nome).toLowerCase().slice(0, 40), g = 'esqg_' + Math.floor(Date.now() / 3600000);
   const n = Number(c.get(k) || 0), m = Number(c.get(g) || 0);
   if (n >= 3) return 'Muitos pedidos para esta conta. Tente de novo em 6 horas.';
-  if (m >= 30 || MailApp.getRemainingDailyQuota() < 5) return 'Muitos pedidos agora. Tente mais tarde.';
+  if (m >= 30 || (!chaveEmail_() && MailApp.getRemainingDailyQuota() < 5)) return 'Muitos pedidos agora. Tente mais tarde.';
   c.put(k, String(n + 1), 21600); c.put(g, String(m + 1), 3700);
   return '';
 }
@@ -358,12 +359,44 @@ function esqueci_(ss, d) {
   const u = acharUsuario_(ss, nick);
   if (u && (u.perfil === 'ALUNO' || u.perfil === 'PROFESSOR') && u.email.trim().toLowerCase() === email) {
     const nova = senhaSorteada_();
-    MailApp.sendEmail(email, 'Bateu Gabarito: sua senha nova', 'Olá, ' + nick + '!\n\nVocê pediu uma senha nova no Bateu Gabarito.\n\nNick: ' + nick + '\nSenha nova: ' + nova +
-      '\n\nEntre em https://bateugabarito.com.br com ela. Depois, se quiser, clique em Trocar senha.\n\nNão foi você que pediu? Sua conta continua segura: a senha nova só chegou neste e-mail.', { name: 'Bateu Gabarito' });
+    mandaEmail_(email, 'Bateu Gabarito: sua senha nova', 'Olá, ' + nick + '!\n\nVocê pediu uma senha nova no Bateu Gabarito.\n\nNick: ' + nick + '\nSenha nova: ' + nova +
+      '\n\nEntre em https://bateugabarito.com.br com ela. Depois, se quiser, clique em Trocar senha.\n\nNão foi você que pediu? Sua conta continua segura: a senha nova só chegou neste e-mail.');
     u.sh.getRange(u.linha, u.col['Senha/Código']).setNumberFormat('@').setValue(fecha_(nova));
     log_(ss, 'Planilha', 'Senha nova enviada por e-mail para ' + nick);
   }
   return { ok: true, enviado: true };
+}
+
+// ================= ENVIO DE E-MAIL =================
+/* Os e-mails para visitantes saem de bateugabarito@estudaevai.com.br, pelo Resend.
+   A chave fica em Configurações do projeto > Propriedades do script, com o nome RESEND_KEY. Nunca escreva a chave aqui no código.
+   Sem a chave, o envio continua saindo pela conta Google dona da planilha. */
+function chaveEmail_() { return String(PropertiesService.getScriptProperties().getProperty('RESEND_KEY') || '').trim(); }
+function mandaEmail_(para, assunto, corpo) {
+  const chave = chaveEmail_();
+  if (!chave) {
+    if (MailApp.getRemainingDailyQuota() < 1) throw new Error('Limite diário de e-mails atingido. Tente amanhã.');
+    MailApp.sendEmail(para, assunto, corpo, { name: 'Bateu Gabarito' });
+    return;
+  }
+  const r = UrlFetchApp.fetch('https://api.resend.com/emails', { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + chave }, muteHttpExceptions: true,
+    payload: JSON.stringify({ from: 'Bateu Gabarito <bateugabarito@estudaevai.com.br>', to: [String(para)], reply_to: 'contato@estudaevai.com.br', subject: assunto, text: corpo }) });
+  const c = r.getResponseCode();
+  if (c >= 200 && c < 300) return;
+  console.error('Resend ' + c + ': ' + r.getContentText().slice(0, 300)); // aparece em Execuções
+  throw new Error(c === 429 ? 'Limite de e-mails atingido. Tente mais tarde.' : 'Não foi possível enviar o e-mail agora. Tente mais tarde.');
+}
+/** No Executar: manda um e-mail de teste para o dono da planilha, só uma vez para cada chave. */
+function testaEmail_() {
+  const p = PropertiesService.getScriptProperties(), chave = chaveEmail_();
+  if (!chave) return 'E-mail: falta a propriedade RESEND_KEY.';
+  if (p.getProperty('RESEND_TESTE') === chave.slice(-4)) return 'E-mail: OK.';
+  try {
+    const eu = Session.getEffectiveUser().getEmail();
+    mandaEmail_(eu, 'Bateu Gabarito: teste de e-mail', 'Funcionou! Os e-mails do Bateu Gabarito agora saem de bateugabarito@estudaevai.com.br.');
+    p.setProperty('RESEND_TESTE', chave.slice(-4));
+    return 'E-mail: teste enviado para ' + eu + '.';
+  } catch (e) { return 'E-mail: ERRO. ' + e.message + ' Confira a RESEND_KEY.'; }
 }
 
 // ================= QUESTÕES (pasta do Drive) =================
