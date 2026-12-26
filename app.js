@@ -902,7 +902,7 @@ async function iniciaProvao(chave) {
     if (!r.ok) {
       fila.unshift(i);
       if (r.limite || r.login) { bloqueio(r); return; }
-      const erroQ = /^(Error: )?Questão inválida/.test(r.erro || '') ? 'Esta prova está entrando no ar. Volte daqui a pouco.' : r.erro;
+      const erroQ = /Questão inválida/.test(r.erro || '') ? 'Esta prova está entrando no ar. Volte daqui a pouco.' : r.erro;
       box.innerHTML = `<div class="vazio"><p>${esc(erroQ || 'Erro ao carregar a questão.')}</p><button id="tenta">Tentar de novo</button></div>`;
       $('#tenta').onclick = proxima;
       return;
