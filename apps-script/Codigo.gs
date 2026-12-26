@@ -9,11 +9,11 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0026';
-const VERSAO_SITE = '0047';
+const VERSAO_PLANILHA = '0027';
+const VERSAO_SITE = '0048';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
-const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
+const PROVAS_DRIVE = { ENEM: 'enem', ENCCEJA: 'encceja', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
 // Concursos por estado: prova C-SP usa os arquivos conc-sp-parte-001.json... e a aba C-SP
 const UFS = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA', 'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
 const CAB_PROVA = ['Nick', 'Acertos', 'Erros', '%', 'Respondidas', 'Total', 'Progresso', 'Último acesso'];
@@ -32,7 +32,7 @@ const LIBERA_CADASTROS_ATE = '2027-01-31'; // quem se cadastrar até 23:59 deste
 const MIN_ATIVOS_RANKING = 1000; // o Quadro de honra só aparece com mais que isso
 const DIAS_ATIVO = 30;          // ativo = usou o site nos últimos 30 dias
 const LINHAS_ENTRE_CONTATOS = 3; // linhas em branco entre uma mensagem e outra
-const ABAS_PROVA_OK = /^(ENEM|FUVEST|UNICAMP|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE|C-(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO))$/;
+const ABAS_PROVA_OK = /^(ENEM|ENCCEJA|FUVEST|UNICAMP|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE|C-(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO))$/;
 
 /** Nome base dos arquivos da prova no Drive (null = prova desconhecida). */
 function provaDrive_(prova) {
@@ -48,7 +48,7 @@ function executar(e) {
   if (e && e.triggerUid) { espelhaSeguro_(ss); return; }
   ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); // pede as permissões que faltarem (a de e-mail é nova)
   criaLog_(ss); criaManual_(ss); const colKey = colunasKey_(criaKey_(ss)); criaContato_(ss); abaSalas_(ss); abaRes_(ss); abaFree_(ss);
-  ['ENEM', 'FUVEST', 'UNICAMP'].forEach(function (g) { abaProva_(ss, g); });
+  ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP'].forEach(function (g) { abaProva_(ss, g); });
   const trava = LockService.getScriptLock(); trava.waitLock(20000);
   try { fechaTodas_(criaKey_(ss), colKey['Senha/Código']); } finally { trava.releaseLock(); }
   const p1 = ss.getSheetByName('Página1');
@@ -429,9 +429,9 @@ function pasta_() {
 }
 
 function lerArquivo_(nome) {
-  // partes de concursos vêm num .zip por estado (ex.: conc-mg.zip com conc-mg-parte-001.json...);
+  // concursos (um .zip por estado, ex.: conc-mg.zip) e Encceja (encceja.zip) vêm em .zip com as partes;
   // o .zip mais novo vale mais que arquivos soltos antigos
-  const m = /^(conc-[a-z]{2})-parte-\d+\.json$/.exec(nome);
+  const m = /^(conc-[a-z]{2}|encceja)-parte-\d+\.json$/.exec(nome);
   if (m) {
     const z = pasta_().getFilesByName(m[1] + '.zip');
     let zip = null;
@@ -886,7 +886,7 @@ function professor_(ss, d) {
   if (op === 'criar') {
     const nome = String(d.nome || '').trim().slice(0, 60);
     if (nome.length < 2) return { ok: false, erro: 'Dê um nome para a sala.' };
-    const qs = (d.questoes || []).map(String).filter(function (q) { return /^(ENEM|FUVEST|UNICAMP|C-[A-Z]{2}):\d+$/.test(q) && !!provaDrive_(q.split(':')[0]); })
+    const qs = (d.questoes || []).map(String).filter(function (q) { return /^(ENEM|ENCCEJA|FUVEST|UNICAMP|C-[A-Z]{2}):\d+$/.test(q) && !!provaDrive_(q.split(':')[0]); })
       .filter(function (q, i, a) { return a.indexOf(q) === i; });
     if (!qs.length) return { ok: false, erro: 'Escolha as questões da sala.' };
     if (qs.length > MAX_QUESTOES_SALA) return { ok: false, erro: 'Máximo de ' + MAX_QUESTOES_SALA + ' questões por sala.' };

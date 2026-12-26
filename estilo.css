@@ -454,3 +454,14 @@ html[data-bv][data-fonte="3"]{font-size:165%}
 .barra select,.bloco-form select{min-width:0;max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .barra label select{flex:1 1 auto}
 #f-org{width:22rem}
+/* celular: com 3 filtros (Nível, Ano, Área) a barra não fica presa, para não tapar a questão */
+@media (max-width:640px){.barra:has(#f-cat){position:static}}
+@media (max-width:380px){header nav{gap:9px}header nav a{font-size:.72rem}}
+/* imagem da questão ampliada */
+.ctx img,.intro img{cursor:zoom-in}
+.zoom{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000}
+.zoom::backdrop{background:#000}
+.zoom-rola{width:100%;height:calc(100% - 60px);overflow:auto;-webkit-overflow-scrolling:touch}
+.zoom-rola img{display:block;margin:0 auto;background:#fff;width:max(100%,820px);max-width:none;height:auto}
+.zoom-fecha{display:block;margin:8px 12px 8px auto;height:44px}
+@media (min-width:900px){.zoom-rola img{width:auto;max-width:100%;min-width:min(900px,100%)}}

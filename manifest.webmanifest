@@ -1,7 +1,7 @@
 {
   "name": "Bateu Gabarito",
   "short_name": "Bateu Gabarito",
-  "description": "Questões reais do ENEM, da FUVEST e da UNICAMP, com placar e salas com o seu professor.",
+  "description": "Questões reais do ENEM, do Encceja, da FUVEST e da UNICAMP, com placar e salas com o seu professor.",
   "lang": "pt-BR",
   "id": "./",
   "start_url": "./",
@@ -20,6 +20,7 @@
   ],
   "shortcuts": [
     { "name": "PROVÃO ENEM", "url": "enem/", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] },
+    { "name": "PROVÃO ENCCEJA", "url": "encceja/", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] },
     { "name": "PROVÃO FUVEST", "url": "fuvest/", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] },
     { "name": "PROVÃO UNICAMP", "url": "unicamp/", "icons": [{ "src": "icones/icone-192.png", "sizes": "192x192" }] }
   ]

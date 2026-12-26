@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0047';
+const VERSAO_SITE = '0048';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -13,6 +13,7 @@ const PROVAS = {
   ENEM: { titulo: 'ENEM', pasta: 'enem' },
   FUVEST: { titulo: 'FUVEST', pasta: 'fuvest' },
   UNICAMP: { titulo: 'UNICAMP', pasta: 'unicamp' },
+  ENCCEJA: { titulo: 'ENCCEJA', pasta: 'encceja' },
   CONCURSOS: { titulo: 'Concursos', pasta: 'concursos' },
 };
 // Concursos por estado: prova C-SP, pasta dados/concursos/sp
@@ -44,7 +45,7 @@ const ls = {
 
 function md(t) {
   let h = esc(t);
-  h = h.replace(/!\[[^\]]*\]\(([^)\s]+)\)/g, (_, s) => `<img src="${esc(url(s))}" alt="Imagem da questão" loading="lazy">`);
+  h = h.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, s) => `<img src="${esc(url(s))}" alt="${/^Texto da imagem: /.test(alt) ? alt : 'Imagem da questão'}" loading="lazy" title="Toque para ampliar">`);
   h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
   h = h.replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>');
   return '<p>' + h + '</p>';
@@ -797,7 +798,7 @@ async function iniciaProvao(chave) {
   const opc = (l) => l.map((a) => `<option>${esc(a)}</option>`).join('');
   app.innerHTML = `
     <div class="barra">
-      ${cats.length ? `<label>Tipo <select id="f-cat"><option value="">Todos</option>${opc(cats)}</select></label>` : ''}
+      ${cats.length ? `<label>${chave === 'ENCCEJA' ? 'Nível' : 'Tipo'} <select id="f-cat"><option value="">Todos</option>${opc(cats)}</select></label>` : ''}
       ${orgaosUF.length ? `<label>Órgão <select id="f-orgao"><option value="">Todos</option>${orgaosUF.map((o) => `<option${o === orgaoUrl ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>` : ''}
       ${extra.length ? `<label>${prova.uf ? 'Cargo' : 'Órgão'} <select id="f-org"><option value="">Todos</option>${opc(extra)}</select></label>` : ''}
       ${anosQ.length ? `<label>Ano <select id="f-ano"><option value="">Todos</option>${opc(anosQ)}</select></label>` : ''}
@@ -828,6 +829,14 @@ async function iniciaProvao(chave) {
   }
   $('#f-area').onchange = novaFila;
   ['#f-org', '#f-cat', '#f-ano'].forEach((f) => { if ($(f)) $(f).onchange = novaFila; });
+  // Encceja: cada nível tem as suas matérias
+  if (chave === 'ENCCEJA') $('#f-cat').onchange = () => {
+    const nivel = $('#f-cat').value, atual = $('#f-area').value;
+    const lista = areas.filter((a) => !nivel || idx.areas.some((x, i) => x === a && idx.cats[i] === nivel));
+    $('#f-area').innerHTML = '<option value="">Todas</option>' + opc(lista);
+    if (lista.includes(atual)) $('#f-area').value = atual;
+    novaFila();
+  };
   // Órgão escolhido: a lista de cargos mostra só os desse órgão
   function cargosDoOrgao() {
     const sel = $('#f-org'), fg = $('#f-orgao') ? $('#f-orgao').value : '';
@@ -893,7 +902,8 @@ async function iniciaProvao(chave) {
     if (!r.ok) {
       fila.unshift(i);
       if (r.limite || r.login) { bloqueio(r); return; }
-      box.innerHTML = `<div class="vazio"><p>${esc(r.erro || 'Erro ao carregar a questão.')}</p><button id="tenta">Tentar de novo</button></div>`;
+      const erroQ = /^(Error: )?Questão inválida/.test(r.erro || '') ? 'Esta prova está entrando no ar. Volte daqui a pouco.' : r.erro;
+      box.innerHTML = `<div class="vazio"><p>${esc(erroQ || 'Erro ao carregar a questão.')}</p><button id="tenta">Tentar de novo</button></div>`;
       $('#tenta').onclick = proxima;
       return;
     }
@@ -1136,22 +1146,23 @@ async function iniciaProfessor() {
   if (!s) { app.innerHTML = '<div class="vazio"><h2>Entre com sua conta de professor</h2></div>'; return; }
   if (!sessao.professor()) { app.innerHTML = '<div class="vazio"><h2>Área só para professores</h2><p>Sua conta é de aluno.</p></div>'; return; }
   // índices públicos (sem texto nem gabarito) para sortear questões
-  // professor vê ENEM, FUVEST, UNICAMP e os concursos de TODOS os estados
+  // professor vê ENEM, ENCCEJA, FUVEST, UNICAMP e os concursos de TODOS os estados
   const idx = {};
   let estadosConc = {};
   try { estadosConc = await (await fetch(url('dados/concursos/estados.json'), { cache: 'no-cache' })).json(); } catch (e) { estadosConc = {}; }
   const ufsConc = Object.keys(ESTADOS).filter((uf) => estadosConc[uf] && estadosConc[uf].total);
-  const provasProf = ['ENEM', 'FUVEST', 'UNICAMP'].concat(ufsConc.map((uf) => 'C-' + uf));
+  const provasProf = ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP'].concat(ufsConc.map((uf) => 'C-' + uf));
   const carregaIdx = async (p) => {
     if (idx[p] === undefined) {
       try { idx[p] = await (await fetch(url(`dados/${provaInfo(p).pasta}/indice.json`), { cache: 'no-cache' })).json(); } catch (e) { idx[p] = null; }
     }
     return idx[p];
   };
-  for (const p of ['ENEM', 'FUVEST', 'UNICAMP']) await carregaIdx(p);
+  for (const p of ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP']) await carregaIdx(p);
   const nomeProva = (p) => (p.startsWith('C-') ? 'Concursos ' + ESTADOS[p.slice(2)] : p);
   const rotulo = (b) => `${nomeProva(b.prova)}${b.org ? ' · ' + b.org : ''}${b.cargo ? ' · ' + b.cargo : ''} ${b.ano || 'todos os anos'}${b.area ? ' · ' + b.area : ''}`;
   const orgDe = (o) => String(o).split(' · ')[0];
+  const orgsDe = (ix) => (ix ? ix.orgaos || (ix.prova === 'ENCCEJA' ? ix.cats : null) : null); // no Encceja, o filtro de órgão vira nível
   const lerFiltro = () => ({ prova: $('#b-prova').value, org: $('#b-org').value, cargo: $('#b-org').value ? $('#b-cargo').value : '', ano: Number($('#b-ano').value) || 0, area: $('#b-area').value });
   const anoDe = (id) => Number(id.split('-')[1]);
   const anoQ = (ix, i) => (ix.anoQ ? ix.anoQ[i] : anoDe(ix.ids[i]));
@@ -1214,7 +1225,7 @@ async function iniciaProfessor() {
     const ix = idx[b.prova]; if (!ix) return [];
     const out = [];
     ix.ids.forEach((id, i) => { if (ix.orgaos && ix.orgaos[i] === '—') return; // posição vaga (questão retirada)
-      if ((!b.ano || anoQ(ix, i) === b.ano) && (!b.org || (ix.orgaos && orgDe(ix.orgaos[i]) === b.org)) && (!b.cargo || (ix.orgaos && ix.orgaos[i] === b.org + ' · ' + b.cargo)) && (!b.area || ix.areas[i] === b.area)) out.push(i); });
+      if ((!b.ano || anoQ(ix, i) === b.ano) && (!b.org || (orgsDe(ix) && orgDe(orgsDe(ix)[i]) === b.org)) && (!b.cargo || (ix.orgaos && ix.orgaos[i] === b.org + ' · ' + b.cargo)) && (!b.area || ix.areas[i] === b.area)) out.push(i); });
     return out;
   }
 
@@ -1233,9 +1244,10 @@ async function iniciaProfessor() {
     $('#b-disp').textContent = 'Carregando…';
     const ix = await carregaIdx(p);
     if ($('#b-prova').value !== p) return;
-    const temOrg = !!(ix && ix.orgaos);
+    const temOrg = !!orgsDe(ix), ehNivel = p === 'ENCCEJA';
+    $('#b-org').setAttribute('aria-label', ehNivel ? 'Nível' : 'Órgão');
     $('#b-org').hidden = !temOrg;
-    $('#b-org').innerHTML = '<option value="">Todos os órgãos</option>' + (temOrg ? opcoes([...new Set(ix.orgaos.map(orgDe).filter((o) => o !== '—'))].sort((a, b) => a.localeCompare(b, 'pt'))) : '');
+    $('#b-org').innerHTML = `<option value="">${ehNivel ? 'Todos os níveis' : 'Todos os órgãos'}</option>` + (temOrg ? opcoes([...new Set(orgsDe(ix).map(orgDe).filter((o) => o !== '—'))].sort((a, b) => a.localeCompare(b, 'pt'))) : '');
     preencheCargos();
   }
   function preencheCargos() {
@@ -1542,5 +1554,20 @@ async function iniciaFree() {
   }
   proxima();
 }
+
+// Toque na imagem da questão: abre grande, dá para arrastar (texto pequeno no celular)
+document.addEventListener('click', (e) => {
+  const im = e.target.closest && e.target.closest('.ctx img, .intro img');
+  if (!im) return;
+  const d = document.createElement('dialog');
+  d.className = 'zoom';
+  d.setAttribute('aria-label', 'Imagem ampliada');
+  d.innerHTML = `<button class="zoom-fecha">Fechar ✕</button><div class="zoom-rola"><img src="${esc(im.src)}" alt="${esc(im.alt)}"></div>`;
+  document.body.append(d);
+  d.addEventListener('close', () => d.remove());
+  d.querySelector('.zoom-fecha').onclick = () => d.close();
+  d.addEventListener('click', (ev) => { if (ev.target === d) d.close(); });
+  d.showModal();
+});
 
 window.BG = { iniciaFree, iniciaConcursos, iniciaHome, iniciaProvao, iniciaContato, iniciaSala, iniciaProfessor, iniciaAdmin, _teste: { codifica, decodifica, juntaProgresso } };

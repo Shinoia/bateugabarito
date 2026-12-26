@@ -1,9 +1,9 @@
 /* Bateu Gabarito — service worker (app instalável).
    Páginas e arquivos do site: busca na internet primeiro e guarda uma cópia;
    sem internet, usa a cópia. Questões e respostas (Apps Script) nunca ficam guardadas. */
-const CACHE = 'bg-v0047';
+const CACHE = 'bg-v0048';
 const BASICOS = ['./', 'estilo.css', 'app.js', 'contato.js', 'manifest.webmanifest', 'fontes/russo-one-latin-400-normal.woff2', 'fontes/archivo-latin-400-normal.woff2', 'icones/icone-192.png',
-  'enem/', 'fuvest/', 'unicamp/', 'free/', 'privacidade.html'];
+  'enem/', 'encceja/', 'fuvest/', 'unicamp/', 'free/', 'privacidade.html'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASICOS)).then(() => self.skipWaiting()));
