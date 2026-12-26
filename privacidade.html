@@ -27,7 +27,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Bateu Gabarito: questões que caíram de verdade">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="estilo.css?v=0046">
+<link rel="stylesheet" href="estilo.css?v=0047">
 </head>
 <body>
 <a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
@@ -39,6 +39,7 @@
 <h2>Dados coletados</h2>
 <ul>
 <li><b>No cadastro:</b> nick, nome completo, telefone, e-mail, cidade e estado. Não pedimos endereço. Contas criadas até 25/12/2026 podem ter CEP e endereço guardados; peça pelo formulário abaixo se quiser apagar.</li>
+<li><b>Ao falar com a gente:</b> nome, e-mail, telefone (se informar) e a mensagem, só para responder.</li>
 <li><b>Durante o uso:</b> questões respondidas, acertos, erros e data do último acesso.</li>
 </ul>
 <h2>Para que usamos</h2>
@@ -55,21 +56,22 @@
 <p>Você pode pedir a qualquer momento para ver, corrigir ou apagar seus dados. Para isso, use o <a href="#fale">formulário de contato</a> abaixo.</p>
 <h2>Questões</h2>
 <p>As questões vêm de provas públicas (INEP e FUVEST), com a fonte indicada em cada uma. O site não tem vínculo oficial com essas instituições.</p>
-<p class="muted">Atualizada em 25/12/2026.</p>
+<p class="muted">Atualizada em 26/12/2026.</p>
 </article>
 <form id="fale" class="politica contato">
 <h2>Fale com a gente</h2>
 <label>Nome <input id="ct-nome" maxlength="80" autocomplete="name" required></label>
 <label>E-mail <input id="ct-email" type="email" maxlength="80" autocomplete="email" required></label>
-<label>Telefone <input id="ct-tel" maxlength="15" inputmode="numeric" autocomplete="tel" placeholder="(xx)xxx.xxx.xxx" required></label>
+<label>Telefone (opcional) <input id="ct-tel" maxlength="15" inputmode="numeric" autocomplete="tel" placeholder="(xx)xxx.xxx.xxx"></label>
 <label>Mensagem <textarea id="ct-msg" rows="5" maxlength="2000" required></textarea></label>
 <input id="ct-site" class="isca" tabindex="-1" autocomplete="off" aria-hidden="true">
 <button id="ct-ok">Enviar</button>
 <small id="ct-res"></small>
 </form>
 </main>
-<footer><a class="hub" href="https://estudaevai.com.br/">Mais sites</a><br><span id="versao"></span></footer>
-<script src="app.js?v=0046"></script>
+<footer><a class="hub" href="privacidade.html#fale" data-contato>Contato</a> <a class="hub" href="https://estudaevai.com.br/">Mais sites</a><br><span id="versao"></span></footer>
+<script src="app.js?v=0047"></script>
+<script src="contato.js?v=0047" data-api="https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec" data-site="bateugabarito" data-fundo="#fff" data-texto="#1b1f2a" data-cor="#13235b" data-cor-texto="#fff"></script>
 <script>BG.iniciaContato();</script>
 </body>
 </html>

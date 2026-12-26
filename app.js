@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0046';
+const VERSAO_SITE = '0047';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -1019,7 +1019,8 @@ async function iniciaConcursos() {
   if (uf && ESTADOS[uf]) usa(uf); else escolhe();
 }
 
-// ====== CONTATO (página de privacidade) ======
+// ====== CONTATO (a janela fica em contato.js) ======
+window.contatoDados = () => { const s = sessao.get(); return s ? { nick: s.nick } : {}; };
 function iniciaContato() {
   rodape();
   const f = $('#fale');
@@ -1033,7 +1034,7 @@ function iniciaContato() {
       telefone: $('#ct-tel').value.trim(), mensagem: $('#ct-msg').value.trim(), site: $('#ct-site').value, nick: s ? s.nick : '' };
     if (d.nome.length < 3) { res.textContent = 'Informe seu nome.'; return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { res.textContent = 'E-mail inválido.'; return; }
-    if (!/^\(\d{2}\)\d{3}\.\d{3}\.\d{3}$/.test(d.telefone)) { res.textContent = 'Telefone no formato (xx)xxx.xxx.xxx.'; return; }
+    if (d.telefone && !/^\(\d{2}\)\d{3}\.\d{3}\.\d{3}$/.test(d.telefone)) { res.textContent = 'Telefone no formato (xx)xxx.xxx.xxx.'; return; }
     if (d.mensagem.length < 5) { res.textContent = 'Escreva sua mensagem.'; return; }
     $('#ct-ok').disabled = true; res.textContent = 'Enviando…';
     const r = await api(d);
