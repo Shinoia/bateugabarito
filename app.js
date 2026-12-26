@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0044';
+const VERSAO_SITE = '0045';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -444,6 +444,37 @@ function abreTrocaSenha() {
   };
 }
 
+/** "Esqueci a senha": a planilha manda uma senha nova para o e-mail do cadastro. */
+function abreEsqueci() {
+  let m = $('#modal');
+  if (!m) { m = document.createElement('div'); m.id = 'modal'; document.body.appendChild(m); }
+  m.innerHTML = `<div class="fundo-modal"></div><form class="caixa" id="f-esq" novalidate>
+    <button type="button" class="fechar" aria-label="Fechar">×</button>
+    <h2>Esqueci a senha</h2>
+    <p class="troca">Digite o seu nick e o e-mail do cadastro. A senha nova chega no seu e-mail.</p>
+    <label>Nick <input id="e-nick" maxlength="20" autocomplete="username" required></label>
+    <label>E-mail do cadastro <input id="e-email" type="email" maxlength="80" autocomplete="email" required></label>
+    <button id="e-ok" type="submit">Receber senha nova</button>
+    <small id="e-msg" class="msg" role="status" aria-live="polite"></small>
+    <p class="troca">Lembrou? <a href="#" id="e-volta">Entrar</a></p>
+  </form>`;
+  m.hidden = false;
+  m.querySelector('.fechar').onclick = m.querySelector('.fundo-modal').onclick = () => { m.hidden = true; };
+  $('#e-volta').onclick = (ev) => { ev.preventDefault(); abreModal('entrar'); };
+  $('#e-nick').focus();
+  $('#f-esq').onsubmit = async (ev) => {
+    ev.preventDefault();
+    const msg = $('#e-msg'), nick = $('#e-nick').value.trim(), email = $('#e-email').value.trim();
+    msg.className = 'msg';
+    if (!nick) { msg.textContent = 'Informe o nick.'; return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'E-mail precisa ter @ (ex.: nome@email.com).'; return; }
+    $('#e-ok').disabled = true; msg.textContent = 'Enviando…';
+    const r = await api({ acao: 'esqueci', nick, email });
+    if (!r.enviado) { $('#e-ok').disabled = false; msg.textContent = r.erro || 'Ainda não disponível. Tente mais tarde.'; return; }
+    msg.className = 'msg ok'; msg.textContent = 'Se o nick e o e-mail estiverem certos, a senha nova chega em alguns minutos. Olhe também a caixa de spam.';
+  };
+}
+
 function abreModal(modo, aoEntrar) {
   let m = $('#modal');
   if (!m) { m = document.createElement('div'); m.id = 'modal'; document.body.appendChild(m); }
@@ -469,6 +500,7 @@ function abreModal(modo, aoEntrar) {
     <label class="aceite"><input type="checkbox" id="c-aceite"> Li e aceito a <a href="${BASE}privacidade.html" target="_blank">Política de Privacidade</a></label>` : ''}
     <button id="c-ok">${cad ? 'Criar conta' : 'Entrar'}</button>
     <small id="c-msg"></small>
+    ${cad ? '' : '<p class="troca"><a href="#" id="c-esqueci">Esqueci a senha</a></p>'}
     <p class="troca">${cad ? 'Já tem conta? <a href="#" id="c-troca">Entrar</a>' : 'Novo por aqui? <a href="#" id="c-troca">Criar conta</a>'}</p>
   </form>`;
   m.hidden = false;
@@ -493,6 +525,7 @@ function abreModal(modo, aoEntrar) {
       v.remove(); f.requestSubmit();
     }; });
   }
+  if (!cad) $('#c-esqueci').onclick = (ev) => { ev.preventDefault(); abreEsqueci(); };
   $('#c-troca').onclick = (ev) => { ev.preventDefault(); abreModal(cad ? 'entrar' : 'cadastro', aoEntrar); };
   $('#c-nick').focus();
   $('#f-conta').onsubmit = async (ev) => {
