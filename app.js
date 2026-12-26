@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0042';
+const VERSAO_SITE = '0043';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -338,7 +338,7 @@ function linkFree() {
 }
 
 // ====== MENU CONFORME O ESTADO ======
-// estado da pessoa: o último aberto em Concursos ou, antes disso, o do CEP do cadastro
+// estado da pessoa: o último aberto em Concursos ou, antes disso, o do cadastro
 function ufMenu() {
   const u = ls.get('uf', '');
   if (ESTADOS[u]) return u;
@@ -469,7 +469,7 @@ function abreModal(modo, aoEntrar) {
     <label>Nome completo <input id="c-nome" maxlength="80" autocomplete="name" required></label>
     <label>Telefone com DDD <input id="c-tel" maxlength="15" inputmode="numeric" autocomplete="tel" placeholder="(11)912.345.678" required></label>
     <label>E-mail <input id="c-email" type="email" maxlength="80" autocomplete="email" required></label>
-    <div class="linha2">
+    <div class="linha2" id="c-linha-cep" hidden>
       <label>CEP <input id="c-cep" maxlength="10" inputmode="numeric" autocomplete="postal-code" placeholder="000.00-000" required></label>
       <label>Número <input id="c-num" maxlength="6" inputmode="numeric" required></label>
     </div>
@@ -484,6 +484,11 @@ function abreModal(modo, aoEntrar) {
   m.querySelector('.fechar').onclick = fecha;
   m.querySelector('.fundo-modal').onclick = fecha;
   if (cad) {
+    // CEP e número saíram do cadastro. Só aparecem enquanto o Apps Script publicado for anterior ao 0022, que ainda os exige.
+    api({ acao: 'versao' }).then((r) => {
+      const l = $('#c-linha-cep');
+      if (l && r.versaoPlanilha && Number(r.versaoPlanilha) < 22) l.hidden = false;
+    });
     mascara($('#c-tel'), fmtTel); mascara($('#c-cep'), fmtCep); mascara($('#c-num'), soDigitos);
     $('#c-cep').addEventListener('input', async () => {
       const cep = $('#c-cep').value.replace(/\D/g, ''), out = $('#c-end');
@@ -523,18 +528,23 @@ function abreModal(modo, aoEntrar) {
       const tipo = document.querySelector('input[name="c-tipo"]:checked');
       if (!tipo) { perguntaTipo(); return; }
       Object.assign(d, { cadastro: true, tipo: tipo.value, nome: $('#c-nome').value.trim(), telefone: $('#c-tel').value, email: $('#c-email').value.trim(),
-        cep: $('#c-cep').value, numero: $('#c-num').value.trim(), aceite: $('#c-aceite').checked });
+        aceite: $('#c-aceite').checked });
+      const pedeCep = !$('#c-linha-cep').hidden;
+      if (pedeCep) Object.assign(d, { cep: $('#c-cep').value, numero: $('#c-num').value.trim() });
       if (d.nome.split(/\s+/).length < 2) { msg.textContent = 'Informe nome e sobrenome.'; return; }
       if (!/^\(\d{2}\)\d{3}\.\d{3}\.\d{3}$/.test(d.telefone)) { msg.textContent = 'Telefone no formato (xx)xxx.xxx.xxx.'; return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { msg.textContent = 'E-mail precisa ter @ (ex.: nome@email.com).'; return; }
-      if (!/^\d{3}\.\d{2}-\d{3}$/.test(d.cep)) { msg.textContent = 'CEP no formato xxx.xx-xxx.'; return; }
-      if (!/^\d+$/.test(d.numero)) { msg.textContent = 'Informe o número do endereço (só números).'; return; }
+      if (pedeCep && !/^\d{3}\.\d{2}-\d{3}$/.test(d.cep)) { msg.textContent = 'CEP no formato xxx.xx-xxx.'; return; }
+      if (pedeCep && !/^\d+$/.test(d.numero)) { msg.textContent = 'Informe o número do endereço (só números).'; return; }
       if (!d.aceite) { msg.textContent = 'Marque o aceite da Política de Privacidade.'; return; }
     }
     $('#c-ok').disabled = true; msg.textContent = cad ? 'Criando conta…' : 'Entrando…';
     const r = await api(d);
     $('#c-ok').disabled = false;
-    if (!r.ok) { msg.textContent = r.erro || 'Não deu certo.'; return; }
+    if (!r.ok) {
+      if (cad && /^CEP/.test(r.erro || '')) $('#c-linha-cep').hidden = false; // script antigo ainda no ar
+      msg.textContent = r.erro || 'Não deu certo.'; return;
+    }
     sessao.set({ nick: d.nick, codigo: d.codigo, acesso: r.acesso, restantes: r.restantes, perfil: r.perfil, liberado: r.liberado, facil: !!r.facil });
     ls.set('remoto', r.progresso || {});
     if (r.estado && ESTADOS[r.estado]) ls.set('uf', r.estado);
@@ -994,7 +1004,7 @@ async function iniciaConcursos() {
     await iniciaProvao('C-' + uf);
   }
 
-  // Ao entrar em Concursos, o aluno logado cai sempre no estado do CEP do cadastro
+  // Ao entrar em Concursos, o aluno logado cai sempre no estado do cadastro (contas antigas) ou no último que escolheu
   const ufCad = () => { const c = sessao.get() ? ls.get('ufcad', '') : ''; return ESTADOS[c] ? c : ''; };
   const pUf = String(new URLSearchParams(location.search).get('uf') || '').toUpperCase();
   const uf = (ESTADOS[pUf] && pUf) || ufCad() || ls.get('uf', '');
@@ -1397,7 +1407,7 @@ async function iniciaAdmin() {
     const lista = usuarios.filter((u) => !q || norm([u.nick, u.nome, u.tel, u.cidade, u.uf, u.perfil].join(' ')).includes(q));
     $('#lista-u').innerHTML = `<p class="muted">${lista.length} conta(s)</p><table class="alunos"><tr><th>Nick</th><th>Tipo</th><th>Nome</th><th>Telefone</th><th>Cidade</th><th>Liberado</th><th></th></tr>` +
       lista.map((u) => `<tr class="${u.perfil === 'PROFESSOR' ? 'linha-prof' : ''}"><td><b>${esc(u.nick)}</b></td><td>${esc(u.perfil)}</td><td>${esc(u.nome)}</td>
-        <td>${esc(fmtTel(u.tel))}</td><td>${esc(u.cidade)}${u.uf ? ' - ' + esc(u.uf) : ''}</td><td>${u.liberado ? '✔ X' : ''}</td>
+        <td>${esc(fmtTel(u.tel))}</td><td>${esc([u.cidade, u.uf].filter(Boolean).join(' - '))}</td><td>${u.liberado ? '✔ X' : ''}</td>
         <td><button class="link ver" data-nick="${esc(u.nick)}">Ver</button></td></tr>`).join('') + '</table>';
     document.querySelectorAll('#lista-u .ver').forEach((b) => { b.onclick = () => detalhe(b.dataset.nick); });
   }
