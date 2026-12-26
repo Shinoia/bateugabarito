@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0022';
-const VERSAO_SITE = '0043';
+const VERSAO_PLANILHA = '0023';
+const VERSAO_SITE = '0044';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
@@ -259,10 +259,12 @@ function login_(ss, d) {
   if (d.cadastro) {
     if (u) return { ok: false, erro: 'Este nick já existe. Escolha outro ou use Entrar.' };
     const nome = String(d.nome || '').trim(), tel = String(d.telefone || '').replace(/\D/g, ''),
-      email = String(d.email || '').trim();
+      email = String(d.email || '').trim(), cidade = String(d.cidade || '').trim().slice(0, 60), uf = String(d.uf || '').trim().toUpperCase();
     if (nome.split(/\s+/).length < 2) return { ok: false, erro: 'Informe nome e sobrenome.' };
     if (!/^\(\d{2}\)\d{3}\.\d{3}\.\d{3}$/.test(String(d.telefone || '').trim())) return { ok: false, erro: 'Telefone no formato (xx)xxx.xxx.xxx.' };
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, erro: 'E-mail precisa ter @ (ex.: nome@email.com).' };
+    if (cidade.length < 2) return { ok: false, erro: 'Informe a sua cidade.' };
+    if (UFS.indexOf(uf) < 0) return { ok: false, erro: 'Escolha o seu estado.' };
     if (!d.aceite) return { ok: false, erro: 'É preciso aceitar a Política de Privacidade.' };
     const tipo = String(d.tipo || '').toUpperCase();
     if (tipo !== 'ALUNO' && tipo !== 'PROFESSOR') return { ok: false, erro: 'Escolha Aluno ou Professor.' };
@@ -275,7 +277,7 @@ function login_(ss, d) {
     const poe = function (c, v) { linha[col[c] - 1] = v; };
     poe('Usuário', nick); poe('Senha/Código', codigo); poe('Perfil', tipo); poe('Celular', fmtTel_(tel));
     poe('Criado em', agora_());
-    poe('Nome', nome); poe('E-mail', email);
+    poe('Nome', nome); poe('E-mail', email); poe('Cidade', cidade); poe('UF', uf);
     if (dataHoje_() <= LIBERA_CADASTROS_ATE) poe('LIBERADO', 'X'); // promoção de lançamento
     const rg = sh.getRange(LINHA_USUARIOS_KEY, 1, 1, linha.length).setNumberFormat('@').setValues([linha]);
     estilo_(rg, false);

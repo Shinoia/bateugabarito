@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0043';
+const VERSAO_SITE = '0044';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -61,13 +61,6 @@ function fmtTel(v) { // (xx)xxx.xxx.xxx
   if (d.length > 2) o += d.slice(2, 5);
   if (d.length > 5) o += '.' + d.slice(5, 8);
   if (d.length > 8) o += '.' + d.slice(8, 11);
-  return o;
-}
-function fmtCep(v) { // xxx.xx-xxx
-  const d = soDigitos(v).slice(0, 8);
-  let o = d.slice(0, 3);
-  if (d.length > 3) o += '.' + d.slice(3, 5);
-  if (d.length > 5) o += '-' + d.slice(5, 8);
   return o;
 }
 /** Aplica a máscara enquanto digita: letras não entram. */
@@ -469,11 +462,10 @@ function abreModal(modo, aoEntrar) {
     <label>Nome completo <input id="c-nome" maxlength="80" autocomplete="name" required></label>
     <label>Telefone com DDD <input id="c-tel" maxlength="15" inputmode="numeric" autocomplete="tel" placeholder="(11)912.345.678" required></label>
     <label>E-mail <input id="c-email" type="email" maxlength="80" autocomplete="email" required></label>
-    <div class="linha2" id="c-linha-cep" hidden>
-      <label>CEP <input id="c-cep" maxlength="10" inputmode="numeric" autocomplete="postal-code" placeholder="000.00-000" required></label>
-      <label>Número <input id="c-num" maxlength="6" inputmode="numeric" required></label>
+    <div class="linha2">
+      <label>Cidade <input id="c-cidade" maxlength="60" autocomplete="address-level2" placeholder="Ex.: Guarulhos" required></label>
+      <label>Estado <select id="c-uf" autocomplete="address-level1" required><option value="">UF</option>${Object.keys(ESTADOS).map((u) => `<option title="${ESTADOS[u]}">${u}</option>`).join('')}</select></label>
     </div>
-    <small id="c-end" class="end"></small>
     <label class="aceite"><input type="checkbox" id="c-aceite"> Li e aceito a <a href="${BASE}privacidade.html" target="_blank">Política de Privacidade</a></label>` : ''}
     <button id="c-ok">${cad ? 'Criar conta' : 'Entrar'}</button>
     <small id="c-msg"></small>
@@ -484,21 +476,7 @@ function abreModal(modo, aoEntrar) {
   m.querySelector('.fechar').onclick = fecha;
   m.querySelector('.fundo-modal').onclick = fecha;
   if (cad) {
-    // CEP e número saíram do cadastro. Só aparecem enquanto o Apps Script publicado for anterior ao 0022, que ainda os exige.
-    api({ acao: 'versao' }).then((r) => {
-      const l = $('#c-linha-cep');
-      if (l && r.versaoPlanilha && Number(r.versaoPlanilha) < 22) l.hidden = false;
-    });
-    mascara($('#c-tel'), fmtTel); mascara($('#c-cep'), fmtCep); mascara($('#c-num'), soDigitos);
-    $('#c-cep').addEventListener('input', async () => {
-      const cep = $('#c-cep').value.replace(/\D/g, ''), out = $('#c-end');
-      if (cep.length !== 8) { out.textContent = ''; return; }
-      out.textContent = 'Buscando endereço…';
-      try {
-        const j = await (await fetch(`https://viacep.com.br/ws/${cep}/json/`)).json();
-        out.textContent = j.erro ? 'CEP não encontrado.' : [j.logradouro, j.bairro, `${j.localidade} - ${j.uf}`].filter(Boolean).join(', ');
-      } catch (e) { out.textContent = ''; }
-    });
+    mascara($('#c-tel'), fmtTel);
   }
   // sem Aluno/Professor marcado: abre uma caixa só para escolher, e segue o cadastro
   function perguntaTipo() {
@@ -528,21 +506,18 @@ function abreModal(modo, aoEntrar) {
       const tipo = document.querySelector('input[name="c-tipo"]:checked');
       if (!tipo) { perguntaTipo(); return; }
       Object.assign(d, { cadastro: true, tipo: tipo.value, nome: $('#c-nome').value.trim(), telefone: $('#c-tel').value, email: $('#c-email').value.trim(),
-        aceite: $('#c-aceite').checked });
-      const pedeCep = !$('#c-linha-cep').hidden;
-      if (pedeCep) Object.assign(d, { cep: $('#c-cep').value, numero: $('#c-num').value.trim() });
+        cidade: $('#c-cidade').value.trim(), uf: $('#c-uf').value, aceite: $('#c-aceite').checked });
       if (d.nome.split(/\s+/).length < 2) { msg.textContent = 'Informe nome e sobrenome.'; return; }
       if (!/^\(\d{2}\)\d{3}\.\d{3}\.\d{3}$/.test(d.telefone)) { msg.textContent = 'Telefone no formato (xx)xxx.xxx.xxx.'; return; }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) { msg.textContent = 'E-mail precisa ter @ (ex.: nome@email.com).'; return; }
-      if (pedeCep && !/^\d{3}\.\d{2}-\d{3}$/.test(d.cep)) { msg.textContent = 'CEP no formato xxx.xx-xxx.'; return; }
-      if (pedeCep && !/^\d+$/.test(d.numero)) { msg.textContent = 'Informe o número do endereço (só números).'; return; }
+      if (d.cidade.length < 2) { msg.textContent = 'Informe a sua cidade.'; return; }
+      if (!d.uf) { msg.textContent = 'Escolha o seu estado.'; return; }
       if (!d.aceite) { msg.textContent = 'Marque o aceite da Política de Privacidade.'; return; }
     }
     $('#c-ok').disabled = true; msg.textContent = cad ? 'Criando conta…' : 'Entrando…';
     const r = await api(d);
     $('#c-ok').disabled = false;
     if (!r.ok) {
-      if (cad && /^CEP/.test(r.erro || '')) $('#c-linha-cep').hidden = false; // script antigo ainda no ar
       msg.textContent = r.erro || 'Não deu certo.'; return;
     }
     sessao.set({ nick: d.nick, codigo: d.codigo, acesso: r.acesso, restantes: r.restantes, perfil: r.perfil, liberado: r.liberado, facil: !!r.facil });
@@ -1004,7 +979,7 @@ async function iniciaConcursos() {
     await iniciaProvao('C-' + uf);
   }
 
-  // Ao entrar em Concursos, o aluno logado cai sempre no estado do cadastro (contas antigas) ou no último que escolheu
+  // Ao entrar em Concursos, o aluno logado cai sempre no estado do cadastro
   const ufCad = () => { const c = sessao.get() ? ls.get('ufcad', '') : ''; return ESTADOS[c] ? c : ''; };
   const pUf = String(new URLSearchParams(location.search).get('uf') || '').toUpperCase();
   const uf = (ESTADOS[pUf] && pUf) || ufCad() || ls.get('uf', '');
