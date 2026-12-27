@@ -61,6 +61,10 @@ for n,t in JUD.items():
         c=tj(t);d=next((d for r,d in ARJ if re.search(r,c)),None)
         if d: AREAQ[n]=d
     META[n]=(o,c,int(a),'CEBRASPE','Tribunais')
+for k,c in {'bas':'Especialista (básicos)','comp':'Especialista (complementares)','a1':'Especialista: Área 1','a2':'Especialista: Área 2','a3':'Especialista: Área 3','a4':'Especialista: Área 4'}.items():
+    META['anv-2024-'+k]=('Anvisa',c,2024,'CEBRASPE','Governo Federal')
+    if k!='bas': AREAQ['anv-2024-'+k]='Informática' if k=='a4' else 'Vigilância Sanitária'
+META['anv-2016-bas']=('Anvisa','Técnico Administrativo (básicos)',2016,'CEBRASPE','Governo Federal');META['anv-2016-esp']=('Anvisa','Técnico Administrativo',2016,'CEBRASPE','Governo Federal')
 def disc(q):
     n=q['nome']
     if n in AREAQ: return AREAQ[n]
