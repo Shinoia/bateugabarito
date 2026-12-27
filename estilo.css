@@ -465,3 +465,6 @@ html[data-bv][data-fonte="3"]{font-size:165%}
 .zoom-rola img{display:block;margin:0 auto;background:#fff;width:max(100%,820px);max-width:none;height:auto}
 .zoom-fecha{display:block;margin:8px 12px 8px auto;height:44px}
 @media (min-width:900px){.zoom-rola img{width:auto;max-width:100%;min-width:min(900px,100%)}}
+
+/* versão no rodapé: pequena e discreta, igual em todos os sites */
+#versao{font:400 7px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;letter-spacing:.04em!important;color:inherit!important;opacity:.6!important}
