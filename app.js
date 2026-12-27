@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0056';
+const VERSAO_SITE = '0057';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -14,6 +14,7 @@ const PROVAS = {
   FUVEST: { titulo: 'FUVEST', pasta: 'fuvest' },
   UNICAMP: { titulo: 'UNICAMP', pasta: 'unicamp' },
   ENCCEJA: { titulo: 'ENCCEJA', pasta: 'encceja' },
+  'P-PND': { titulo: 'Prova Nacional Docente', pasta: 'pnd' },
   CONCURSOS: { titulo: 'Concursos', pasta: 'concursos' },
 };
 // Concursos por estado: prova C-SP, pasta dados/concursos/sp
@@ -598,7 +599,7 @@ function mostraQuestao(box, q, o) {
   const digitar = q.tipo === 'digitar';
   box.innerHTML = `
     <div class="cab">${[...new Set([q.area, q.disc].map((t) => etiqueta(t, q)).filter(Boolean))].map((t) => `<span class="tag">${esc(t)}</span>`).join('')}
-      <span class="tag">${esc(q.orgao || o.prova)} ${q.ano}</span>${digitar ? '<span class="tag adapt">adaptada</span>' : ''}${(o.tags || []).join('')}</div>
+      <span class="tag">${esc(q.orgao || String(o.prova).replace(/^P-/, ""))} ${q.ano}</span>${digitar ? '<span class="tag adapt">adaptada</span>' : ''}${(o.tags || []).join('')}</div>
     <div class="ctx">${md(q.ctx)}</div>
     ${q.intro ? `<div class="intro">${md(q.intro)}</div>` : ''}
     <div class="resp"></div>
@@ -1159,15 +1160,15 @@ async function iniciaProfessor() {
   let estadosConc = {};
   try { estadosConc = await (await fetch(url('dados/concursos/estados.json'), { cache: 'no-cache' })).json(); } catch (e) { estadosConc = {}; }
   const ufsConc = Object.keys(LOCAIS).filter((uf) => estadosConc[uf] && estadosConc[uf].total);
-  const provasProf = ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP'].concat(ufsConc.map((uf) => 'C-' + uf));
+  const provasProf = ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-PND'].concat(ufsConc.map((uf) => 'C-' + uf));
   const carregaIdx = async (p) => {
     if (idx[p] === undefined) {
       try { idx[p] = await (await fetch(url(`dados/${provaInfo(p).pasta}/indice.json`), { cache: 'no-cache' })).json(); } catch (e) { idx[p] = null; }
     }
     return idx[p];
   };
-  for (const p of ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP']) await carregaIdx(p);
-  const nomeProva = (p) => (p.startsWith('C-') ? 'Concursos ' + LOCAIS[p.slice(2)] : p);
+  for (const p of ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-PND']) await carregaIdx(p);
+  const nomeProva = (p) => (p.startsWith('C-') ? 'Concursos ' + LOCAIS[p.slice(2)] : p.startsWith('P-') && PROVAS[p] ? PROVAS[p].titulo : p);
   const rotulo = (b) => `${nomeProva(b.prova)}${b.org ? ' · ' + b.org : ''}${b.cargo ? ' · ' + b.cargo : ''} ${b.ano || 'todos os anos'}${b.area ? ' · ' + b.area : ''}`;
   const orgDe = (o) => String(o).split(' · ')[0];
   const orgsDe = (ix) => (ix ? ix.orgaos || (ix.prova === 'ENCCEJA' ? ix.cats : null) : null); // no Encceja, o filtro de órgão vira nível
