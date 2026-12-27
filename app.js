@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0064';
+const VERSAO_SITE = '0065';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -346,8 +346,7 @@ function ufMenu() {
   const c = sessao.get() ? ls.get('ufcad', '') : '';
   return ESTADOS[c] ? c : '';
 }
-let estadosMenu = null;
-async function menuEstado() {
+function menuEstado() {
   const nav = document.querySelector('header nav');
   if (!nav) return;
   const uf = ufMenu();
@@ -356,23 +355,6 @@ async function menuEstado() {
     const h = a.getAttribute('href') || '';
     if (/(fuvest|unicamp)\/?$/.test(h)) a.hidden = !!uf && uf !== 'SP' && !a.classList.contains('ativo');
   });
-  nav.querySelectorAll('.nav-uf').forEach((a) => a.remove());
-  if (!uf) return;
-  if (!estadosMenu) {
-    try { estadosMenu = await (await fetch(url('dados/concursos/estados.json'))).json(); } catch (e) { estadosMenu = {}; }
-  }
-  const at = (estadosMenu[uf] && estadosMenu[uf].atalhos) || [];
-  const conc = [...nav.querySelectorAll('a')].find((a) => /concursos\/?$/.test(a.getAttribute('href') || ''));
-  if (!conc || ufMenu() !== uf) return;
-  const aqui = new URLSearchParams(location.search).get('orgao') || '';
-  at.forEach((x) => {
-    const a = document.createElement('a');
-    a.className = 'nav-uf' + (aqui === x.orgao ? ' ativo' : '');
-    a.href = `${BASE}concursos/?uf=${uf}&orgao=${encodeURIComponent(x.orgao)}`;
-    a.textContent = x.rotulo; a.title = x.orgao;
-    conc.before(a);
-  });
-  if (aqui) conc.classList.remove('ativo');
 }
 
 function montaLogin(aoEntrar) {
@@ -1016,6 +998,15 @@ async function iniciaConcursos() {
     montaLogin(() => { const uf = ufCad() || ls.get('uf', ''); if (uf) usa(uf); });
   }
 
+  // órgãos mais procurados do estado (TJ, PM, PC...): ficam aqui dentro, e não no menu
+  function atalhosUF(uf) {
+    const at = (lista[uf] && lista[uf].atalhos) || [];
+    if (!at.length) return '';
+    const aqui = new URLSearchParams(location.search).get('orgao') || '';
+    const link = (orgao, rotulo) => `<a href="${BASE}concursos/?uf=${uf}${orgao ? '&orgao=' + encodeURIComponent(orgao) : ''}"${aqui === orgao ? ' class="ativo" aria-current="page"' : ''}${orgao ? ` title="${esc(orgao)}"` : ''}>${esc(rotulo)}</a>`;
+    return `<nav class="atalhos-uf" aria-label="Concursos de ${esc(LOCAIS[uf])}">${link('', 'Todos')}${at.map((x) => link(x.orgao, x.rotulo)).join('')}</nav>`;
+  }
+
   async function usa(uf, salvar) {
     if (salvar && location.search) history.replaceState(null, '', location.pathname); // trocou de estado: some o órgão da URL
     if (uf !== 'BR') { ls.set('uf', uf); menuEstado(); }
@@ -1023,7 +1014,7 @@ async function iniciaConcursos() {
     if (salvar && uf !== 'BR' && s && !s.como) api({ acao: 'estado', nick: s.nick, codigo: s.codigo, uf });
     tit.textContent = 'Concursos ' + LOCAIS[uf];
     box.innerHTML = `<p class="estado-atual">📍 <b>${esc(LOCAIS[uf])}</b> ${lista[uf] && lista[uf].concursos ? `<span class="muted">· ${lista[uf].concursos} provas</span>` : ''}
-      <button class="link" id="troca-uf">${uf === 'BR' ? 'Escolher estado' : 'Trocar estado'}</button>${uf !== 'BR' && qtd('BR') ? ' <button class="link" id="vai-br">Ver nacionais</button>' : ''}</p>`;
+      <button class="link" id="troca-uf">${uf === 'BR' ? 'Escolher estado' : 'Trocar estado'}</button>${uf !== 'BR' && qtd('BR') ? ' <button class="link" id="vai-br">Ver nacionais</button>' : ''}</p>${atalhosUF(uf)}`;
     $('#troca-uf').onclick = escolhe;
     if ($('#vai-br')) $('#vai-br').onclick = () => usa('BR', true);
     if (!qtd(uf)) {

@@ -448,6 +448,10 @@ html[data-bv][data-fonte="3"]{font-size:165%}
 .estado:hover,.estado:focus-visible{border-color:#fff;background:#161616}
 .estado.vazio-uf{opacity:.6}
 .estado-atual{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 12px}
+.atalhos-uf{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.atalhos-uf a{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0 16px;border:1.5px solid #5a5a5a;border-radius:999px;color:#fff;opacity:1}
+.atalhos-uf a:hover,.atalhos-uf a:focus-visible{border-color:#fff}
+.atalhos-uf a.ativo{background:#fff;color:#000;border-color:#fff}
 @media (max-width:600px){.estados{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* filtros: nomes longos (cargo) não saem da caixa */
 .barra label{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%}
