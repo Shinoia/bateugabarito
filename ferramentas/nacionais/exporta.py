@@ -26,6 +26,32 @@ for b,t in BL.items():
 for a in(2017,2024):
     for c,t in {'101':'Enfermeiro do Trabalho','102':'Engenheiro de Segurança do Trabalho','103':'Médico do Trabalho','201':'Auxiliar de Enfermagem do Trabalho' if a==2017 else 'Técnico em Segurança do Trabalho','202':'Técnico em Segurança do Trabalho'}.items(): META[f'cor-{a}-{c}']=('Correios',t,a,'IADES','Governo Federal')
 for x in 'abc': META['bb-2021-'+x]=('Banco do Brasil','Escriturário: Agente Comercial',2021,'CESGRANRIO','Bancos');
+def enf(n):
+    t=subprocess.run(['pdftotext','-layout',f'pdf/{n}-gab.pdf','-'],capture_output=True,text=True).stdout
+    m=re.search(r'ÊNFASE \d+: (.+)',t);t=re.sub(r'\s+',' ',m[1]).strip().title() if m else ''
+    return re.sub(r'\b(De|Da|Do|Das|Dos|E|Em)\b',lambda m:m[0].lower(),t).replace(' – ',': ',1)
+AREA=[(r'Enferm','Enfermagem'),(r'Segurança do Trab','Fundamentos de Segurança do Trabalho'),(r'Sistemas|Dados','Informática'),(r'Economia','Economia e Finanças'),(r'Administração','Administração'),(r'Geof|Geolog','Geologia e Geofísica'),(r'Química','Química'),(r'Logística','Logística e Transportes'),(r'Ambiental','Meio Ambiente'),(r'Elétrica|Eletrônica|Instrumenta','Elétrica e Instrumentação'),(r'Mecânica|Caldeiraria|Inspeção','Mecânica e Inspeção'),(r'Operação','Operação e Processos'),(r'Engenharia|Edifica','Engenharia')]
+AREAQ={}
+for f in sorted(os.listdir('pdf')):
+    n=f[:-4]
+    if not n.startswith('pet-') or n.endswith('gab'): continue
+    e=enf(n);a=int(n[4:8]);niv='Nível superior' if a==2021 else 'Nível técnico'
+    META[n]=('Petrobras',f'{niv}: '+(e or 'conhecimentos básicos'),a,'CEBRASPE','Governo Federal')
+    if e: AREAQ[n]=next(d for r,d in AREA if re.search(r,e))
+BN={'2012':['Administração','Análise de Sistemas: Desenvolvimento','Análise de Sistemas: Suporte','Arquitetura','Arquivologia','Biblioteconomia','Comunicação Social','Contabilidade','Direito','Economia','Engenharia','Psicologia','Técnico Administrativo'],
+'2024':['Administração','Análise de Sistemas: Cibersegurança','Análise de Sistemas: Desenvolvimento','Análise de Sistemas: Suporte','Arquitetura e Urbanismo','Arquivologia Digital','Ciências Contábeis','Ciência de Dados','Comunicação Social','Direito','Economia','Engenharia','Psicologia Organizacional']}
+def arbn(c): return next((d for r,d in[('Sistemas|Dados','Informática'),('Contá|Contab','Contabilidade'),('Arquitetura','Arquitetura e Urbanismo'),('Arquivo','Arquivologia'),('Economia','Economia e Finanças'),('Psicologia','Psicologia'),('Técnico','Conhecimentos Gerais')] if re.search(r,c)),c)
+for a,v in BN.items():
+    for k,c in enumerate(v,1): META[f'bn-{a}-{k:02d}']=('BNDES',c if c.startswith('Técnico') else ('Analista: ' if a=='2024' else 'Profissional Básico: ')+c,int(a),'CESGRANRIO','Bancos')
+def disc(q):
+    n=q['nome']
+    if n in AREAQ: return AREAQ[n]
+    if n.startswith('bn-'):
+        a,k=n.split('-')[1:];c=BN[a][int(k)-1];i=q['num']
+        if q['disc'].startswith('Língua Estrangeira'): return 'Língua Inglesa' if 'Ingl' in q['disc'] else 'Língua Espanhola'
+        if a=='2024' and i<=20: return 'Conhecimentos Gerais'
+        if i>(35 if a=='2024' else 30) and not(c.startswith('Técnico') and i<=58): return arbn(c)
+    return q['disc']
 PROVA={'bb-2021-a':' (prova A)','bb-2021-b':' (prova B)','bb-2021-c':' (prova C)','bb-2022-a':' (prova A)','bb-2022-b':' (prova B)','bb-2022-c':' (prova C)'}
 Q=[q for q in json.load(open('saida/q.json')) if not q['flags']]
 try: base=json.loads(subprocess.run(['cat',BASE],capture_output=True,text=True,check=True).stdout)
@@ -41,7 +67,7 @@ def img(p,pid):
     (im.quantize(64) if cor else im.convert('L').quantize(12)).save(f'{RP}/{f}',optimize=True);tot+=os.path.getsize(f'{RP}/{f}');feitas[p]=f;return f
 REP=[];L=[];vis=set(base['ids']);rep=set()
 for q in Q:
-    org,cargo,ano,banca,cat=META[q['nome']];pid=hashlib.md5(q['nome'].encode()).hexdigest()[:8];i=f"C-BR-{pid}-{q['num']}"
+    q['disc']=disc(q);org,cargo,ano,banca,cat=META[q['nome']];pid=hashlib.md5(q['nome'].encode()).hexdigest()[:8];i=f"C-BR-{pid}-{q['num']}"
     if i in vis: continue
     if '![' not in q['ctx'] or 1: pass
     k=re.sub(r'\W','',na(re.sub(r'\]\(.*?\)','',q['ctx'])+''.join(a['t'] for a in q['alts'])))
