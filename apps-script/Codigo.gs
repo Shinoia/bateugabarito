@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0027';
-const VERSAO_SITE = '0053';
+const VERSAO_PLANILHA = '0028';
+const VERSAO_SITE = '0054';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', ENCCEJA: 'encceja', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
@@ -32,13 +32,14 @@ const LIBERA_CADASTROS_ATE = '2027-01-31'; // quem se cadastrar até 23:59 deste
 const MIN_ATIVOS_RANKING = 1000; // o Quadro de honra só aparece com mais que isso
 const DIAS_ATIVO = 30;          // ativo = usou o site nos últimos 30 dias
 const LINHAS_ENTRE_CONTATOS = 3; // linhas em branco entre uma mensagem e outra
-const ABAS_PROVA_OK = /^(ENEM|ENCCEJA|FUVEST|UNICAMP|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE|C-(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO))$/;
+const ABAS_PROVA_OK = /^(ENEM|ENCCEJA|FUVEST|UNICAMP|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE|C-(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO|BR))$/;
 
 /** Nome base dos arquivos da prova no Drive (null = prova desconhecida). */
 function provaDrive_(prova) {
   if (PROVAS_DRIVE[prova]) return PROVAS_DRIVE[prova];
   const m = /^C-([A-Z]{2})$/.exec(prova);
-  return m && UFS.indexOf(m[1]) >= 0 ? 'conc-' + m[1].toLowerCase() : null;
+  return m && (m[1] === 'BR' || UFS.indexOf(m[1]) >= 0) ? // BR = concursos nacionais
+    'conc-' + m[1].toLowerCase() : null;
 }
 
 /** Única função do menu EXECUTAR: monta as abas e confere a pasta de questões.
