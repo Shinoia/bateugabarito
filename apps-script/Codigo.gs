@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0028';
-const VERSAO_SITE = '0055';
+const VERSAO_PLANILHA = '0029';
+const VERSAO_SITE = '0056';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', ENCCEJA: 'encceja', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
@@ -32,14 +32,26 @@ const LIBERA_CADASTROS_ATE = '2027-01-31'; // quem se cadastrar até 23:59 deste
 const MIN_ATIVOS_RANKING = 1000; // o Quadro de honra só aparece com mais que isso
 const DIAS_ATIVO = 30;          // ativo = usou o site nos últimos 30 dias
 const LINHAS_ENTRE_CONTATOS = 3; // linhas em branco entre uma mensagem e outra
-const ABAS_PROVA_OK = /^(ENEM|ENCCEJA|FUVEST|UNICAMP|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE|C-(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO|BR))$/;
+const ABAS_PROVA_OK = /^(ENEM|ENCCEJA|FUVEST|UNICAMP|PM|BANCOS|BACEN|AGU|RECEITA|INSS|SAUDE|C-(AC|AL|AP|AM|BA|CE|DF|ES|GO|MA|MT|MS|MG|PA|PB|PR|PE|PI|RJ|RN|RS|RO|RR|SC|SP|SE|TO|BR)|P-[A-Z0-9]{2,20})$/;
 
 /** Nome base dos arquivos da prova no Drive (null = prova desconhecida). */
 function provaDrive_(prova) {
   if (PROVAS_DRIVE[prova]) return PROVAS_DRIVE[prova];
+  // Prova nova (Enade, residência...): P-ENADE usa prova-enade-parte-001.json e só vale se config-prova-enade.json estiver na pasta
+  if (/^P-[A-Z0-9]{2,20}$/.test(prova)) return provaNaPasta_(prova) ? 'prova-' + prova.slice(2).toLowerCase() : null;
   const m = /^C-([A-Z]{2})$/.exec(prova);
   return m && (m[1] === 'BR' || UFS.indexOf(m[1]) >= 0) ? // BR = concursos nacionais
     'conc-' + m[1].toLowerCase() : null;
+}
+
+/** A prova nova está na configuração do Drive? Se não achar, relê a pasta no máximo 1 vez a cada 5 minutos. */
+function provaNaPasta_(prova) {
+  if ((config_().amostra || {})[prova]) return true;
+  const cache = CacheService.getScriptCache();
+  if (cache.get('releu-config')) return false;
+  cache.put('releu-config', '1', 300);
+  cache.remove('config');
+  return !!(config_().amostra || {})[prova];
 }
 
 /** Única função do menu EXECUTAR: monta as abas e confere a pasta de questões.
@@ -432,7 +444,7 @@ function pasta_() {
 function lerArquivo_(nome) {
   // concursos (um .zip por estado, ex.: conc-mg.zip) e Encceja (encceja.zip) vêm em .zip com as partes;
   // o .zip mais novo vale mais que arquivos soltos antigos
-  const m = /^(conc-[a-z]{2}|encceja)-parte-\d+\.json$/.exec(nome);
+  const m = /^(conc-[a-z]{2}|encceja|prova-[a-z0-9]+)-parte-\d+\.json$/.exec(nome);
   if (m) {
     const z = pasta_().getFilesByName(m[1] + '.zip');
     let zip = null;
@@ -456,7 +468,7 @@ function config_() {
   const it = pasta_().getFiles();
   while (it.hasNext()) {
     const f = it.next();
-    if (!/^config(-[a-z-]+)?\.json$/.test(f.getName())) continue;
+    if (!/^config(-[a-z0-9-]+)?\.json$/.test(f.getName())) continue;
     const c = JSON.parse(f.getBlob().getDataAsString('UTF-8'));
     if (c.porParte) cfg.porParte = c.porParte;
     Object.keys(c.amostra || {}).forEach(function (k) { cfg.amostra[k] = c.amostra[k]; });
@@ -595,7 +607,7 @@ function salvar_(ss, d) {
   if (!quem) return { ok: false, erro: 'Faça login de novo.' };
   if (quem.comoPor) return { ok: true, soLeitura: true }; // SUPREME vendo como: não mexe no progresso do aluno
   const grupo = String(d.grupo || '').toUpperCase();
-  if (!ABAS_PROVA_OK.test(grupo)) return { ok: false, erro: 'Prova desconhecida.' };
+  if (!ABAS_PROVA_OK.test(grupo) || (/^P-/.test(grupo) && !provaDrive_(grupo))) return { ok: false, erro: 'Prova desconhecida.' };
   const sh = abaProva_(ss, grupo);
   const ac = Number(d.acertos) || 0, er = Number(d.erros) || 0, resp = ac + er;
   const pct = resp ? Math.round((ac / resp) * 100) : 0;
@@ -887,7 +899,7 @@ function professor_(ss, d) {
   if (op === 'criar') {
     const nome = String(d.nome || '').trim().slice(0, 60);
     if (nome.length < 2) return { ok: false, erro: 'Dê um nome para a sala.' };
-    const qs = (d.questoes || []).map(String).filter(function (q) { return /^(ENEM|ENCCEJA|FUVEST|UNICAMP|C-[A-Z]{2}):\d+$/.test(q) && !!provaDrive_(q.split(':')[0]); })
+    const qs = (d.questoes || []).map(String).filter(function (q) { return /^(ENEM|ENCCEJA|FUVEST|UNICAMP|C-[A-Z]{2}|P-[A-Z0-9]{2,20}):\d+$/.test(q) && !!provaDrive_(q.split(':')[0]); })
       .filter(function (q, i, a) { return a.indexOf(q) === i; });
     if (!qs.length) return { ok: false, erro: 'Escolha as questões da sala.' };
     if (qs.length > MAX_QUESTOES_SALA) return { ok: false, erro: 'Máximo de ' + MAX_QUESTOES_SALA + ' questões por sala.' };

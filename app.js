@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0055';
+const VERSAO_SITE = '0056';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -48,6 +48,7 @@ function md(t) {
   let h = esc(t);
   h = h.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, s) => `<img src="${esc(url(s))}" alt="${/^Texto da imagem: /.test(alt) ? alt : 'Imagem da questão'}" loading="lazy" title="Toque para ampliar">`);
   h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  h = h.replace(/(^|\n)\s*-{3,}\s*(?=\n|$)/g, '$1\n').replace(/^\s+|\s+$/g, '');
   h = h.replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>');
   return '<p>' + h + '</p>';
 }
