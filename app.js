@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0054';
+const VERSAO_SITE = '0055';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -588,11 +588,15 @@ async function iniciaHome() {
 // ====== UMA QUESTÃO NA TELA (PROVÃO e salas) ======
 function credenciais() { const s = sessao.get(); return s ? { nick: s.nick, codigo: s.codigo, ...(s.como ? { como: s.como.nick } : {}) } : {}; }
 
+// Matérias válidas dos concursos: o que não está aqui (título de texto, capa de prova) não vira etiqueta
+const MATERIAS = new Set(["Administração", "Administração Pública", "Arquitetura e Urbanismo", "Arquivologia", "Artes", "Atualidades", "Atualidades do Mercado Financeiro", "Auditoria", "Bancos de Dados", "Biblioteconomia", "Biologia", "Biologia e Genética", "Ciência de Dados", "Comunicação Social", "Conhecimentos Bancários", "Conhecimentos Básicos", "Conhecimentos Complementares", "Conhecimentos Específicos", "Conhecimentos Gerais", "Conhecimentos Pedagógicos", "Conhecimentos de Informática", "Contabilidade", "Criminologia", "Criminologia e Criminalística", "Direito", "Direito Administrativo", "Direito Agrário", "Direito Ambiental", "Direito Civil", "Direito Civil e Processual Civil", "Direito Constitucional", "Direito Constitucional e Administrativo", "Direito Eleitoral", "Direito Empresarial", "Direito Financeiro", "Direito Internacional", "Direito Penal", "Direito Penal Militar", "Direito Penal e Processual Penal", "Direito Previdenciário", "Direito Processual", "Direito Processual Civil", "Direito Processual Penal", "Direito Processual Penal Militar", "Direito Processual do Trabalho", "Direito Tributário", "Direito da Criança e do Adolescente", "Direito do Consumidor", "Direito do Trabalho", "Direitos Humanos", "Direitos da Pessoa com Deficiência", "Economia", "Economia e Finanças", "Educação Física", "Elétrica e Instrumentação", "Enfermagem", "Engenharia", "Engenharia de Software", "Ensino Religioso", "Estatística", "Estatística e Econometria", "Farmácia", "Finanças", "Fisioterapia", "Fundamentos de Segurança do Trabalho", "Física", "Geografia", "Geologia e Cartografia", "Geologia e Geofísica", "Gestão de Pessoas", "Gestão em TI", "História", "História e Geografia", "Informática", "Infraestrutura em TI", "Legislação", "Legislação Aplicada", "Legislação Especial", "Legislação aplicada aos CORREIOS", "Legislação de Trânsito", "Literatura", "Logística e Transportes", "Língua Espanhola", "Língua Inglesa", "Língua Portuguesa", "Macroeconomia", "Matemática", "Matemática Financeira", "Mecânica e Inspeção", "Medicina", "Medicina Legal", "Meio Ambiente", "Microeconomia", "Música", "Noções de Direito", "Noções de Informática", "Noções de Lógica e Estatística", "Odontologia", "Operação e Processos", "Orçamento e Finanças Públicas", "Pedagogia", "Políticas Públicas", "Primeiros Socorros", "Probabilidade e Estatística", "Psicologia", "Química", "Raciocínio Lógico", "Raciocínio Lógico e Matemático", "SUS", "Segurança da Informação", "Sistema Financeiro Nacional", "Sociologia", "Sustentabilidade", "Tecnologia da Informação", "Vendas e Negociação", "Vigilância Sanitária", "Ética e Filosofia"]);
+const etiqueta = (t, q) => (!t || t === '—' || (q.orgao && !MATERIAS.has(t)) ? '' : t);
+
 /** Mostra a questão q em box. o: {prova, pos, extra, tags, rolar, aoResponder(certo), aoPular, aoProxima} */
 function mostraQuestao(box, q, o) {
   const digitar = q.tipo === 'digitar';
   box.innerHTML = `
-    <div class="cab"><span class="tag">${esc(q.area)}</span>${q.disc !== q.area ? `<span class="tag">${esc(q.disc)}</span>` : ''}
+    <div class="cab">${[...new Set([q.area, q.disc].map((t) => etiqueta(t, q)).filter(Boolean))].map((t) => `<span class="tag">${esc(t)}</span>`).join('')}
       <span class="tag">${esc(q.orgao || o.prova)} ${q.ano}</span>${digitar ? '<span class="tag adapt">adaptada</span>' : ''}${(o.tags || []).join('')}</div>
     <div class="ctx">${md(q.ctx)}</div>
     ${q.intro ? `<div class="intro">${md(q.intro)}</div>` : ''}
@@ -868,7 +872,7 @@ async function iniciaProvao(chave) {
 
   const cacheQ = {};
   function buscaQuestao(i) {
-    if (!cacheQ[i]) cacheQ[i] = api({ acao: 'questao', prova: chave, pos: i, ...credenciais() }).then((r) => { if (!r.ok) delete cacheQ[i]; return r; });
+    if (!cacheQ[i]) cacheQ[i] = api({ acao: 'questao', prova: chave, pos: i, ...credenciais() }).then((r) => { if (!r.ok) delete cacheQ[i]; else if (r.q && /^C-/.test(chave)) { r.q.area = idx.areas[i]; r.q.disc = idx.discs[i]; } return r; });
     return cacheQ[i];
   }
 
@@ -996,7 +1000,7 @@ async function iniciaConcursos() {
   const qtd = (uf) => (lista[uf] && lista[uf].total) || 0;
 
   function escolhe() {
-    tit.textContent = 'Concursos por estado';
+    tit.textContent = 'Concursos nacionais e por estado';
     $('#provao').innerHTML = '';
     box.innerHTML = `<p class="muted">${qtd('BR') ? 'Escolha os concursos nacionais ou o seu estado.' : 'Escolha o estado em que você quer estudar.'} Dá para trocar quando quiser.</p>
       <div class="estados" role="list">${Object.keys(LOCAIS).filter((uf) => uf !== 'BR' || qtd('BR')).map((uf) => `
@@ -1194,7 +1198,7 @@ async function iniciaProfessor() {
       const resumo = String(q.ctx || '').replace(/!\[[^\]]*\]\([^)]*\)/g, '[imagem] ').replace(/\*\*/g, '').slice(0, 220);
       return `<div class="lq" data-k="${k}">
         <label class="lq-cab"><input type="checkbox" class="lq-usar" ${escolhidas.has(k) ? 'checked' : ''}>
-          <span><b>Questão ${q.num}</b> · ${esc(q.disc || q.area)}${q.tipo === 'digitar' ? ' · adaptada' : ''}</span></label>
+          <span><b>Questão ${q.num}</b> · ${esc(etiqueta(q.disc, q) || etiqueta(q.area, q) || 'Outros assuntos')}${q.tipo === 'digitar' ? ' · adaptada' : ''}</span></label>
         <p class="lq-resumo">${esc(resumo)}${String(q.ctx || '').length > 220 ? '…' : ''}</p>
         <button class="link lq-ler">Ler questão completa</button>
         <div class="lq-full" hidden>
