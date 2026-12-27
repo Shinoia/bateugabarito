@@ -458,7 +458,9 @@ html[data-bv][data-fonte="3"]{font-size:165%}
 @media (max-width:640px){.barra:has(#f-cat){position:static}}
 .questao{overflow-wrap:anywhere}.questao sub,.questao sup{line-height:0;font-size:.75em}
 footer .direitos{margin:6px 0 2px;font-size:.78rem;opacity:.8}
-@media (max-width:380px){header nav{display:flex;gap:6px 10px;flex-wrap:wrap}header nav a{font-size:.72rem;margin-right:0}}
+@media (max-width:900px){header nav{display:flex;flex-wrap:wrap;gap:8px 14px;width:100%;min-width:0;white-space:normal;overflow:visible}header nav a{margin:0}}
+@media (max-width:360px){body.home .folha{padding:14px 18px}body.home .folha-bolas{gap:5px}body.home .folha-bolas i{width:15px;height:15px}.folhas{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:380px){header nav{gap:6px 10px}header nav a{font-size:.72rem}}
 /* imagem da questão ampliada */
 .ctx img,.intro img{cursor:zoom-in}
 .zoom{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000}
