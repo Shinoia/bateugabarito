@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0057';
+const VERSAO_SITE = '0058';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -45,9 +45,11 @@ const ls = {
   del(k) { try { localStorage.removeItem('bg_' + k); } catch (e) { /* idem */ } },
 };
 
+// as imagens das questões ficam em WebP; os arquivos do Drive ainda citam .png e .jpg
+const urlImg = (s) => url(String(s).replace(/^(\.?\/?img\/.+)\.(png|jpe?g)$/, '$1.webp'));
 function md(t) {
   let h = esc(t);
-  h = h.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, s) => `<img src="${esc(url(s))}" alt="${/^Texto da imagem: /.test(alt) ? alt : 'Imagem da questão'}" loading="lazy" title="Toque para ampliar">`);
+  h = h.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, s) => `<img src="${esc(urlImg(s))}" alt="${/^Texto da imagem: /.test(alt) ? alt : 'Imagem da questão'}" loading="lazy" title="Toque para ampliar">`);
   h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
   h = h.replace(/(^|\n)\s*-{3,}\s*(?=\n|$)/g, '$1\n').replace(/^\s+|\s+$/g, '');
   h = h.replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>');
@@ -616,7 +618,7 @@ function mostraQuestao(box, q, o) {
     const v = o.revisao;
     $b('.resp').innerHTML = (v.tipo === 'digitar' ? `<p class="muted">Você digitou: <b>${esc(v.escolha)}</b></p>` : '') +
       '<div class="alts">' + q.alts.map((a) => `
-      <button class="alt${a.l === v.c ? ' certa' : ''}${v.tipo === 'letra' && a.l === v.escolha && !v.certo ? ' errada' : ''}" disabled><b>${a.l}</b><span>${a.img ? `<img src="${esc(url(a.img))}" alt="Alternativa ${a.l}">` : ''}${a.t ? md(a.t) : ''}</span></button>`).join('') + '</div>';
+      <button class="alt${a.l === v.c ? ' certa' : ''}${v.tipo === 'letra' && a.l === v.escolha && !v.certo ? ' errada' : ''}" disabled><b>${a.l}</b><span>${a.img ? `<img src="${esc(urlImg(a.img))}" alt="Alternativa ${a.l}">` : ''}${a.t ? md(a.t) : ''}</span></button>`).join('') + '</div>';
     $b('.feed').innerHTML = `<div class="${v.certo ? 'ok' : 'ruim'}">${v.certo ? '✔ Você acertou.' : '✘ Você errou.'} ${v.texto}</div>`;
     if (o.aoPular) $b('.pular').hidden = true;
     $b('.prox').hidden = false;
@@ -638,7 +640,7 @@ function mostraQuestao(box, q, o) {
   }
   function alternativas() {
     $b('.resp').innerHTML = '<div class="alts">' + q.alts.map((a) => `
-      <button class="alt" data-l="${a.l}"><b>${a.l}</b><span>${a.img ? `<img src="${esc(url(a.img))}" alt="Alternativa ${a.l}">` : ''}${a.t ? md(a.t) : ''}</span></button>`).join('') + '</div>';
+      <button class="alt" data-l="${a.l}"><b>${a.l}</b><span>${a.img ? `<img src="${esc(urlImg(a.img))}" alt="Alternativa ${a.l}">` : ''}${a.t ? md(a.t) : ''}</span></button>`).join('') + '</div>';
     const botoes = box.querySelectorAll('.alt');
     botoes.forEach((b) => {
       b.onclick = async () => {
@@ -1205,7 +1207,7 @@ async function iniciaProfessor() {
         <button class="link lq-ler">Ler questão completa</button>
         <div class="lq-full" hidden>
           <div class="ctx">${md(q.ctx)}</div>${q.intro ? `<div class="intro">${md(q.intro)}</div>` : ''}
-          <div class="alts">${q.alts.map((a) => `<div class="alt${a.l === q.c ? ' certa' : ''}"><b>${a.l}</b><span>${a.img ? `<img src="${esc(url(a.img))}" alt="">` : ''}${a.t ? md(a.t) : ''}</span></div>`).join('')}</div>
+          <div class="alts">${q.alts.map((a) => `<div class="alt${a.l === q.c ? ' certa' : ''}"><b>${a.l}</b><span>${a.img ? `<img src="${esc(urlImg(a.img))}" alt="">` : ''}${a.t ? md(a.t) : ''}</span></div>`).join('')}</div>
           <small class="fonte">Gabarito: ${q.c} · Fonte: ${esc(q.fonte)}</small>
         </div></div>`;
     }).join('');
