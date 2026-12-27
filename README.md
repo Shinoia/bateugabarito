@@ -41,6 +41,6 @@ Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou banc
 
 Total de questões: atualizado sozinho por `ferramentas/totais.py` a cada commit (`git config core.hooksPath ferramentas/hooks`).
 
-Versão: site 0052 · planilha 0027
+Versão: site 0053 · planilha 0027
 
 Créditos: SHINO @CQCFODA

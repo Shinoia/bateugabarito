@@ -1,0 +1,53 @@
+"""Junta as questões novas em Concursos Nacionais (C-BR), sempre no fim. Uso: python3 exporta.py  (lê saida/q.json; índice de partida = HEAD do repo)"""
+import json,re,os,shutil,subprocess,hashlib,random,unicodedata,collections
+from PIL import Image
+RP='/root/sites/bateugabarito';S='drive';shutil.rmtree(S,ignore_errors=True);os.makedirs(S)
+META={ # nome: (órgão, cargo, ano, banca, categoria)
+'bacen-2024-bas':('Banco Central','Analista (conhecimentos básicos)',2024,'CEBRASPE','Bancos'),
+'bacen-2024-eco':('Banco Central','Analista: Economia e Finanças',2024,'CEBRASPE','Bancos'),
+'bacen-2024-ti':('Banco Central','Analista: Tecnologia da Informação',2024,'CEBRASPE','Bancos'),
+'inss-2022-bas':('INSS','Técnico do Seguro Social (básicos)',2022,'CEBRASPE','Governo Federal'),
+'inss-2022-esp':('INSS','Técnico do Seguro Social (específicos)',2022,'CEBRASPE','Governo Federal'),
+'bb-2022-a':('Banco do Brasil','Escriturário: Agente Comercial',2022,'CESGRANRIO','Bancos'),
+'bb-2022-b':('Banco do Brasil','Escriturário: Agente Comercial',2022,'CESGRANRIO','Bancos'),
+'bb-2022-c':('Banco do Brasil','Escriturário: Agente Comercial',2022,'CESGRANRIO','Bancos'),
+'bb-2022-ti':('Banco do Brasil','Escriturário: Agente de Tecnologia',2022,'CESGRANRIO','Bancos'),
+'bb-2021-ti':('Banco do Brasil','Escriturário: Agente de Tecnologia',2021,'CESGRANRIO','Bancos')}
+PROVA={'bb-2022-a':' (prova A)','bb-2022-b':' (prova B)','bb-2022-c':' (prova C)'}
+Q=[q for q in json.load(open('saida/q.json')) if not q['flags']]
+try: base=json.loads(subprocess.run(['git','-C',RP,'show','HEAD:dados/concursos/br/indice.json'],capture_output=True,text=True,check=True).stdout)
+except Exception: base={'prova':'C-BR','titulo':'Concursos Nacionais','uf':'BR','porParte':100,**{k:[] for k in('ids','areas','discs','orgaos','cats','anoQ')}}
+na=lambda t:unicodedata.normalize('NFD',t).encode('ascii','ignore').decode().lower()
+feitas={};tot=0
+def img(p,pid):
+    global tot
+    if p in feitas: return feitas[p]
+    dest=f'img/concursos/br/{pid}';os.makedirs(f'{RP}/{dest}',exist_ok=True);n=os.path.basename(p)[:-4];im=Image.open('saida/'+p).convert('RGB')
+    if im.width>1100: im=im.resize((1100,round(im.height*1100/im.width)),Image.LANCZOS)
+    c=max(im.resize((60,60)).getdata(),key=lambda c:max(c)-min(c));cor=max(c)-min(c)>40;f=f'{dest}/{n}.png'
+    (im.quantize(64) if cor else im.convert('L').quantize(12)).save(f'{RP}/{f}',optimize=True);tot+=os.path.getsize(f'{RP}/{f}');feitas[p]=f;return f
+L=[];vis=set(base['ids']);rep=set()
+for q in Q:
+    org,cargo,ano,banca,cat=META[q['nome']];pid=hashlib.md5(q['nome'].encode()).hexdigest()[:8];i=f"C-BR-{pid}-{q['num']}"
+    if i in vis: continue
+    k=re.sub(r'\W','',na(re.sub(r'\]\(.*?\)','',q['ctx'])+''.join(a['t'] for a in q['alts'])))
+    if k in rep: print('repetida',q['nome'],q['num']);continue
+    rep.add(k)
+    ctx=re.sub(r'(!\[[^\]]*\])\((.*?)\)',lambda m:f'{m[1]}({img(m[2],pid)})',q['ctx'])
+    L.append({'id':i,'ano':ano,'num':q['num'],'area':q['disc'],'disc':q['disc'],'ctx':ctx,'intro':'','alts':q['alts'],'c':q['c'],'fonte':f"{org} {ano} · {banca} · {cargo}{PROVA.get(q['nome'],'')}, questão {q['num']}",'orgao':f'{org} · {cargo}','cat':cat})
+n0=len(base['ids']);ini=-(-n0//100)*100;vaga=ini-n0
+for k,f in(('ids',lambda q:q['id']),('areas',lambda q:q['area']),('discs',lambda q:q['disc']),('orgaos',lambda q:q['orgao']),('cats',lambda q:q['cat']),('anoQ',lambda q:q['ano'])):
+    base[k]+=[{'ids':'','anoQ':0}.get(k,'—')]*vaga+[f(q) for q in L]
+base['total']=len(base['ids']);base['anos']=sorted(set(base['anoQ'])-{0})
+if not base.get('amostra'):
+    random.seed('BR');am=[]
+    for org in('INSS','Banco do Brasil','Banco Central','Banco do Brasil','INSS'):
+        c=[j for j,q in enumerate(L) if q['orgao'].startswith(org) and '![' not in q['ctx'] and '**' not in q['ctx'] and 'Tecnologia' not in q['orgao'] and 80<len(q['ctx'])<420 and j not in am];am.append(random.choice(c))
+    base['amostra']=sorted(am);json.dump({'porParte':100,'amostra':{'C-BR':base['amostra']}},open(f'{S}/config-conc-br.json','w'))
+    for j in base['amostra']: print('amostra',j,L[j]['fonte'],'|',L[j]['ctx'][-160:].replace('\n',' '))
+os.makedirs(f'{RP}/dados/concursos/br',exist_ok=True);json.dump(base,open(f'{RP}/dados/concursos/br/indice.json','w'),ensure_ascii=False,separators=(',',':'))
+for p in range(0,len(L),100): json.dump(L[p:p+100],open(f'{S}/conc-br-parte-{(ini+p)//100+1:03d}.json','w'),ensure_ascii=False,separators=(',',':'))
+E=json.load(open(f'{RP}/dados/concursos/estados.json'));val=[i for i in base['ids'] if i];E['BR']={'total':len(val),'concursos':len({i.rsplit('-',1)[0] for i in val}),'atalhos':[]}
+json.dump(E,open(f'{RP}/dados/concursos/estados.json','w'),ensure_ascii=False,indent=0)
+json.dump(L,open('saida/final.json','w'),ensure_ascii=False)
+print(len(L),'novas; total',len(val),'posições',base['total'],'img MB',round(tot/1e6,1),collections.Counter(q['orgao'] for q in L))

@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0052';
+const VERSAO_SITE = '0053';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -21,10 +21,11 @@ const ESTADOS = { AC: 'Acre', AL: 'Alagoas', AP: 'Amapá', AM: 'Amazonas', BA: '
   ES: 'Espírito Santo', GO: 'Goiás', MA: 'Maranhão', MT: 'Mato Grosso', MS: 'Mato Grosso do Sul', MG: 'Minas Gerais', PA: 'Pará',
   PB: 'Paraíba', PR: 'Paraná', PE: 'Pernambuco', PI: 'Piauí', RJ: 'Rio de Janeiro', RN: 'Rio Grande do Norte', RS: 'Rio Grande do Sul',
   RO: 'Rondônia', RR: 'Roraima', SC: 'Santa Catarina', SP: 'São Paulo', SE: 'Sergipe', TO: 'Tocantins' };
+const LOCAIS = { BR: 'Nacionais', ...ESTADOS }; // C-BR: concursos nacionais (Banco do Brasil, INSS...)
 function provaInfo(chave) {
   if (PROVAS[chave]) return PROVAS[chave];
   const m = /^C-([A-Z]{2})$/.exec(chave);
-  return m && ESTADOS[m[1]] ? { titulo: 'Concursos ' + m[1], pasta: 'concursos/' + m[1].toLowerCase(), uf: m[1] } : null;
+  return m && LOCAIS[m[1]] ? { titulo: 'Concursos ' + (m[1] === 'BR' ? 'Nacionais' : m[1]), pasta: 'concursos/' + m[1].toLowerCase(), uf: m[1] } : null;
 }
 // órgão -> aba da planilha (página Concursos)
 const GRUPO_ORGAO = {
@@ -997,26 +998,27 @@ async function iniciaConcursos() {
   function escolhe() {
     tit.textContent = 'Concursos por estado';
     $('#provao').innerHTML = '';
-    box.innerHTML = `<p class="muted">Escolha o estado em que você quer estudar. Dá para trocar quando quiser.</p>
-      <div class="estados" role="list">${Object.keys(ESTADOS).map((uf) => `
+    box.innerHTML = `<p class="muted">${qtd('BR') ? 'Escolha os concursos nacionais ou o seu estado.' : 'Escolha o estado em que você quer estudar.'} Dá para trocar quando quiser.</p>
+      <div class="estados" role="list">${Object.keys(LOCAIS).filter((uf) => uf !== 'BR' || qtd('BR')).map((uf) => `
         <button class="estado${qtd(uf) ? '' : ' vazio-uf'}" data-uf="${uf}" role="listitem">
-          <b>${uf}</b><span>${esc(ESTADOS[uf])}</span><small>${qtd(uf) ? qtd(uf).toLocaleString('pt-BR') + ' questões' : 'em preparação'}</small></button>`).join('')}</div>`;
+          <b>${uf}</b><span>${esc(LOCAIS[uf])}</span><small>${qtd(uf) ? qtd(uf).toLocaleString('pt-BR') + ' questões' : 'em preparação'}</small></button>`).join('')}</div>`;
     box.querySelectorAll('[data-uf]').forEach((b) => { b.onclick = () => usa(b.dataset.uf, true); });
     montaLogin(() => { const uf = ufCad() || ls.get('uf', ''); if (uf) usa(uf); });
   }
 
   async function usa(uf, salvar) {
     if (salvar && location.search) history.replaceState(null, '', location.pathname); // trocou de estado: some o órgão da URL
-    ls.set('uf', uf); menuEstado();
+    if (uf !== 'BR') { ls.set('uf', uf); menuEstado(); }
     const s = sessao.get();
-    if (salvar && s && !s.como) api({ acao: 'estado', nick: s.nick, codigo: s.codigo, uf });
-    tit.textContent = 'Concursos ' + ESTADOS[uf];
-    box.innerHTML = `<p class="estado-atual">📍 <b>${esc(ESTADOS[uf])}</b> ${lista[uf] && lista[uf].concursos ? `<span class="muted">· ${lista[uf].concursos} provas</span>` : ''}
-      <button class="link" id="troca-uf">Trocar estado</button></p>`;
+    if (salvar && uf !== 'BR' && s && !s.como) api({ acao: 'estado', nick: s.nick, codigo: s.codigo, uf });
+    tit.textContent = 'Concursos ' + LOCAIS[uf];
+    box.innerHTML = `<p class="estado-atual">📍 <b>${esc(LOCAIS[uf])}</b> ${lista[uf] && lista[uf].concursos ? `<span class="muted">· ${lista[uf].concursos} provas</span>` : ''}
+      <button class="link" id="troca-uf">${uf === 'BR' ? 'Escolher estado' : 'Trocar estado'}</button>${uf !== 'BR' && qtd('BR') ? ' <button class="link" id="vai-br">Ver nacionais</button>' : ''}</p>`;
     $('#troca-uf').onclick = escolhe;
+    if ($('#vai-br')) $('#vai-br').onclick = () => usa('BR', true);
     if (!qtd(uf)) {
       $('#provao').innerHTML = `<div class="vazio"><h2>Em preparação</h2><p>As provas de concursos deste estado (${esc(ESTADOS[uf])}) estão sendo organizadas. Volte em breve!</p></div>`;
-      montaLogin(() => usa(ls.get('uf', uf)));
+      montaLogin(() => usa(uf === 'BR' ? uf : ls.get('uf', uf)));
       return;
     }
     $('#provao').innerHTML = '<p class="muted">Carregando questões…</p>';
@@ -1026,8 +1028,8 @@ async function iniciaConcursos() {
   // Ao entrar em Concursos, o aluno logado cai sempre no estado do cadastro
   const ufCad = () => { const c = sessao.get() ? ls.get('ufcad', '') : ''; return ESTADOS[c] ? c : ''; };
   const pUf = String(new URLSearchParams(location.search).get('uf') || '').toUpperCase();
-  const uf = (ESTADOS[pUf] && pUf) || ufCad() || ls.get('uf', '');
-  if (uf && ESTADOS[uf]) usa(uf); else escolhe();
+  const uf = (LOCAIS[pUf] && (pUf !== 'BR' || qtd('BR')) && pUf) || ufCad() || ls.get('uf', '');
+  if (uf && LOCAIS[uf]) usa(uf); else escolhe();
 }
 
 // ====== CONTATO (a janela fica em contato.js) ======
@@ -1151,7 +1153,7 @@ async function iniciaProfessor() {
   const idx = {};
   let estadosConc = {};
   try { estadosConc = await (await fetch(url('dados/concursos/estados.json'), { cache: 'no-cache' })).json(); } catch (e) { estadosConc = {}; }
-  const ufsConc = Object.keys(ESTADOS).filter((uf) => estadosConc[uf] && estadosConc[uf].total);
+  const ufsConc = Object.keys(LOCAIS).filter((uf) => estadosConc[uf] && estadosConc[uf].total);
   const provasProf = ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP'].concat(ufsConc.map((uf) => 'C-' + uf));
   const carregaIdx = async (p) => {
     if (idx[p] === undefined) {
@@ -1160,7 +1162,7 @@ async function iniciaProfessor() {
     return idx[p];
   };
   for (const p of ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP']) await carregaIdx(p);
-  const nomeProva = (p) => (p.startsWith('C-') ? 'Concursos ' + ESTADOS[p.slice(2)] : p);
+  const nomeProva = (p) => (p.startsWith('C-') ? 'Concursos ' + LOCAIS[p.slice(2)] : p);
   const rotulo = (b) => `${nomeProva(b.prova)}${b.org ? ' · ' + b.org : ''}${b.cargo ? ' · ' + b.cargo : ''} ${b.ano || 'todos os anos'}${b.area ? ' · ' + b.area : ''}`;
   const orgDe = (o) => String(o).split(' · ')[0];
   const orgsDe = (ix) => (ix ? ix.orgaos || (ix.prova === 'ENCCEJA' ? ix.cats : null) : null); // no Encceja, o filtro de órgão vira nível
