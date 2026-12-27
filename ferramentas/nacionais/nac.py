@@ -1,7 +1,7 @@
 """Concursos nacionais: Cebraspe (certo/errado) e Cesgranrio (A a E). Uso: python3 nac.py [filtro]"""
 import pymupdf,re,os,json,sys,subprocess,shutil,collections
 sys.path.insert(0,'/home/claude/novas');from conv import ruimchr,simples,une
-R=pymupdf.Rect;OUT='saida';TIPO=['ce'];INI=[1]
+R=pymupdf.Rect;OUT='saida';TIPO=['ce'];MARCA=[False];INI=[1]
 RUIM=re.compile(ruimchr.pattern.replace('^','^§$|{}µ√°•➢✓○∙∪',1) if False else ruimchr.pattern)
 def fontesimb(d):
     C=collections.defaultdict(list)
@@ -21,7 +21,7 @@ def linhas(pg,tipo):
             if not t.strip(): continue
             if abs(l['dir'][0])<.9: continue
             b0=l['bbox']
-            if b0[1]<(43 if tipo=='ce' else 68) or b0[1]>(806 if tipo=='ce' else 780): continue
+            if b0[1]<{'ce':43,'cg':68,'ia':38}[tipo] or b0[1]>{'ce':806,'cg':780,'ia':796}[tipo]: continue
             sp=[]
             for s in l['spans']:
                 if sp and sp[-1][3] and s['bbox'][0]-sp[-1][3][2]>1.3 and not sp[-1][0].endswith(' ') and not s['text'].startswith(' '): sp[-1][0]+=' '
@@ -65,6 +65,7 @@ def comfig(pg,pn,L):
         if r.width<24 or r.height<14 or r.width>W*.8 and r.height<30: continue
         if pg.rect.height-r.y1<90 and r.x0>470 and 30<r.width<90 and r.height<60: continue   # seta Continua
         dn=[l for l in L if r.y0-3<=l['ym']<=r.y1+3 and l['x0']>=r.x0-6 and l['x1']<=r.x1+6 and not (l['ym']-r.y0<7 and len(l['t'])>15 and l['x0']<W*.2)]
+        if r.height<40 and any(re.match(r'Quest.{1,3}es de \d',l['t']) and R(l['b']).intersects(r) for l in L): continue
         if r.height<24 and dn: continue
         F.append((r,dn))
     for r,dn in F:
@@ -122,6 +123,9 @@ def recorte(d,partes,nome):
     I=[]
     for pn,r in partes:
         pm=d[pn].get_pixmap(clip=R(r)&d[pn].rect,dpi=165);im=Image.frombytes('RGB',(pm.width,pm.height),pm.samples)
+        if MARCA[0]:
+            import numpy as np
+            a=np.array(im);z=a.astype(int);k=(abs(z[...,0]-z[...,1])<3)&(abs(z[...,1]-z[...,2])<3)&(z[...,0]>163)&(z[...,0]<180);a[k]=255;im=Image.fromarray(a)
         bb=ImageChops.difference(im,Image.new('RGB',im.size,'white')).convert('L').point(lambda v:255 if v>40 else 0).getbbox()
         if bb and bb[3]-bb[1]>10: I.append(im.crop((max(0,bb[0]-8),max(0,bb[1]-6),min(im.width,bb[2]+8),min(im.height,bb[3]+8))))
     if not I: return None
@@ -263,33 +267,52 @@ def materia(cmd,geral):
         if max(n)[0]: return max(n)[2]
     return geral
 # ---------------------------------------------------------------- Cesgranrio
-SEC=re.compile(r'^(LÍNGUA|MATEMÁTICA|ATUALIDADES|CONHECIMENTOS|PROBABILIDADE|TECNOLOGIA|VENDAS|DO MERCADO|DE INFORM|INFORMÁTICA|RACIOCÍNIO|NEGOCIAÇÃO)')
+SEC=re.compile(r'^(EIXO \d|NOÇÕES|REALIDADE|LÍNGUA|MATEMÁTICA|ATUALIDADES|CONHECIMENTOS|PROBABILIDADE|TECNOLOGIA|VENDAS|DO MERCADO|DE INFORM|INFORMÁTICA|RACIOCÍNIO|NEGOCIAÇÃO)')
 def cesgranrio(nome):
+    ia=nome.startswith('cor');ti='ia' if ia else 'cg'
     d=pymupdf.open(f'pdf/{nome}.pdf');T=[]
     for pn,pg in enumerate(d):
-        L,larga=linhas(pg,'cg')
+        if ia and re.search(r'Aguarde\s+a\s+autoriza',pg.get_text()): continue
+        L,larga=linhas(pg,ti)
         L=comfig(pg,pn,L)
         T+=L
-    # começa em LÍNGUA PORTUGUESA (depois da capa)
-    ini=next(i for i,l in enumerate(T) if l['p']>0 and l['t'] and re.fullmatch(r'LÍNGUA PORTUGUESA',l['t']));T=T[ini:]
+    NQ=(lambda l:re.match(r'QUESTÃO (\d{1,2})\b',l['t'])) if ia else (lambda l:re.fullmatch(r'(\d{1,2})',l['t']))
+    neg_=lambda l:not l.get('fig') and all(z[1] for z in l['sp'] if z[0].strip())
+    q1=next(i for i,l in enumerate(T) if l['p']>0 and NQ(l) and int(NQ(l)[1])==1 and neg_(l))
+    if ia: ini=next((i for i in range(q1,-1,-1) if T[i]['p']==T[q1]['p'] and re.match(r'Quest.{1,3}es de 1 ',T[i]['t'])),q1);ini=max(0,ini-1)
+    else: ini=next((i for i in range(q1) if T[i]['p']>0 and re.fullmatch('LÍNGUA PORTUGUESA',T[i]['t'])),q1)
+    T=T[ini:]
     W=d[0].rect.width;lim={0:(22,W/2-1),1:(W/2+1,W-20)}
-    disc='';sec=[];qs=[];q=None;esper=1;textosec={}
-    for l in T:
+    disc='Língua Portuguesa' if ia else '';com=[];cc=None;sec=[];qs=[];q=None;esper=1;textosec={}
+    for i,l in enumerate(T):
         t=l['t']
+        if ia:
+            if re.fullmatch(r'Área livre',t) or re.match(r'Quest.{1,3}es de \d+ a \d+',t): continue
+            if i+1<len(T) and re.match(r'Quest.{1,3}es de \d+ a \d+',T[i+1]['t']) and len(t)<80: disc=t.title() if t.isupper() else t;disc=re.sub(r'\b(De|Da|Do|E|Em)\b',lambda m:m[0].lower(),disc);cc=None;q=None;continue
+            m=re.match(r'Texto.{0,8} para responder.{0,12} quest\S+ (?:de )?(\d+)(?:,.*)? (a|e) (\d+)',t)
+            if m: cc={'r':range(int(m[1]),int(m[3])+1),'L':[]};com.append(cc);q=None;continue
+            if cc is not None and not NQ(l): cc['L'].append(l);continue
+        elif re.match(r'(QUESTÃO DISSERTATIVA|REDAÇÃO$)',t): break
         if l.get('fig'):
             (textosec.setdefault(disc,[]) if q is None else q['L']).append(l);continue
         if re.fullmatch(r'(RASCUNHO|R|A|S|C|U|N|H|O|Continua|BANCO DO BRASIL)',t) and (max(s[2] for s in l['sp'])>12 or t in('Continua','RASCUNHO','BANCO DO BRASIL')): continue
         neg=all(s[1] for s in l['sp'] if s[0].strip())
-        m=re.fullmatch(r'(\d{1,2})',t)
+        m=NQ(l)
         if m and neg and int(m[1])==esper: 
-            q={'n':esper,'L':[],'disc':disc};qs.append(q);esper+=1;continue
+            q={'n':esper,'L':[],'disc':disc};cc=None;qs.append(q);esper+=1;continue
         if neg and t.isupper() and SEC.match(t) and len(t)<60:
             if t in('CONHECIMENTOS BÁSICOS','CONHECIMENTOS ESPECÍFICOS'): q=None;continue
             disc=(disc+' '+t.title()).strip() if t in('DO MERCADO FINANCEIRO','DE INFORMÁTICA') else t.title();disc=re.sub(r'\b(De|Da|Do|E)\b',lambda m:m[0].lower(),disc);q=None;continue
         if q is None: textosec.setdefault(disc,[]).append(l)
         else: q['L'].append(l)
     out=[];sx={}
+    comum={}
+    for k,c in enumerate(com):
+        if c['L']:
+            tt=texto(c['L']);im=f"![Texto da imagem: {re.sub(r'[^ -~À-ú–—“”]+',' ',tt).translate(str.maketrans('','','[]()'))[:1200]}]({recorte(d,caixas(d,c['L'],lim),f'img/{nome}/t{k}.png')})"
+            for n in c['r']: comum[n]=im
     for k,L in textosec.items():
+        if ia: continue
         for l in L:
             if l.get('fig'): continue
             # número do parágrafo na margem
@@ -317,6 +340,9 @@ def cesgranrio(nome):
             else: A['E']+=q['sobra'];usa+=[];q['volta']=1
         usa=corpo+[l for z in A.values() for l in z];m=estranho(d,usa,lim)
         if q.get('volta'): m.append('continua')
+        tu=' '.join(l['t'] for l in usa)
+        if re.search('sublinhad|underlined',tu,re.I): m.append('destaque')
+        elif re.search(r'destacad|em destaque|grifad|underlined|in bold|negrito',tu,re.I) and '**' not in texto(usa,True).replace('**APENAS**','').replace('**NÃO**',''): m.append('destaque')
         if codigo(corpo): m.append('código')
         ctx=texto(corpo,True);alts=[]
         for z,x in A.items():
@@ -330,24 +356,43 @@ def cesgranrio(nome):
         if m:
             le=re.sub(r'[^ -~À-ú–—“”]+',' ',ctx+' '+' '.join(a['l']+') '+a['t'] for a in alts)).translate(str.maketrans('','','[]()*'))[:1300]
             ctx=f"![Texto da imagem: {le}]({recorte(d,caixas(d,usa,lim),f'img/{nome}/{q["n"]}.png')})";alts=[{'l':z,'t':f'Alternativa {z}','img':None} for z in 'ABCDE']
-        s=sx.get(q['disc']) or ((sob[q['n']],) if q['n'] in sob else None)
-        out.append({'nome':nome,'num':q['n'],'disc':q['disc'],'ctx':(s[0]+'\n\n---\n\n' if s else '')+ctx,'alts':alts,'mot':m,'gmot':[],'pre':[],'cx':caixas(d,usa,lim),'flags':fl})
+        s=((comum[q['n']],) if q['n'] in comum else None) or (sx.get(q['disc'])) or ((sob[q['n']],) if q['n'] in sob else None)
+        mt=q['disc'] if not re.match('Eixo|$|Noções de Dir|Realidade',q['disc']) else materia(texto(usa),'Realidade Brasileira' if q['disc'].startswith('Real') else 'Conhecimentos Gerais' if q['disc']=='' else 'Conhecimentos Específicos')
+        out.append({'nome':nome,'num':q['n'],'disc':mt,'ctx':(s[0]+'\n\n---\n\n' if s else '')+ctx,'alts':alts,'mot':m,'gmot':[],'pre':[],'cx':caixas(d,usa,lim),'flags':fl})
     return out
 def gabcg(nome):
+    if nome.startswith('cor'):
+        _,ano,cod=nome.split('-');arq=('z2/6fb7767b/medicina-seguranca-trabalho-correios-iades-2024-gabarito.pdf' if ano=='2024' else 'z2/c8d0d825/nivel-%s-correios-iades-2017-gabarito.pdf'%('medio' if cod[0]=='2' else 'superior'))
+        t=subprocess.run(['pdftotext','-layout',arq,'-'],capture_output=True,text=True).stdout.split('\n')
+        k=next(i for i,l in enumerate(t) if cod in l and re.search('Júnior|Trabalho',l));print('  gabarito',nome,t[k].strip());g={};pr=None
+        k=next(i for i in range(k,len(t)) if re.search(r'Tipo.*[AU]',t[i]))
+        for l in t[k+1:]:
+            w=l.split()
+            if re.search('Tipo',l): break
+            if len(w)==25 and w[0] in('1','26'): pr=w
+            elif len(w)==25 and pr: g.update({int(n):('X' if c=='#' else c) for n,c in zip(pr,w)});pr=None
+        assert len(g)==50,len(g);return g
+    if nome.startswith('cnu'):
+        b,tu=nome[-2],nome[-1];t=subprocess.run(['pdftotext','-layout','z2/cnu-%s-gab.pdf'%{'m':'manha','t':'tarde'}[tu],'-'],capture_output=True,text=True).stdout
+        cad=re.search(r'GABARITO (\d)',''.join(p.get_text() for p in list(pymupdf.open(f'pdf/{nome}.pdf'))[1:4]))[1]
+        B=re.split(r'(?=BLOCO \d)',t);r=[x for x in B if x.startswith('BLOCO '+b) and re.search(r'GABARITO '+cad+r'\b',' '.join(x.split('\n')[:3]))]
+        assert len(r)==1,(nome,cad,len(r));print('  gabarito',nome,'caderno',cad,r[0].split('\n')[0].strip())
+        return {int(n):('X' if c.lower().startswith('anul') else c) for n,c in re.findall(r'(?<!\d)(\d{1,2})\s*-\s*([A-E]\b|Anulada|ANULADA)',r[0])}
     ano=nome.split('-')[1];s=subprocess.run(['pdftotext','-layout','pdf/bb-2021-gab.pdf' if ano=='2021' else f'pdf/{nome}-gab.pdf','-'],capture_output=True,text=True).stdout
+    if nome in('bb-2021-a','bb-2021-b','bb-2021-c'): s=subprocess.run(['pdftotext','-layout',f'pdf/{nome}-gab.pdf','-'],capture_output=True,text=True).stdout
     alvo={'a':'Prova A','b':'Prova B','c':'Prova C','ti':'Agente de Tecnologia'}[nome.split('-')[2]]
     cad=re.search(r'GABARITO (\d)',''.join(p.get_text() for p in list(pymupdf.open(f'pdf/{nome}.pdf'))[1:4]))[1]
     B=re.split(r'(?=BANCO DO BRASIL - )',s);r=[b for b in B if re.search(r'GABARITO '+cad+r'\b',b) and re.search(r'(?i)'+alvo+r'\b',b.split('\n')[0])]
     assert len(r)==1,(nome,cad,[x[:120] for x in r]);print('  gabarito',nome,'caderno',cad,'|',r[0].split('\n')[0].strip())
     return {int(n):('X' if c.lower().startswith('anul') else c) for n,c in re.findall(r'(?<!\d)(\d{1,2})\s*-\s*([A-E]\b|Anulada|ANULADA)',r[0])}
-SEMGAB={'bb-2021-a','bb-2021-b','bb-2021-c'} # o gabarito baixado só tem Agente de Tecnologia
+SEMGAB=set()
 if __name__=='__main__':
     FILTRO=sys.argv[1] if len(sys.argv)>1 else ''
     shutil.rmtree(OUT,ignore_errors=True);tot=[]
     for f in sorted(os.listdir('pdf')):
         n=f[:-4]
         if FILTRO and not re.search(FILTRO,n) or n.endswith('gab') or n in SEMGAB: continue
-        cg=n.startswith('bb');TIPO[0]='cg' if cg else 'ce';g=gabcg(n) if cg else gabce(n);INI[0]=min(g);qs=cesgranrio(n) if cg else cebraspe(n)
+        cg=n[:2] in('bb','cn','co');TIPO[0]='cg' if cg and n[:3]!='cor' else 'ce';MARCA[0]=n[:3]=='cor';g=gabcg(n) if cg else gabce(n);INI[0]=min(g);qs=cesgranrio(n) if cg else cebraspe(n)
         for q in qs:
             q.setdefault('flags',[]);q['c']=g.get(q['num'],'')
             if q['c']=='X': q['flags'].append('anulada')

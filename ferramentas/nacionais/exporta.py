@@ -1,5 +1,5 @@
 """Junta as questões novas em Concursos Nacionais (C-BR), sempre no fim. Uso: python3 exporta.py  (lê saida/q.json; índice de partida = HEAD do repo)"""
-BASE=''  # índice de partida (vazio = começa do zero)
+BASE='/home/claude/nac/pronto/dados/br/indice.json'  # índice de partida (vazio = começa do zero)
 import json,re,os,shutil,subprocess,hashlib,random,unicodedata,collections
 from PIL import Image
 RP='/root/sites/bateugabarito';S='drive';shutil.rmtree(S,ignore_errors=True);os.makedirs(S)
@@ -20,7 +20,13 @@ def bonito(t):
     t=t.title().replace(' De ',' de ').replace('/Área',': Área').replace(' – Área',': Área')
     t=re.sub(r'Perito Criminal Federal: Área (\d+): (.*)',r'Perito: \2',t);t=re.sub(r'Perito Criminal Federal: Área (\d+)$',r'Perito: Área \1',t);return t.replace('Policial Federal','Policial Federal')
 for n,t in json.load(open('pf.json')).items(): META[n]=('Polícia Federal',bonito(t),int(n.split('-')[1]),'CEBRASPE','Polícias e Bombeiros')
-PROVA={'bb-2022-a':' (prova A)','bb-2022-b':' (prova B)','bb-2022-c':' (prova C)'}
+BL={'1':'Infraestrutura, Exatas e Engenharia','2':'Tecnologia, Dados e Informação','3':'Ambiental, Agrário e Biológicas','4':'Trabalho e Saúde do Servidor','5':'Educação, Saúde e Direitos Humanos','6':'Setores Econômicos e Regulação','7':'Gestão Governamental','8':'Nível Intermediário'}
+for b,t in BL.items():
+    META[f'cnu-2024-b{b}m']=('CNU','Conhecimentos gerais (blocos 1 a 7)' if b!='8' else 'Bloco 8: '+t,2024,'CESGRANRIO','Governo Federal');META[f'cnu-2024-b{b}t']=('CNU',f'Bloco {b}: {t}',2024,'CESGRANRIO','Governo Federal')
+for a in(2017,2024):
+    for c,t in {'101':'Enfermeiro do Trabalho','102':'Engenheiro de Segurança do Trabalho','103':'Médico do Trabalho','201':'Auxiliar de Enfermagem do Trabalho' if a==2017 else 'Técnico em Segurança do Trabalho','202':'Técnico em Segurança do Trabalho'}.items(): META[f'cor-{a}-{c}']=('Correios',t,a,'IADES','Governo Federal')
+for x in 'abc': META['bb-2021-'+x]=('Banco do Brasil','Escriturário: Agente Comercial',2021,'CESGRANRIO','Bancos');
+PROVA={'bb-2021-a':' (prova A)','bb-2021-b':' (prova B)','bb-2021-c':' (prova C)','bb-2022-a':' (prova A)','bb-2022-b':' (prova B)','bb-2022-c':' (prova C)'}
 Q=[q for q in json.load(open('saida/q.json')) if not q['flags']]
 try: base=json.loads(subprocess.run(['cat',BASE],capture_output=True,text=True,check=True).stdout)
 except Exception: base={'prova':'C-BR','titulo':'Concursos Nacionais','uf':'BR','porParte':100,**{k:[] for k in('ids','areas','discs','orgaos','cats','anoQ')}}
