@@ -213,6 +213,9 @@ def cebraspe(nome):
         if re.fullmatch(r'Espaço livre|Rascunho|RASCUNHO|CEBRASPE.*',t) or re.match(r'[-–—− ]*(CADERNO DE PROVA|CONHECIMENTOS (BÁSICOS|ESPEC|COMPL)|PROVAS? OBJ)',t) or re.match(r'\d+_?[A-Z]+\w*N\d+',t): continue
         if re.search(r'PROVA DISCURSIVA|-- ?PROVA',t): break
         m=re.match(r'(\d{1,3})(?:\s+(.*))?$',t);n=int(m[1]) if m else None
+        if n:   # número de linha do texto (letra miúda na margem) não é questão
+            z=[x[2] for x in l['sp'] if re.search(r'\d',x[0])][0]
+            if z<7: n=None
         if n and abs(l['x0']-esq[l['c']])<4 and (n==esper or esper is None and n==INI[0]):
             puxa=[];y0=next((z[3][1] for z in l['sp'] if z[3] and re.search(r'\d',z[0])),l['b'][1])
             while item and len(item['L'])>1 and not item['L'][-1].get('fig') and len(item['L'][-1]['t'])<=12 and (item['L'][-1]['p'],item['L'][-1]['c'])==(l['p'],l['c']) and item['L'][-1]['b'][3]>y0+1: puxa.insert(0,item['L'].pop())
@@ -430,7 +433,7 @@ def gabcg(nome):
     assert len(r)==1,(nome,cad,[x[:120] for x in r]);print('  gabarito',nome,'caderno',cad,'|',r[0].split('\n')[0].strip())
     return {int(n):('X' if c.lower().startswith('anul') else c) for n,c in re.findall(r'(?<!\d)(\d{1,2})\s*-\s*([A-E]\b|Anulada|ANULADA)',r[0])}
 SEMGAB=set()
-FORA={('bn-2012-02',57),('bn-2012-02',58),('pet-2021-e02',57),('pet-2021-e07',64),('pet-2021-e07',67),('pet-2021-e07',78),('pet-2021-e07',93),('pet-2021-e07',94),('pet-2021-e21',87),('pet-2024-e07',62)}|{('pet-2021-e18',n) for n in range(104,112)}  # conferidas à mão: recorte ruim
+FORA={('stj-2024-c18',75),('stj-2024-c03',67),('stj-2024-c18',79),('stj-2024-c05',104),('bn-2012-02',57),('bn-2012-02',58),('pet-2021-e02',57),('pet-2021-e07',64),('pet-2021-e07',67),('pet-2021-e07',78),('pet-2021-e07',93),('pet-2021-e07',94),('pet-2021-e21',87),('pet-2024-e07',62)}|{('pet-2021-e18',n) for n in range(104,112)}  # conferidas à mão: recorte ruim
 if __name__=='__main__':
     FILTRO=sys.argv[1] if len(sys.argv)>1 else ''
     shutil.rmtree(OUT,ignore_errors=True);tot=[]

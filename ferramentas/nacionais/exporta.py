@@ -43,6 +43,24 @@ BN={'2012':['Administração','Análise de Sistemas: Desenvolvimento','Análise 
 def arbn(c): return next((d for r,d in[('Sistemas|Dados','Informática'),('Contá|Contab','Contabilidade'),('Arquitetura','Arquitetura e Urbanismo'),('Arquivo','Arquivologia'),('Economia','Economia e Finanças'),('Psicologia','Psicologia'),('Técnico','Conhecimentos Gerais')] if re.search(r,c)),c)
 for a,v in BN.items():
     for k,c in enumerate(v,1): META[f'bn-{a}-{k:02d}']=('BNDES',c if c.startswith('Técnico') else ('Analista: ' if a=='2024' else 'Profissional Básico: ')+c,int(a),'CESGRANRIO','Bancos')
+def tj(t):
+    t=re.sub(r'(?i)^cargo \d+: ','',t);nivel='Técnico' if re.match('T',t) else 'Analista'
+    if re.search('DIREITO$',t): x='Direito'
+    elif re.search('ADMINISTRAÇÃO$',t): x='Administração'
+    elif 'ESPECIALIDADE' in t: x=t.split('ESPECIALIDADE:')[1].strip().replace(' – RAMO: ',': ').replace(' – (RAMO: ',': ').replace(' (RAMO: ',': ').replace(')','').title()
+    else: x='Área '+('Judiciária' if 'JUDICIÁRIA' in t.split('ÁREA')[1] else 'Administrativa')
+    return nivel+': '+re.sub(r'\b(De|Da|Do|E|Em)\b',lambda m:m[0].lower(),x)
+ARJ=[('Biblioteconomia','Biblioteconomia'),('Fisioterapia','Fisioterapia'),('Odontologia','Odontologia'),('Psicologia','Psicologia'),('Enfermagem','Enfermagem'),('Medicina','Medicina'),('Pedagogia','Pedagogia'),('Comunicação','Comunicação Social'),('Contadoria','Contabilidade'),('Arquitetura','Arquitetura e Urbanismo'),('Engenharia','Engenharia'),('Telecom','Elétrica e Instrumentação'),('Sistemas|Suporte|Informática','Informática'),('Taquigrafia','Língua Portuguesa')]
+JUD=json.load(open('jud.json'))
+for n,t in JUD.items():
+    p,a,k=n.split('-');o={'mpu':'MPU','stj':'STJ','trf':'TRF 1ª Região'}[p]
+    if 'BÁSICOS' in t:
+        c={'mpu-2018-abas':'Analista: Direito','mpu-2018-tbas':'Técnico: Administração','trf-2017-mbas':'Técnico (básicos)','trf-2017-sbas':'Analista (básicos)'}.get(n) or ('Técnico' if a=='2018' and k[0] in '456' else 'Analista')+' (básicos)'
+        if p=='mpu': c+=' (básicos)'
+    else:
+        c=tj(t);d=next((d for r,d in ARJ if re.search(r,c)),None)
+        if d: AREAQ[n]=d
+    META[n]=(o,c,int(a),'CEBRASPE','Tribunais')
 def disc(q):
     n=q['nome']
     if n in AREAQ: return AREAQ[n]
@@ -53,7 +71,7 @@ def disc(q):
         if i>(35 if a=='2024' else 30) and not(c.startswith('Técnico') and i<=58): return arbn(c)
     return q['disc']
 PROVA={'bb-2021-a':' (prova A)','bb-2021-b':' (prova B)','bb-2021-c':' (prova C)','bb-2022-a':' (prova A)','bb-2022-b':' (prova B)','bb-2022-c':' (prova C)'}
-Q=[q for q in json.load(open('saida/q.json')) if not q['flags']]
+Q=[q for q in json.load(open('saida/q.json')) if not q['flags']];Q.sort(key=lambda q:q['nome'].split('-')[0] in('mpu','stj','trf'))
 try: base=json.loads(subprocess.run(['cat',BASE],capture_output=True,text=True,check=True).stdout)
 except Exception: base={'prova':'C-BR','titulo':'Concursos Nacionais','uf':'BR','porParte':100,**{k:[] for k in('ids','areas','discs','orgaos','cats','anoQ')}}
 na=lambda t:unicodedata.normalize('NFD',t).encode('ascii','ignore').decode().lower()
@@ -68,7 +86,8 @@ def img(p,pid):
 REP=[];L=[];vis=set(base['ids']);rep=set()
 for q in Q:
     q['disc']=disc(q);org,cargo,ano,banca,cat=META[q['nome']];pid=hashlib.md5(q['nome'].encode()).hexdigest()[:8];i=f"C-BR-{pid}-{q['num']}"
-    if i in vis: continue
+    if i in vis:
+        rep.add(re.sub(r'\W','',na(re.sub(r'\]\(.*?\)','',q['ctx'])+''.join(a['t'] for a in q['alts']))));continue
     if '![' not in q['ctx'] or 1: pass
     k=re.sub(r'\W','',na(re.sub(r'\]\(.*?\)','',q['ctx'])+''.join(a['t'] for a in q['alts'])))
     if k in rep: REP.append((q['nome'],q['num']));continue
