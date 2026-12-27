@@ -1,0 +1,3 @@
+#!/bin/sh
+# Atualiza o total de questões antes de cada publicação
+python3 ferramentas/totais.py && git add index.html encceja/index.html README.md
