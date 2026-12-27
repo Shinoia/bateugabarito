@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0049';
+const VERSAO_SITE = '0050';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -762,8 +762,9 @@ async function iniciaProvao(chave) {
   function pacote(g) {
     let ac = 0, er = 0, orgao = '';
     for (let i = 0; i < n; i++) if (grupoDe(i) === g) { if (st[i] === 1) ac++; else if (st[i] === 2) er++; if (st[i] && idx.orgaos) orgao = idx.orgaos[i]; }
+    const totalG = tamGrupo[g] - (idx.questoes ? n - idx.questoes : 0);
     const s = sessao.get();
-    return { acao: 'salvar', nick: s.nick, codigo: s.codigo, grupo: g, acertos: ac, erros: er, total: tamGrupo[g], progresso: ls.get(chaveProg(g), ''), orgao };
+    return { acao: 'salvar', nick: s.nick, codigo: s.codigo, grupo: g, acertos: ac, erros: er, total: totalG, progresso: ls.get(chaveProg(g), ''), orgao };
   }
   async function sincroniza(beacon) {
     if (!sessao.get() || !sujos.size) return;
@@ -813,7 +814,7 @@ async function iniciaProvao(chave) {
   let fila = [];
   function filtrada(i) {
     const fa = $('#f-area').value, fo = $('#f-org') ? $('#f-org').value : '';
-    if (idx.orgaos && idx.orgaos[i] === '—') return false; // questão retirada
+    if (!idx.ids[i] || (idx.orgaos && idx.orgaos[i] === '—')) return false; // posição vaga
     const fc = $('#f-cat') ? $('#f-cat').value : '', fy = $('#f-ano') ? $('#f-ano').value : '';
     const fg = $('#f-orgao') ? $('#f-orgao').value : '';
     if (fg && orgDe(idx.orgaos[i]) !== fg) return false;
@@ -859,7 +860,7 @@ async function iniciaProvao(chave) {
     const resp = ac + er;
     $('#placar').innerHTML = `<span>${resp}/${tot}</span><span class="ok">✔ ${ac}</span><span class="ruim">✘ ${er}</span><span>${resp ? Math.round((ac / resp) * 100) : 0}%</span>`;
     const pa = {};
-    for (let i = 0; i < n; i++) { const a = idx.areas[i]; pa[a] = pa[a] || [0, 0, 0]; pa[a][2]++; if (st[i] === 1) pa[a][0]++; else if (st[i] === 2) pa[a][1]++; }
+    for (let i = 0; i < n; i++) if (idx.ids[i]) { const a = idx.areas[i]; pa[a] = pa[a] || [0, 0, 0]; pa[a][2]++; if (st[i] === 1) pa[a][0]++; else if (st[i] === 2) pa[a][1]++; }
     $('#por-area').innerHTML = '<table><tr><th>Área</th><th>Acertos</th><th>Erros</th><th>Feitas</th></tr>' +
       Object.keys(pa).sort().map((a) => `<tr><td>${esc(a)}</td><td>${pa[a][0]}</td><td>${pa[a][1]}</td><td>${pa[a][0] + pa[a][1]}/${pa[a][2]}</td></tr>`).join('') + '</table>';
   }
@@ -1224,7 +1225,7 @@ async function iniciaProfessor() {
   function disponiveis(b) {
     const ix = idx[b.prova]; if (!ix) return [];
     const out = [];
-    ix.ids.forEach((id, i) => { if (ix.orgaos && ix.orgaos[i] === '—') return; // posição vaga (questão retirada)
+    ix.ids.forEach((id, i) => { if (!id || (ix.orgaos && ix.orgaos[i] === '—')) return; // posição vaga (questão retirada)
       if ((!b.ano || anoQ(ix, i) === b.ano) && (!b.org || (orgsDe(ix) && orgDe(orgsDe(ix)[i]) === b.org)) && (!b.cargo || (ix.orgaos && ix.orgaos[i] === b.org + ' · ' + b.cargo)) && (!b.area || ix.areas[i] === b.area)) out.push(i); });
     return out;
   }

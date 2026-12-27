@@ -2,10 +2,10 @@
 
 Questões reais do ENEM, do Encceja, da FUVEST e da UNICAMP, em formato PROVÃO: todas as provas de todos os anos misturadas numa página só. O aluno responde, avança e o placar fica salvo.
 
-- **ENEM:** 2.757 questões (2009 a 2023)
+- **ENEM:** 3.862 questões (2009 a 2026)
 - **ENCCEJA:** 1.994 questões (2002, 2007 e 2017 a 2020): 995 do ensino fundamental e 999 do ensino médio
-- **FUVEST:** 622 questões da 1ª fase (2018 a 2024)
-- **UNICAMP:** 484 questões da 1ª fase (2018 a 2024, sem 2021)
+- **FUVEST:** 801 questões da 1ª fase (2018 a 2026)
+- **UNICAMP:** 627 questões da 1ª fase (2018 a 2024)
 
 ## Como funciona
 
@@ -29,16 +29,16 @@ Painel (`admin/`): ADMIN vê contas, progresso e salas e muda o tipo Aluno/Profe
 
 App: o site é instalável (PWA) em Android, iPhone/iPad, Windows, Mac, Linux e Chromebook. Botão "Instalar app" no topo; `manifest.webmanifest`, `sw.js` e `icones/`.
 
-Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posição de cada questão é usada no código de progresso dos alunos.
+Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posição de cada questão é usada no código de progresso dos alunos. Prova nova começa numa parte nova (múltiplo de 100); as posições que sobram ficam vazias (`ids` em branco) e o site pula.
 
 ## Fontes
 
 - ENEM: provas e gabaritos oficiais do INEP, organizados pelo projeto aberto [enem-api](https://github.com/yunger7/enem-api).
 - ENCCEJA: provas e gabaritos oficiais publicados pelo Inep, sem mudança no conteúdo das questões.
-- FUVEST e UNICAMP: provas e gabaritos oficiais, organizados pelo conjunto de dados [BLUEX](https://github.com/portuguese-benchmark-datasets/BLUEX).
+- FUVEST e UNICAMP: provas e gabaritos oficiais, organizados pelo conjunto de dados [BLUEX](https://github.com/portuguese-benchmark-datasets/BLUEX). FUVEST 2025 e 2026, UNICAMP 2021 e ENEM 2024 a 2026 vieram direto dos PDFs oficiais (`ferramentas/vestibular/`).
 
 Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou bancas. Pedidos de remoção são atendidos.
 
-Versão: site 0049 · planilha 0027
+Versão: site 0050 · planilha 0027
 
 Créditos: SHINO @CQCFODA
