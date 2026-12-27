@@ -4,7 +4,7 @@ Questões reais do ENEM, do Encceja, da FUVEST e da UNICAMP, em formato PROVÃO:
 
 - **ENEM:** 3.862 questões (2009 a 2026)
 - **ENCCEJA:** 1.994 questões (2002, 2007 e 2017 a 2020): 995 do ensino fundamental e 999 do ensino médio
-- **ENADE:** 3.813 questões por curso de graduação, mais a formação geral
+- **ENADE:** 6.427 questões por curso de graduação, mais a formação geral
 - **PND:** 3.359 questões da Prova Nacional Docente (2025 e 2026), com 120 de formação geral e as de cada licenciatura
 - **FUVEST:** 801 questões da 1ª fase (2018 a 2026)
 - **UNICAMP:** 627 questões da 1ª fase (2018 a 2024)
@@ -45,6 +45,6 @@ Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou banc
 
 Total de questões: atualizado sozinho por `ferramentas/totais.py` a cada commit (`git config core.hooksPath ferramentas/hooks`).
 
-Versão: site 0063 · planilha 0029
+Versão: site 0064 · planilha 0029
 
 Créditos: SHINO @CQCFODA
