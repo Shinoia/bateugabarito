@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0058';
+const VERSAO_SITE = '0059';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -14,6 +14,7 @@ const PROVAS = {
   FUVEST: { titulo: 'FUVEST', pasta: 'fuvest' },
   UNICAMP: { titulo: 'UNICAMP', pasta: 'unicamp' },
   ENCCEJA: { titulo: 'ENCCEJA', pasta: 'encceja' },
+  'P-ENADE': { titulo: 'Enade', pasta: 'enade' },
   'P-PND': { titulo: 'Prova Nacional Docente', pasta: 'pnd' },
   CONCURSOS: { titulo: 'Concursos', pasta: 'concursos' },
 };
@@ -51,6 +52,7 @@ function md(t) {
   let h = esc(t);
   h = h.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, s) => `<img src="${esc(urlImg(s))}" alt="${/^Texto da imagem: /.test(alt) ? alt : 'Imagem da questão'}" loading="lazy" title="Toque para ampliar">`);
   h = h.replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+  h = h.replace(/⟦_([^⟧]*)⟧/g, '<sub>$1</sub>').replace(/⟦\^([^⟧]*)⟧/g, '<sup>$1</sup>'); // índice e expoente
   h = h.replace(/(^|\n)\s*-{3,}\s*(?=\n|$)/g, '$1\n').replace(/^\s+|\s+$/g, '');
   h = h.replace(/\n{2,}/g, '</p><p>').replace(/\n/g, '<br>');
   return '<p>' + h + '</p>';
@@ -1162,14 +1164,14 @@ async function iniciaProfessor() {
   let estadosConc = {};
   try { estadosConc = await (await fetch(url('dados/concursos/estados.json'), { cache: 'no-cache' })).json(); } catch (e) { estadosConc = {}; }
   const ufsConc = Object.keys(LOCAIS).filter((uf) => estadosConc[uf] && estadosConc[uf].total);
-  const provasProf = ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-PND'].concat(ufsConc.map((uf) => 'C-' + uf));
+  const provasProf = ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-ENADE', 'P-PND'].concat(ufsConc.map((uf) => 'C-' + uf));
   const carregaIdx = async (p) => {
     if (idx[p] === undefined) {
       try { idx[p] = await (await fetch(url(`dados/${provaInfo(p).pasta}/indice.json`), { cache: 'no-cache' })).json(); } catch (e) { idx[p] = null; }
     }
     return idx[p];
   };
-  for (const p of ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-PND']) await carregaIdx(p);
+  for (const p of ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-ENADE', 'P-PND']) await carregaIdx(p);
   const nomeProva = (p) => (p.startsWith('C-') ? 'Concursos ' + LOCAIS[p.slice(2)] : p.startsWith('P-') && PROVAS[p] ? PROVAS[p].titulo : p);
   const rotulo = (b) => `${nomeProva(b.prova)}${b.org ? ' · ' + b.org : ''}${b.cargo ? ' · ' + b.cargo : ''} ${b.ano || 'todos os anos'}${b.area ? ' · ' + b.area : ''}`;
   const orgDe = (o) => String(o).split(' · ')[0];

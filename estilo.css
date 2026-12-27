@@ -456,6 +456,7 @@ html[data-bv][data-fonte="3"]{font-size:165%}
 #f-org{width:22rem}
 /* celular: com 3 filtros (Nível, Ano, Área) a barra não fica presa, para não tapar a questão */
 @media (max-width:640px){.barra:has(#f-cat){position:static}}
+.questao{overflow-wrap:anywhere}.questao sub,.questao sup{line-height:0;font-size:.75em}
 footer .direitos{margin:6px 0 2px;font-size:.78rem;opacity:.8}
 @media (max-width:380px){header nav{display:flex;gap:6px 10px;flex-wrap:wrap}header nav a{font-size:.72rem;margin-right:0}}
 /* imagem da questão ampliada */
