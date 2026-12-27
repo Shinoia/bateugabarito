@@ -1,8 +1,17 @@
 """Concursos nacionais: Cebraspe (certo/errado) e Cesgranrio (A a E). Uso: python3 nac.py [filtro]"""
 import pymupdf,re,os,json,sys,subprocess,shutil,collections
 sys.path.insert(0,'/home/claude/novas');from conv import ruimchr,simples,une
-R=pymupdf.Rect;OUT='saida';TIPO=['ce']
+R=pymupdf.Rect;OUT='saida';TIPO=['ce'];INI=[1]
 RUIM=re.compile(ruimchr.pattern.replace('^','^§$|{}µ√°•➢✓○∙∪',1) if False else ruimchr.pattern)
+def fontesimb(d):
+    C=collections.defaultdict(list)
+    for p in d:
+        for b in p.get_text('dict')['blocks']:
+            for l in b.get('lines',[]):
+                for z in l['spans']:
+                    if z['text'].strip(): C[z['font']].append(z['text'].strip())
+    return {f for f,v in C.items() if f.startswith('TT') and max(map(len,v))<=3 and not all(re.fullmatch(r'[\d.,;:()º°ª/\-–—•“” ]+|[aeo]|os|as',t) for t in v)}
+SIMB=[set()]
 def linhas(pg,tipo):
     W,H=pg.rect.width,pg.rect.height;fr=[]
     for b in pg.get_text('dict',flags=pymupdf.TEXTFLAGS_DICT&~pymupdf.TEXT_PRESERVE_LIGATURES)['blocks']:
@@ -18,6 +27,7 @@ def linhas(pg,tipo):
                 if sp and sp[-1][3] and s['bbox'][0]-sp[-1][3][2]>1.3 and not sp[-1][0].endswith(' ') and not s['text'].startswith(' '): sp[-1][0]+=' '
                 x=simples(s['text']).replace('\u00ad','-').replace('\t',' ').replace('\xa0',' ').replace('ﬁ ','fi').replace('ﬂ ','fl').replace('ﬁ','fi').replace('ﬂ','fl')
                 if x.strip() in('o','a') and s['size']<max(z['size'] for z in l['spans'])*.8: x=x.replace('o','º').replace('a','ª')
+                if s['font'] in SIMB[0] and x.strip(): x=x+'§§'
                 sp.append([x,bool(re.search('Bold',s['font']) or s['flags']&16),s['size'],s['bbox'],bool(s['flags']&8 or re.search('Cour|Mono|Consol',s['font']))])
             fr.append({'b':list(b0),'sp':sp})
     cols=[[],[]];M=W/2
@@ -48,16 +58,20 @@ def comfig(pg,pn,L):
     y0,y1=pg.larg
     F=[]
     for r in une(figs(pg,0,W,50,pg.rect.height-45),3):
+        if r.height<24 and r.width<120 or r.width<24:
+            if any(R(i['bbox']).intersects(r) and R(i['bbox']).width>5 for i in pg.get_image_info()):
+                for l in L:
+                    if l['b'][1]<r.y1-1 and l['b'][3]>r.y0+1 and l['x0']-10<=r.x0 and r.x1<=max(l['x1']+45,W/2 if l['x1']<W/2 else W): l['pq']=1
         if r.width<24 or r.height<14 or r.width>W*.8 and r.height<30: continue
         if pg.rect.height-r.y1<90 and r.x0>470 and 30<r.width<90 and r.height<60: continue   # seta Continua
-        dn=[l for l in L if r.y0-3<=l['ym']<=r.y1+3 and l['x0']>=r.x0-6 and l['x1']<=r.x1+6]
+        dn=[l for l in L if r.y0-3<=l['ym']<=r.y1+3 and l['x0']>=r.x0-6 and l['x1']<=r.x1+6 and not (l['ym']-r.y0<7 and len(l['t'])>15 and l['x0']<W*.2)]
         if r.height<24 and dn: continue
         F.append((r,dn))
     for r,dn in F:
         # rótulos encostados
         for l in L:
             if l in dn: continue
-            if len(l['t'])<=25 and l['x1']-l['x0']<100 and l['x0']<r.x1+12 and l['x1']>r.x0-12 and l['b'][1]<r.y1+8 and l['b'][3]>r.y0-8 and not re.match(r'\d{1,3}$|\([A-E]\)',l['t']): dn.append(l);r|=R(l['b'])
+            if len(l['t'])<=25 and l['x1']-l['x0']<100 and l['x0']<r.x1+12 and l['x1']>r.x0-12 and l['b'][1]<r.y1+8 and l['b'][3]>r.y0-8 and not re.match(r'\d{1,3}$|\([A-E]\)|.{6,}[a-zà-ú)]\.$',l['t']): dn.append(l);r|=R(l['b'])
         for l in dn:
             if l in L: L.remove(l)
         c=0 if r.x0<W/2-2 or y0<=r.y0<=y1 else 1
@@ -84,9 +98,9 @@ def texto(L,neg=False):
             curta=a['x1']<dirs[a['c']]-32
             novo=(not salto and gap>max(5.5,md+3.5)) or (l['x0']>esq[l['c']]+9 and (a['x0']<=esq[a['c']]+5) and curta or l['x0']>esq[l['c']]+18 and a['x1']>dirs[a['c']]-3 and a['x0']<=esq[a['c']]+5 and re.search(r'[.:;!?”"]$',a['t'])) or re.match(r'(I+V?\b|[ivx]+\)|_{4,})',t) and curta or bool(re.match(r'•|\[\d+\]',t))
             sep='\n\n' if novo else '\n' if curta else ' '
-            if sep==' ' and re.search(r'\w-\**$',tx) and re.match(r'\**-?[\wÀ-ú]',t):
+            if sep==' ' and re.search(r"[\w']-\**$",tx) and re.match(r"\**-?[\wÀ-ú']",t):
                 sep=''
-                if re.match(r'\**-',t): t=re.sub(r'^(\**)-',r'\1',t)          # Cesgranrio repete o hífen verdadeiro
+                if TIPO[0]=='cg' and re.match(r'\**-',t): t=re.sub(r'^(\**)-',r'\1',t)          # Cesgranrio repete o hífen verdadeiro
                 elif TIPO[0]=='cg': tx=re.sub(r'-(\**)$',r'\1',tx)
             tx+=sep
         tx+=t;a=l
@@ -123,6 +137,7 @@ def estranho(d,L,lim):
     m=['figura'] if any(l.get('fig') for l in L) else []
     L=[l for l in L if not l.get('fig')]
     if not L: return m
+    if any(l.get('pq') for l in L): m.append('fórmula')
     if any(ruimchr.search(l['t']) for l in L): m.append('símbolo')
     tam=[max(s[2] for s in l['sp'] if s[0].strip()) for l in L];base=collections.Counter(round(x) for x in tam).most_common(1)[0][0] if tam else 10
     for l in L:
@@ -141,7 +156,7 @@ def codigo(L):
     return len(c)>=4 and len(c)>len(L)*.4
 # ---------------------------------------------------------------- Cebraspe
 def cebraspe(nome):
-    d=pymupdf.open(f'pdf/{nome}.pdf');T=[]
+    d=pymupdf.open(f'pdf/{nome}.pdf');T=[];SIMB[0]=fontesimb(d)
     for pn,pg in enumerate(d):
         L,larga=linhas(pg,'ce')
         L=comfig(pg,pn,L)
@@ -151,11 +166,24 @@ def cebraspe(nome):
     for c in(0,1): esq[c]=min((collections.Counter(round(l['x0']) for l in T if l['c']==c and re.match(r'\d{1,3}\b',l['t'])) or {303:1}).items(),key=lambda z:(-z[1],z[0]))[0]
     W=d[0].rect.width;lim={0:(esq[0]-5,W/2-1),1:(W/2+1,W-20)}
     disc='Conhecimentos Específicos' if not nome.endswith('bas') else 'Conhecimentos Básicos';its=[];grupo={'L':[],'disc':disc};item=None;esper=None;grupos=[]
+    instr={p for p in range(3) if re.search(r'LEIA COM ATEN|INSTRUÇÕES ABAIXO',' '.join(l['t'] for l in T if l['p']==p))}
     for i,l in enumerate(T):
         t=l['t']
+        if esper is None and l['p'] in instr: continue
+        if re.fullmatch(r'(?i)[-–— ]*bloco i+[-–— ]*',t): continue
+        if l.get('fig') and esper is None and l['x1']-l['x0']>400 and l['b'][3]-l['b'][1]<90: grupo['L']=[];continue
         if l.get('fig'):
-            nx=next((k for k in T[i+1:i+4] if not k.get('fig')),None);it=' '.join(k['t'] for k in item['L']) if item else ''
-            if item and (re.search(r'(seguinte|a seguir|abaixo|subsequente|que se segue|ilustrad|:$)',it) or nx and nx['c']==l['c'] and nx['p']==l['p'] and abs(nx['x0']-item['ix'])<3.2 and l['c']==item['L'][-1]['c'] if item and item['L'] else False): item['L'].append(l);continue
+            it=' '.join(k['t'] for k in item['L']) if item else ''
+            if item:
+                prox=[]
+                for k in T[i+1:i+14]:
+                    if re.match(str(esper)+r'\b',k['t']) and abs(k['x0']-esq[k['c']])<4: break
+                    if not k.get('fig'): prox.append(k)
+                cont=prox and abs(prox[0]['x0']-item['ix'])<=5
+                cita=re.search(r'(seguinte|a seguir|abaixo|subsequente|que se segue|ilustrad|:$)',it)
+                aberto=not re.search(r'[.!?]”?$',it)
+                cmd=' '.join(k['t'] for k in prox)
+                if aberto or not prox or cont and not re.search(r'^[A-ZÁÉÍÓÚ].*(precedente|anterior|acima)',cmd) or cita and not re.search(r'precedente|anterior|acima|mostrad|apresentad',cmd): item['L'].append(l);continue
             if item: its.append(item);item=None
             if grupo.get('usado'): grupo={'L':[],'disc':disc}
             grupo['L'].append(l);continue
@@ -163,19 +191,27 @@ def cebraspe(nome):
         if re.fullmatch(r'Espaço livre|Rascunho|RASCUNHO|CEBRASPE.*',t) or re.match(r'[-–—− ]*(CADERNO DE PROVA|CONHECIMENTOS (BÁSICOS|ESPEC|COMPL)|PROVAS? OBJ)',t) or re.match(r'\d+_?[A-Z]+\w*N\d+',t): continue
         if re.search(r'PROVA DISCURSIVA|-- ?PROVA',t): break
         m=re.match(r'(\d{1,3})(?:\s+(.*))?$',t);n=int(m[1]) if m else None
-        if n and abs(l['x0']-esq[l['c']])<4 and (n==esper or esper is None and n in(1,51)):
+        if n and abs(l['x0']-esq[l['c']])<4 and (n==esper or esper is None and n==INI[0]):
             if item: its.append(item)
             sp=l['sp'][:];k=0
             while not re.search(r'\d',sp[k][0]): k+=1
             sp[k]=sp[k][:];sp[k][0]=re.sub(r'^\s*\d{1,3}\s*','',sp[k][0]);l2=dict(l,sp=[s for s in sp if s[0]],t=(m[2] or '').strip());
-            xs=[s[3][0] for s in l2['sp'] if s[3] and s[0].strip()];l2['x0']=min(xs) if xs else esq[l['c']]+18;l2['b']=[l2['x0']]+l['b'][1:]
-            item={'n':n,'L':[l2] if l2['t'] else [],'g':grupo,'ix':l2['x0']};grupo['usado']=1;esper=n+1;continue
-        if item and abs(l['x0']-(item['ix'] if item['L'] and item['L'][-1]['c']==l['c'] else esq[l['c']]+(item['ix']-esq[item['L'][-1]['c'] if item['L'] else l['c']])))<=3.2: item['L'].append(l);continue
+            xs=[s[3][0] for s in l2['sp'] if s[3] and s[0].strip()];l2['x0']=min(xs) if xs and min(xs)>esq[l['c']]+8 else esq[l['c']]+18;l2['b']=[l2['x0']]+l['b'][1:]
+            item={'n':n,'L':[l2] if l2['t'] else [],'g':grupo,'ix':l2['x0']}
+            while not grupo.get('usado') and grupo['L'] and len(grupo['L'][-1]['t'])<=12 and not grupo['L'][-1].get('fig') and grupo['L'][-1]['c']==l['c'] and grupo['L'][-1]['b'][3]>l['b'][1]+1: item['L'].append(grupo['L'].pop())
+            grupo['usado']=1;esper=n+1;continue
+        if item and abs(l['x0']-(item['ix'] if item['L'] and item['L'][-1]['c']==l['c'] else esq[l['c']]+(item['ix']-esq[item['L'][-1]['c'] if item['L'] else l['c']])))<=5: item['L'].append(l);continue
         if item and item['L'] and (l['x0']>esq[l['c']]+14) and l['b'][1]-item['L'][-1]['b'][3]<5 and abs(l['x0']-esq[l['c']]-29)>3 and not re.search(r'[.!?]”?$',item['L'][-1]['t']): item['L'].append(l);continue
+        if item and item['L']:
+            u=item['L'][-1];ok=not re.search(r'[.!?]”?$',next((k['t'] for k in reversed(item['L']) if k['t']),''))
+            if len(t)<=12 and l['x0']>=item['ix']-3 and l['c']==u['c'] and l['b'][1]-u['b'][3]<8: item['L'].append(l);continue
+            if u.get('fig') and (ok or abs(l['x0']-item['ix'])<=5) and l['x0']>=esq[l['c']]+12: item['L'].append(l);continue
+            if ok and (l['c']!=u['c'] or l['p']!=u['p']) and l['x0']>=esq[l['c']]+10 and not t.isupper(): item['L'].append(l);continue
         # começou texto novo
         if item: its.append(item);item=None
         if grupo.get('usado'): grupo={'L':[],'disc':disc}
         letras=re.sub(r'[^A-Za-zÀ-ú]','',t)
+        if re.match(r'(-- ?)?(BLOCO|CARGO)\b',t) and len(t)<90: continue
         if letras.isupper() and len(letras)>5 and len(t)<70 and l['x0']>esq[l['c']]+8 and not grupo['L']: disc=t.strip('() ').title().replace(' Ti',' TI');disc=re.sub(r'\b(De|Da|Do|E|Dos|Das|Em|À|Ao)\b',lambda m:m[0].lower(),disc);grupo['disc']=disc;continue
         grupo['L'].append(l)
     if item: its.append(item)
@@ -199,8 +235,9 @@ def cebraspe(nome):
         m=estranho(d,q['L'],lim)
         if codigo(q['L']): m.append('código')
         tx=texto(q['L']);le=tx
+        if re.search(r'\w ,|\w \.(\s|$)',tx) and not m: m.append('buraco')
         if m: tx=f"![Texto da imagem: {re.sub(r'[^ -~À-ú–—“”]+',' ',tx).translate(str.maketrans('','','[]()'))[:900]}]({recorte(d,caixas(d,q['L'],lim),f'img/{nome}/{q["n"]}.png')})"
-        qs.append({'nome':nome,'num':q['n'],'disc':g['disc'],'ctx':(g['ctx']+'\n\n---\n\n' if g['ctx'] else '')+tx,'alts':[{'l':'C','t':'Certo','img':None},{'l':'E','t':'Errado','img':None}],'mot':m,'gmot':g['m'],'pre':g['pre'],'cx':caixas(d,g['L'],lim)+caixas(d,q['L'],lim),'semcmd':not g['ctx'],'g':g['i']})
+        qs.append({'nome':nome,'num':q['n'],'disc':g['disc'] if not g['disc'].startswith('Conhecimentos') else g.setdefault('mt',materia(g['puro'],g['disc'])),'ctx':(g['ctx']+'\n\n---\n\n' if g['ctx'] else '')+tx,'alts':[{'l':'C','t':'Certo','img':None},{'l':'E','t':'Errado','img':None}],'mot':m,'gmot':g['m'],'pre':g['pre'],'cx':caixas(d,g['L'],lim)+caixas(d,q['L'],lim),'semcmd':not g['ctx'],'gp':g['puro'][:200],'g':g['i']})
     return qs
 def gabce(nome):
     s=subprocess.run(['pdftotext','-layout',f'pdf/{nome}-gab.pdf','-'],capture_output=True,text=True).stdout.split('\n');g={}
@@ -209,6 +246,22 @@ def gabce(nome):
             for n,c in zip(a.split()[1:],b.split()[1:]):
                 if n!='0': g[int(n)]=c
     return g
+MAT=[('Língua Portuguesa',r'texto|linguístic|gramatica|redação oficial|correspondência oficial|Manual de Redação|vocábul'),('Língua Inglesa',r'\btext\b|English'),
+('Direito Penal',r'direito penal|lei penal|\bcrimes?\b|culpabilidade|penas?\b|tortura|tipicidade'),('Direito Processual Penal',r'processual penal|processo penal|inquérito|persecução|prisão|prova pericial|cadeia de custódia|juizados especiais criminais|ação penal|flagrante'),
+('Legislação Especial',r'Leis? n\.|estatuto|legislação|tráfico|drogas|desarmamento|migração'),('Direito Constitucional',r'Constituição|constitucional|direitos fundamentais|segurança pública|ordem social|CF\b'),
+('Direito Administrativo',r'administraç[ãa]o pública|direito administrativo|servidor|licitaç|improbidade|ato administrativo|poderes administrativos|contratos administrativos|serviços públicos'),
+('Direito Previdenciário',r'previdenci'),('Direito Tributário',r'tribut'),('Direito Empresarial',r'empresarial|falência|títulos de crédito|societári'),('Direito Civil',r'direito civil|Código Civil|contrato'),('Direito Internacional',r'direito internacional|tratados'),('Criminologia',r'criminolog'),
+('Raciocínio Lógico',r'proposiç|lógic|argumento|conjuntos|contagem|combinatória'),('Estatística',r'estatístic|probabilidade|variáve|amostra|regressão|distribuição|desvio padrão'),
+('Informática',r'informática|rede|computa|software|Windows|Linux|Python|banco de dados|bancos de dados|Internet|segurança da informação|programa|planilha|Excel|Word|arquivo|\bdados\b|nuvem|sistemas? operaciona|algoritmo|criptogra|malware|Hadoop|SQL|código'),
+('Contabilidade',r'contáb|contabil|patrimon|balanço|demonstraç|CPC|lançamento'),('Economia e Finanças',r'econom|financeir|mercado|orçament'),('Arquivologia',r'arquiv|documentos'),
+('Química',r'químic|reaç|ácid|orgânic|molécul|espectro|cromatogra|isômer|titula'),('Biologia e Genética',r'gen[eéô]|DNA|célul|biolog|fecundação|proteín|embrio|microrganism|ecolog|fauna|flora|imun'),('Física',r'físic|movimento|óptic|onda|energia|força|elétric|magnét|circuito|termod|pêndulo|mecânic|satélite|carga'),
+('Medicina',r'médic|medicina|lesões|morte|cadav|clínic|farmac|toxic|paciente|patolog'),('Geologia e Cartografia',r'geolog|rocha|mineral|solo|cartogr|geodé|topogra|sedimento|GNSS|sensoriamento|carta'),('Engenharia',r'engenharia|obra|concret|estrutura|constru|projeto|lavra|máquina|sinais|motor'),('Meio Ambiente',r'ambient|floresta|resíduo|água|poluiç')]
+def materia(cmd,geral):
+    u=re.split(r'(?<=[.])\s+',cmd.strip());u=[x for x in u if re.search('julg',x,re.I)] or u[-1:]
+    for alvo in(' '.join(u),cmd[-700:]):
+        n=[(len(re.findall(r,alvo,re.I if m not in('Direito Constitucional',) else 0)),-k,m) for k,(m,r) in enumerate(MAT)]
+        if max(n)[0]: return max(n)[2]
+    return geral
 # ---------------------------------------------------------------- Cesgranrio
 SEC=re.compile(r'^(LÍNGUA|MATEMÁTICA|ATUALIDADES|CONHECIMENTOS|PROBABILIDADE|TECNOLOGIA|VENDAS|DO MERCADO|DE INFORM|INFORMÁTICA|RACIOCÍNIO|NEGOCIAÇÃO)')
 def cesgranrio(nome):
@@ -289,15 +342,17 @@ def gabcg(nome):
     return {int(n):('X' if c.lower().startswith('anul') else c) for n,c in re.findall(r'(?<!\d)(\d{1,2})\s*-\s*([A-E]\b|Anulada|ANULADA)',r[0])}
 SEMGAB={'bb-2021-a','bb-2021-b','bb-2021-c'} # o gabarito baixado só tem Agente de Tecnologia
 if __name__=='__main__':
+    FILTRO=sys.argv[1] if len(sys.argv)>1 else ''
     shutil.rmtree(OUT,ignore_errors=True);tot=[]
     for f in sorted(os.listdir('pdf')):
         n=f[:-4]
-        if n.endswith('gab') or n in SEMGAB or len(sys.argv)>1 and sys.argv[1] not in n: continue
-        cg=n.startswith('bb');TIPO[0]='cg' if cg else 'ce';qs=cesgranrio(n) if cg else cebraspe(n);g=gabcg(n) if cg else gabce(n)
+        if FILTRO and not re.search(FILTRO,n) or n.endswith('gab') or n in SEMGAB: continue
+        cg=n.startswith('bb');TIPO[0]='cg' if cg else 'ce';g=gabcg(n) if cg else gabce(n);INI[0]=min(g);qs=cesgranrio(n) if cg else cebraspe(n)
         for q in qs:
             q.setdefault('flags',[]);q['c']=g.get(q['num'],'')
             if q['c']=='X': q['flags'].append('anulada')
             elif not q['c'] or q['c'] not in [a['l'] for a in q['alts']]: q['flags'].append('sem gabarito')
+            if re.match(r'\W*[a-zà-ú,;)]',q.get('gp','')): q['flags'].append('texto de apoio cortado')
             if len(re.sub(r'!\[.*?\)','',q['ctx'].split('---')[-1]).strip())<20 and '![' not in q['ctx']: q['flags'].append('curto')
         print(n,len(qs),'gab',len(g),'faltam',sorted(set(g)-{q['num'] for q in qs}),'ok',sum(not q['flags'] for q in qs),'imagem',sum(bool(q['mot']) for q in qs),'grupo imagem',len({q.get('g') for q in qs if q['gmot']}))
         print('   motivos',dict(collections.Counter(x for q in qs for x in q['mot']+q['gmot'])),'discs',dict(collections.Counter(q['disc'] for q in qs)))

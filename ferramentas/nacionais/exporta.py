@@ -1,4 +1,5 @@
 """Junta as questões novas em Concursos Nacionais (C-BR), sempre no fim. Uso: python3 exporta.py  (lê saida/q.json; índice de partida = HEAD do repo)"""
+BASE=''  # índice de partida (vazio = começa do zero)
 import json,re,os,shutil,subprocess,hashlib,random,unicodedata,collections
 from PIL import Image
 RP='/root/sites/bateugabarito';S='drive';shutil.rmtree(S,ignore_errors=True);os.makedirs(S)
@@ -13,9 +14,15 @@ META={ # nome: (órgão, cargo, ano, banca, categoria)
 'bb-2022-c':('Banco do Brasil','Escriturário: Agente Comercial',2022,'CESGRANRIO','Bancos'),
 'bb-2022-ti':('Banco do Brasil','Escriturário: Agente de Tecnologia',2022,'CESGRANRIO','Bancos'),
 'bb-2021-ti':('Banco do Brasil','Escriturário: Agente de Tecnologia',2021,'CESGRANRIO','Bancos')}
+def bonito(t):
+    t=re.sub(r'\s+',' ',t).strip();t=re.sub(r'^(?i:cargo)(?: \d+)?: ','',t)
+    if 'BÁSICOS' in t: return 'Conhecimentos básicos: '+('Agente, Escrivão e Papiloscopista' if '15, 16' in t else 'Perito')
+    t=t.title().replace(' De ',' de ').replace('/Área',': Área').replace(' – Área',': Área')
+    t=re.sub(r'Perito Criminal Federal: Área (\d+): (.*)',r'Perito: \2',t);t=re.sub(r'Perito Criminal Federal: Área (\d+)$',r'Perito: Área \1',t);return t.replace('Policial Federal','Policial Federal')
+for n,t in json.load(open('pf.json')).items(): META[n]=('Polícia Federal',bonito(t),int(n.split('-')[1]),'CEBRASPE','Polícias e Bombeiros')
 PROVA={'bb-2022-a':' (prova A)','bb-2022-b':' (prova B)','bb-2022-c':' (prova C)'}
 Q=[q for q in json.load(open('saida/q.json')) if not q['flags']]
-try: base=json.loads(subprocess.run(['git','-C',RP,'show','HEAD:dados/concursos/br/indice.json'],capture_output=True,text=True,check=True).stdout)
+try: base=json.loads(subprocess.run(['cat',BASE],capture_output=True,text=True,check=True).stdout)
 except Exception: base={'prova':'C-BR','titulo':'Concursos Nacionais','uf':'BR','porParte':100,**{k:[] for k in('ids','areas','discs','orgaos','cats','anoQ')}}
 na=lambda t:unicodedata.normalize('NFD',t).encode('ascii','ignore').decode().lower()
 feitas={};tot=0
@@ -26,12 +33,13 @@ def img(p,pid):
     if im.width>1100: im=im.resize((1100,round(im.height*1100/im.width)),Image.LANCZOS)
     c=max(im.resize((60,60)).getdata(),key=lambda c:max(c)-min(c));cor=max(c)-min(c)>40;f=f'{dest}/{n}.png'
     (im.quantize(64) if cor else im.convert('L').quantize(12)).save(f'{RP}/{f}',optimize=True);tot+=os.path.getsize(f'{RP}/{f}');feitas[p]=f;return f
-L=[];vis=set(base['ids']);rep=set()
+REP=[];L=[];vis=set(base['ids']);rep=set()
 for q in Q:
     org,cargo,ano,banca,cat=META[q['nome']];pid=hashlib.md5(q['nome'].encode()).hexdigest()[:8];i=f"C-BR-{pid}-{q['num']}"
     if i in vis: continue
+    if '![' not in q['ctx'] or 1: pass
     k=re.sub(r'\W','',na(re.sub(r'\]\(.*?\)','',q['ctx'])+''.join(a['t'] for a in q['alts'])))
-    if k in rep: print('repetida',q['nome'],q['num']);continue
+    if k in rep: REP.append((q['nome'],q['num']));continue
     rep.add(k)
     ctx=re.sub(r'(!\[[^\]]*\])\((.*?)\)',lambda m:f'{m[1]}({img(m[2],pid)})',q['ctx'])
     L.append({'id':i,'ano':ano,'num':q['num'],'area':q['disc'],'disc':q['disc'],'ctx':ctx,'intro':'','alts':q['alts'],'c':q['c'],'fonte':f"{org} {ano} · {banca} · {cargo}{PROVA.get(q['nome'],'')}, questão {q['num']}",'orgao':f'{org} · {cargo}','cat':cat})
@@ -50,4 +58,4 @@ for p in range(0,len(L),100): json.dump(L[p:p+100],open(f'{S}/conc-br-parte-{(in
 E=json.load(open(f'{RP}/dados/concursos/estados.json'));val=[i for i in base['ids'] if i];E['BR']={'total':len(val),'concursos':len({i.rsplit('-',1)[0] for i in val}),'atalhos':[]}
 json.dump(E,open(f'{RP}/dados/concursos/estados.json','w'),ensure_ascii=False,indent=0)
 json.dump(L,open('saida/final.json','w'),ensure_ascii=False)
-print(len(L),'novas; total',len(val),'posições',base['total'],'img MB',round(tot/1e6,1),collections.Counter(q['orgao'] for q in L))
+print('repetidas fora',collections.Counter(a for a,_ in REP));print(len(L),'novas; total',len(val),'posições',base['total'],'img MB',round(tot/1e6,1),collections.Counter(q['orgao'] for q in L))
