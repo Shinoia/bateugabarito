@@ -1,7 +1,7 @@
 {
 "SP": {
-"total": 10392,
-"concursos": 242,
+"total": 10174,
+"concursos": 220,
 "atalhos": [
 {
 "rotulo": "TJ-SP",
@@ -18,8 +18,8 @@
 ]
 },
 "AL": {
-"total": 2166,
-"concursos": 75,
+"total": 2124,
+"concursos": 61,
 "atalhos": [
 {
 "rotulo": "TJ-AL",
@@ -36,13 +36,13 @@
 ]
 },
 "AC": {
-"total": 202,
-"concursos": 14,
+"total": 193,
+"concursos": 11,
 "atalhos": []
 },
 "CE": {
-"total": 5242,
-"concursos": 244,
+"total": 4980,
+"concursos": 208,
 "atalhos": [
 {
 "rotulo": "TJ-CE",
@@ -59,8 +59,8 @@
 ]
 },
 "DF": {
-"total": 926,
-"concursos": 55,
+"total": 769,
+"concursos": 13,
 "atalhos": [
 {
 "rotulo": "TJ-DF",
@@ -73,8 +73,8 @@
 ]
 },
 "ES": {
-"total": 927,
-"concursos": 72,
+"total": 823,
+"concursos": 20,
 "atalhos": [
 {
 "rotulo": "PM-ES",
@@ -87,8 +87,8 @@
 ]
 },
 "GO": {
-"total": 2243,
-"concursos": 114,
+"total": 2143,
+"concursos": 62,
 "atalhos": [
 {
 "rotulo": "TJ-GO",
@@ -105,8 +105,8 @@
 ]
 },
 "MA": {
-"total": 3591,
-"concursos": 139,
+"total": 3495,
+"concursos": 130,
 "atalhos": [
 {
 "rotulo": "TJ-MA",
@@ -123,16 +123,12 @@
 ]
 },
 "MT": {
-"total": 2131,
-"concursos": 102,
+"total": 2068,
+"concursos": 88,
 "atalhos": [
 {
 "rotulo": "TJ-MT",
 "orgao": "Tribunal de Justiça/MT"
-},
-{
-"rotulo": "PM-MT",
-"orgao": "Polícia Militar/MT"
 },
 {
 "rotulo": "TRT-MT",
@@ -141,8 +137,8 @@
 ]
 },
 "MS": {
-"total": 2360,
-"concursos": 75,
+"total": 2204,
+"concursos": 69,
 "atalhos": [
 {
 "rotulo": "TJ-MS",
@@ -159,8 +155,8 @@
 ]
 },
 "MG": {
-"total": 3042,
-"concursos": 104,
+"total": 2752,
+"concursos": 77,
 "atalhos": [
 {
 "rotulo": "TJ-MG",
@@ -177,8 +173,8 @@
 ]
 },
 "PA": {
-"total": 2622,
-"concursos": 101,
+"total": 2325,
+"concursos": 51,
 "atalhos": [
 {
 "rotulo": "TJ-PA",
@@ -189,14 +185,14 @@
 "orgao": "Polícia Militar/PA"
 },
 {
-"rotulo": "PC-PA",
-"orgao": "Polícia Civil/PA"
+"rotulo": "TRT-PA",
+"orgao": "TRT 8ª Região/PA"
 }
 ]
 },
 "PB": {
-"total": 2258,
-"concursos": 71,
+"total": 2073,
+"concursos": 59,
 "atalhos": [
 {
 "rotulo": "TJ-PB",
@@ -213,8 +209,8 @@
 ]
 },
 "PR": {
-"total": 1906,
-"concursos": 65,
+"total": 1858,
+"concursos": 49,
 "atalhos": [
 {
 "rotulo": "TJ-PR",
@@ -231,8 +227,8 @@
 ]
 },
 "PE": {
-"total": 5433,
-"concursos": 175,
+"total": 5365,
+"concursos": 163,
 "atalhos": [
 {
 "rotulo": "TJ-PE",
@@ -249,8 +245,8 @@
 ]
 },
 "PI": {
-"total": 6257,
-"concursos": 198,
+"total": 5715,
+"concursos": 160,
 "atalhos": [
 {
 "rotulo": "TJ-PI",
@@ -267,8 +263,8 @@
 ]
 },
 "RJ": {
-"total": 6018,
-"concursos": 148,
+"total": 5666,
+"concursos": 122,
 "atalhos": [
 {
 "rotulo": "TJ-RJ",
@@ -285,8 +281,8 @@
 ]
 },
 "RN": {
-"total": 2287,
-"concursos": 120,
+"total": 2219,
+"concursos": 104,
 "atalhos": [
 {
 "rotulo": "TJ-RN",
@@ -303,8 +299,8 @@
 ]
 },
 "RS": {
-"total": 3117,
-"concursos": 123,
+"total": 3052,
+"concursos": 115,
 "atalhos": [
 {
 "rotulo": "TJ-RS",
@@ -317,8 +313,8 @@
 ]
 },
 "RR": {
-"total": 2132,
-"concursos": 88,
+"total": 1818,
+"concursos": 57,
 "atalhos": [
 {
 "rotulo": "TJ-RR",
@@ -331,8 +327,8 @@
 ]
 },
 "RO": {
-"total": 2482,
-"concursos": 98,
+"total": 2446,
+"concursos": 86,
 "atalhos": [
 {
 "rotulo": "TJ-RO",
@@ -349,8 +345,8 @@
 ]
 },
 "SC": {
-"total": 7967,
-"concursos": 355,
+"total": 7544,
+"concursos": 318,
 "atalhos": [
 {
 "rotulo": "TJ-SC",
@@ -361,14 +357,14 @@
 "orgao": "Polícia Militar/SC"
 },
 {
-"rotulo": "PC-SC",
-"orgao": "Polícia Civil/SC"
+"rotulo": "TRT-SC",
+"orgao": "TRT 12ª Região/SC"
 }
 ]
 },
 "AP": {
-"total": 3091,
-"concursos": 103,
+"total": 2854,
+"concursos": 74,
 "atalhos": [
 {
 "rotulo": "TJ-AP",
@@ -385,8 +381,8 @@
 ]
 },
 "AM": {
-"total": 3415,
-"concursos": 120,
+"total": 3323,
+"concursos": 102,
 "atalhos": [
 {
 "rotulo": "TJ-AM",
@@ -403,8 +399,8 @@
 ]
 },
 "BA": {
-"total": 1867,
-"concursos": 73,
+"total": 1782,
+"concursos": 49,
 "atalhos": [
 {
 "rotulo": "TJ-BA",
@@ -421,8 +417,8 @@
 ]
 },
 "SE": {
-"total": 2004,
-"concursos": 71,
+"total": 1910,
+"concursos": 50,
 "atalhos": [
 {
 "rotulo": "TJ-SE",
@@ -439,16 +435,12 @@
 ]
 },
 "TO": {
-"total": 378,
-"concursos": 26,
+"total": 335,
+"concursos": 17,
 "atalhos": [
 {
 "rotulo": "PM-TO",
 "orgao": "Polícia Militar/TO"
-},
-{
-"rotulo": "TRE-TO",
-"orgao": "TRE/TO"
 }
 ]
 },
