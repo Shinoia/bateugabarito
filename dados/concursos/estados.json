@@ -137,8 +137,8 @@
 ]
 },
 "MS": {
-"total": 2204,
-"concursos": 69,
+"total": 2133,
+"concursos": 68,
 "atalhos": [
 {
 "rotulo": "TJ-MS",
@@ -173,8 +173,8 @@
 ]
 },
 "PA": {
-"total": 2325,
-"concursos": 51,
+"total": 2206,
+"concursos": 48,
 "atalhos": [
 {
 "rotulo": "TJ-PA",
@@ -191,26 +191,26 @@
 ]
 },
 "PB": {
-"total": 2073,
-"concursos": 59,
+"total": 2005,
+"concursos": 57,
 "atalhos": [
 {
 "rotulo": "TJ-PB",
 "orgao": "Tribunal de Justiça/PB"
 },
 {
-"rotulo": "PM-PB",
-"orgao": "Polícia Militar/PB"
-},
-{
 "rotulo": "PC-PB",
 "orgao": "Polícia Civil/PB"
+},
+{
+"rotulo": "TRT-PB",
+"orgao": "TRT 13ª Região/PB"
 }
 ]
 },
 "PR": {
-"total": 1858,
-"concursos": 49,
+"total": 1731,
+"concursos": 45,
 "atalhos": [
 {
 "rotulo": "TJ-PR",
@@ -227,8 +227,8 @@
 ]
 },
 "PE": {
-"total": 5365,
-"concursos": 163,
+"total": 5035,
+"concursos": 152,
 "atalhos": [
 {
 "rotulo": "TJ-PE",
@@ -363,20 +363,20 @@
 ]
 },
 "AP": {
-"total": 2854,
-"concursos": 74,
+"total": 2697,
+"concursos": 69,
 "atalhos": [
 {
 "rotulo": "TJ-AP",
 "orgao": "Tribunal de Justiça/AP"
 },
 {
-"rotulo": "PM-AP",
-"orgao": "Polícia Militar/AP"
-},
-{
 "rotulo": "PC-AP",
 "orgao": "Polícia Civil/AP"
+},
+{
+"rotulo": "TRT-AP",
+"orgao": "TRT 8ª Região/AP"
 }
 ]
 },
