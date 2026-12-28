@@ -6,6 +6,7 @@ Questões reais do ENEM, do Encceja, da FUVEST e da UNICAMP, em formato PROVÃO:
 - **ENCCEJA:** 1.994 questões (2002, 2007 e 2017 a 2020): 995 do ensino fundamental e 999 do ensino médio
 - **ENADE:** 12.163 questões por curso de graduação, mais a formação geral
 - **PND:** 3.359 questões da Prova Nacional Docente (2025 e 2026), com 120 de formação geral e as de cada licenciatura
+- **MEDICINA:** 1.618 questões do Revalida (2011 a 2026) e do Enamed (2025 e 2026)
 - **FUVEST:** 800 questões da 1ª fase (2018 a 2026)
 - **UNICAMP:** 623 questões da 1ª fase (2018 a 2024)
 - **CONCURSOS:** dos estados (`dados/concursos/<uf>`) e nacionais (`dados/concursos/br`, prova `C-BR`)
@@ -37,6 +38,7 @@ Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posi
 ## Fontes
 
 - ENEM: provas e gabaritos oficiais do INEP, organizados pelo projeto aberto [enem-api](https://github.com/yunger7/enem-api).
+- MEDICINA (Revalida e Enamed): provas e gabaritos oficiais publicados pelo Inep, sem mudança no conteúdo das questões.
 - PND: provas e gabaritos oficiais publicados pelo Inep, sem mudança no conteúdo das questões.
 - ENCCEJA: provas e gabaritos oficiais publicados pelo Inep, sem mudança no conteúdo das questões.
 - FUVEST e UNICAMP: provas e gabaritos oficiais, organizados pelo conjunto de dados [BLUEX](https://github.com/portuguese-benchmark-datasets/BLUEX). FUVEST 2025 e 2026, UNICAMP 2021 e ENEM 2024 a 2026 vieram direto dos PDFs oficiais (`ferramentas/vestibular/`).
@@ -45,6 +47,6 @@ Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou banc
 
 Total de questões: atualizado sozinho por `ferramentas/totais.py` a cada commit (`git config core.hooksPath ferramentas/hooks`).
 
-Versão: site 0074 · planilha 0029
+Versão: site 0075 · planilha 0029
 
 Créditos: SHINO @CQCFODA

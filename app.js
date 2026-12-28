@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0074';
+const VERSAO_SITE = '0075';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -16,6 +16,7 @@ const PROVAS = {
   ENCCEJA: { titulo: 'ENCCEJA', pasta: 'encceja' },
   'P-ENADE': { titulo: 'Enade', pasta: 'enade' },
   'P-PND': { titulo: 'Prova Nacional Docente', pasta: 'pnd' },
+  'P-MEDICINA': { titulo: 'Revalida e Enamed', pasta: 'medicina' },
   CONCURSOS: { titulo: 'Concursos', pasta: 'concursos' },
 };
 // Concursos por estado: prova C-SP, pasta dados/concursos/sp
@@ -1155,14 +1156,14 @@ async function iniciaProfessor() {
   let estadosConc = {};
   try { estadosConc = await (await fetch(url('dados/concursos/estados.json'), { cache: 'no-cache' })).json(); } catch (e) { estadosConc = {}; }
   const ufsConc = Object.keys(LOCAIS).filter((uf) => estadosConc[uf] && estadosConc[uf].total);
-  const provasProf = ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-ENADE', 'P-PND'].concat(ufsConc.map((uf) => 'C-' + uf));
+  const provasProf = ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-ENADE', 'P-PND', 'P-MEDICINA'].concat(ufsConc.map((uf) => 'C-' + uf));
   const carregaIdx = async (p) => {
     if (idx[p] === undefined) {
       try { idx[p] = await (await fetch(url(`dados/${provaInfo(p).pasta}/indice.json`), { cache: 'no-cache' })).json(); } catch (e) { idx[p] = null; }
     }
     return idx[p];
   };
-  for (const p of ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-ENADE', 'P-PND']) await carregaIdx(p);
+  for (const p of ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-ENADE', 'P-PND', 'P-MEDICINA']) await carregaIdx(p);
   const nomeProva = (p) => (p.startsWith('C-') ? 'Concursos ' + LOCAIS[p.slice(2)] : p.startsWith('P-') && PROVAS[p] ? PROVAS[p].titulo : p);
   const rotulo = (b) => `${nomeProva(b.prova)}${b.org ? ' · ' + b.org : ''}${b.cargo ? ' · ' + b.cargo : ''} ${b.ano || 'todos os anos'}${b.area ? ' · ' + b.area : ''}`;
   const orgDe = (o) => String(o).split(' · ')[0];
