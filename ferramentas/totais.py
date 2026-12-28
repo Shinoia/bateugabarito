@@ -28,7 +28,7 @@ N = r'[\d.]+'
 regras = [(rf'(<li>){N}( questões reais, com fonte)', br(total))]
 for prova in t: regras.append((rf'(href="{prova}/">(?:(?!</a>)[\s\S])*?folha-info">){N}( questões)', br(t[prova])))
 for prova in ('enem', 'fuvest', 'unicamp', 'enade', 'pnd', 'medicina'):
-    regras.append((rf'(href="{prova}/">(?:(?!</a>)[\s\S])*?folha-info">[^<]*de )\d{{4}} a \d{{4}}(</span>)', ' a '.join(anos[prova])))
+    regras.append((rf'(href="{prova}/">(?:(?!</a>)[\s\S])*?folha-info">[^<]*de )\d{{4}}(?: a \d{{4}})?(</span>)', ' a '.join(sorted(set(anos[prova])))))
 troca('index.html', regras)
 troca('encceja/index.html', [(rf'(content="){N}( questões reais do Encceja)', br(t['encceja']))])
 troca('enade/index.html', [(rf'(content="){N}( questões reais do Enade)', br(t['enade']))])
