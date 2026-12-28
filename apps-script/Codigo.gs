@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0029';
-const VERSAO_SITE = '0073';
+const VERSAO_PLANILHA = '0030';
+const VERSAO_SITE = '0074';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', ENCCEJA: 'encceja', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
@@ -442,9 +442,9 @@ function pasta_() {
 }
 
 function lerArquivo_(nome) {
-  // concursos (um .zip por estado, ex.: conc-mg.zip) e Encceja (encceja.zip) vêm em .zip com as partes;
+  // toda prova pode vir em .zip com as partes (ex.: conc-mg.zip, enem.zip);
   // o .zip mais novo vale mais que arquivos soltos antigos
-  const m = /^(conc-[a-z]{2}|encceja|prova-[a-z0-9]+)-parte-\d+\.json$/.exec(nome);
+  const m = /^([a-z0-9-]+)-parte-\d+\.json$/.exec(nome);
   if (m) {
     const z = pasta_().getFilesByName(m[1] + '.zip');
     let zip = null;
@@ -480,14 +480,15 @@ function config_() {
 
 function carregaQuestao_(prova, pos) {
   const cache = CacheService.getScriptCache();
-  const c = cache.get(prova + '-' + pos);
+  const pre = 'q' + VERSAO_PLANILHA + '-'; // código novo não usa questão guardada pelo antigo
+  const c = cache.get(pre + prova + '-' + pos);
   if (c) return JSON.parse(c);
   const cfg = config_();
   const parte = Math.floor(pos / cfg.porParte);
   const nome = provaDrive_(prova) + '-parte-' + ('00' + (parte + 1)).slice(-3) + '.json';
   const lista = lerArquivo_(nome);
   const tudo = {};
-  lista.forEach(function (q, i) { tudo[prova + '-' + (parte * cfg.porParte + i)] = JSON.stringify(q); });
+  lista.forEach(function (q, i) { tudo[pre + prova + '-' + (parte * cfg.porParte + i)] = JSON.stringify(q); });
   try { cache.putAll(tudo, 21600); } catch (err) { /* cache cheio: segue sem */ }
   const q = lista[pos - parte * cfg.porParte];
   if (!q) throw new Error('Questão não encontrada.');
