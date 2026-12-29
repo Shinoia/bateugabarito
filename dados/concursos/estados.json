@@ -1,7 +1,7 @@
 {
 "SP": {
-"total": 9633,
-"concursos": 209,
+"total": 8691,
+"concursos": 196,
 "atalhos": [
 {
 "rotulo": "TJ-SP",
@@ -18,7 +18,7 @@
 ]
 },
 "AL": {
-"total": 1716,
+"total": 1705,
 "concursos": 49,
 "atalhos": [
 {
@@ -41,8 +41,8 @@
 "atalhos": []
 },
 "CE": {
-"total": 3643,
-"concursos": 162,
+"total": 3693,
+"concursos": 163,
 "atalhos": [
 {
 "rotulo": "TJ-CE",
@@ -129,7 +129,7 @@
 ]
 },
 "MS": {
-"total": 2064,
+"total": 2055,
 "concursos": 61,
 "atalhos": [
 {
@@ -165,7 +165,7 @@
 ]
 },
 "PA": {
-"total": 2273,
+"total": 2256,
 "concursos": 50,
 "atalhos": [
 {
@@ -201,8 +201,8 @@
 ]
 },
 "PR": {
-"total": 1708,
-"concursos": 45,
+"total": 1551,
+"concursos": 40,
 "atalhos": [
 {
 "rotulo": "TJ-PR",
@@ -237,7 +237,7 @@
 ]
 },
 "PI": {
-"total": 4034,
+"total": 4028,
 "concursos": 116,
 "atalhos": [
 {
@@ -273,12 +273,16 @@
 ]
 },
 "RN": {
-"total": 1777,
-"concursos": 84,
+"total": 1853,
+"concursos": 85,
 "atalhos": [
 {
 "rotulo": "TJ-RN",
 "orgao": "Tribunal de Justiça/RN"
+},
+{
+"rotulo": "TRT-RN",
+"orgao": "TRT 21ª Região/RN"
 },
 {
 "rotulo": "TRE-RN",
@@ -315,7 +319,7 @@
 ]
 },
 "RO": {
-"total": 1499,
+"total": 1493,
 "concursos": 42,
 "atalhos": [
 {
@@ -333,8 +337,8 @@
 ]
 },
 "SC": {
-"total": 4874,
-"concursos": 200,
+"total": 4690,
+"concursos": 195,
 "atalhos": [
 {
 "rotulo": "TJ-SC",
@@ -351,8 +355,8 @@
 ]
 },
 "AP": {
-"total": 2679,
-"concursos": 69,
+"total": 2493,
+"concursos": 62,
 "atalhos": [
 {
 "rotulo": "TJ-AP",
@@ -405,8 +409,8 @@
 ]
 },
 "SE": {
-"total": 1742,
-"concursos": 46,
+"total": 1875,
+"concursos": 49,
 "atalhos": [
 {
 "rotulo": "TJ-SE",
