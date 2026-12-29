@@ -8,6 +8,7 @@ na=lambda t:unicodedata.normalize('NFD',t).encode('ascii','ignore').decode().upp
 F=dict(
  udesc=dict(cols=1,top=82,bot=24,q=re.compile(r'^\s*Quest[ãa]o\s+(\d{1,2})\b'),alt=re.compile(r'^\s*([A-E])\)'),n=5,gapa=9),
  unic=dict(cols=1,top=45,bot=60,q=re.compile(r'^\s*(\d{1,2})(?=\s|$)'),alt=re.compile(r'^\s*([a-e])\)'),n=5,gapa=7),
+ unioe=dict(cols=2,top=48,bot=34,q=re.compile(r'^\s*(\d{1,2})(?:\s*\.|\s+(?=[A-ZÀ-Ú“"]))'),alt=re.compile(r'^\s*([A-Ea-e])\)'),n=5,gapa=6),
  uece=dict(cols=2,top=62,bot=42,q=re.compile(r'^\s*(\d{1,2})\.(?=\s|$)'),alt=re.compile(r'^\s*([A-D])\)'),n=4,gapa=7),
  epcar=dict(cols=2,top=46,bot=26,q=re.compile(r'^\s*(\d{1,2})\s*[-–](?=\s|$)'),alt=re.compile(r'^\s*([A-Da-d])\)'),n=4,gapa=6),
  uel=dict(cols=2,top=66,bot=28,q=re.compile(r'^\s*(\d{1,2})\s*$'),alt=re.compile(r'^\s*([A-Ea-e])\)'),n=5,gapa=11),
@@ -25,9 +26,9 @@ class Doc:
         s.d=pymupdf.open(f);s.c=F[tipo];s.tipo=tipo;s.L=[];s.w={};s.pe={};s.um=set()
         for pn,p in enumerate(s.d):
             W,H=p.rect.width,p.rect.height
-            if tipo=='uel':
+            if tipo in('uel','unioe'):
                 X=[R(l['bbox']) for b in p.get_text('dict')['blocks'] if not b['type'] for l in b['lines']]
-                if sum(1 for x in X if x.x0<W/2-60 and x.x1>W/2+60 and x.y0>66)>=4:s.um.add(pn)
+                if sum(1 for x in X if x.x0<W/2-60 and x.x1>W/2+60 and x.y0>66 and x.y1<H-34)>=(4 if tipo=='uel' else 2):s.um.add(pn)
             for b in p.get_text('dict',flags=pymupdf.TEXTFLAGS_DICT&~pymupdf.TEXT_PRESERVE_LIGATURES)['blocks']:
                 if b['type']:continue
                 for l in b['lines']:
@@ -72,11 +73,16 @@ class Doc:
                 a=N[-1];a['t']+=('' if l['b'].x0-a['b'].x1<1.2 else ' ')+l['t'];a['s']+=l['s'];a['b']=a['b']|l['b'];a['parts']=a.get('parts',1)+1
             else:N.append(l)
         s.L=N
+        if tipo=='unioe':N[:]=[l for l in N if not('Arial-Bold' in l['s'][0]['font'] and l['s'][0]['size']>13 and l['t'].strip().isupper())]
         if tipo=='udesc':
             for l in N:l['t']=re.sub(r'(^|\s)([A-E])\s*\.\s*\(\s*\)',r'\1\2) ',l['t'])
     def col(s,p,c):
         r=s.d[p].rect;B=min(r.height-s.c['bot'],s.pe.get(p,9e9))
         if s.c['cols']==1:return R(24,s.c['top'],r.width-20,B)
+        if s.tipo=='unioe':
+            m=r.width/2
+            if p not in s.um:return R(24,48,m-5,B) if c==0 else R(m+5,48,r.width-25.5,B)
+            return R(24,48,r.width-25.5,B) if c==0 else R(r.width-23,B-.1,r.width-22,B)
         if p in s.um:return R(10,s.c['top'],r.width-20,B) if c==0 else R(r.width-21,B-.1,r.width-20,B)
         m=r.width/2;return R(14 if s.tipo=='uel' else 24,s.c['top'],m-(7 if s.tipo=='uel' else 5 if s.tipo=='epcar' else 1),B) if c==0 else R(m+1,s.c['top'],r.width-18,B)
     def caixas(s,a,b):
@@ -121,6 +127,7 @@ class Doc:
         if p not in s.w:
             W=s.d[p].rect.width;s.w[p]=[g for g in (R(x['rect']) for x in s.d[p].get_drawings() if not(x.get('fill')==(1,1,1) and x['type']=='f')) if (g.width>3 or g.height>3) and g.width<.8*W and g.height<.6*s.d[p].rect.height and not(g.width<3 and g.height>.5*s.d[p].rect.height)]
         if s.tipo=='unic':s.w[p]=[g for g in s.w[p] if not(g.x0<56 and g.x1<56)]
+        if s.tipo=='unioe':s.w[p]=[g for g in s.w[p] if not(g.width>240 and 18<g.height<27)]
         if s.tipo=='udesc':s.w[p]=[g for g in s.w[p] if not(g.width>400 and g.height<18)]
         return s.w[p]
 def limpo(t):

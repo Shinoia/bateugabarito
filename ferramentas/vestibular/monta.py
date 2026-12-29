@@ -86,8 +86,8 @@ def faz(f,tipo,nome,OUT,rel):
         q['com']=[(t['img'],t['txt']) for t in q['com']];d=q['disc'];w=set(q['why'])
         q['txt']=re.sub(r'(?<=\d )AA ','',re.sub('[►▶\u25ba]','',q['txt']))
         if tipo=='uel':d=q['disc']=cont(q)
-        if tipo in('udesc','unic') and q['fl']==[]:q['txt']=re.sub(r'^\s*(Quest[ãa]o\s*)?\d+\s*','',q['txt'])
-        ex=(d=='Matemática' or d in('Física','Química') and re.search(r'\d',q['txt']) or 'sup' in w) if tipo in('udesc','unic') else d=='Matemática' or d in('Física','Química','Biologia') and re.search(r'\d',q['txt']) or d in('Japonês','Polonês','Alemão') or (tipo=='uece' and (d in LING or d=='Português') and q['neg']) or (tipo=='ufpr' and d in LING|{'Português'} and 'sup' in w)
+        if tipo in('udesc','unic','unioe') and q['fl']==[]:q['txt']=re.sub(r'^\s*(Quest[ãa]o\s*)?\d+\s*','',q['txt'])
+        ex=(d=='Matemática' or d in('Física','Química') and re.search(r'\d',q['txt']) or 'sup' in w) if tipo in('udesc','unic','unioe') else d=='Matemática' or d in('Física','Química','Biologia') and re.search(r'\d',q['txt']) or d in('Japonês','Polonês','Alemão') or (tipo=='uece' and (d in LING or d=='Português') and q['neg']) or (tipo=='ufpr' and d in LING|{'Português'} and 'sup' in w)
         cur=sum(1 for x in q['ctx'].split('\n\n') if len(x)<26 and not re.search(r'[.:;?!,]$',x))
         if w or ex or cur>=3 or q['vez']>0 and False:
             im=D.img([(p,R(r)) for p,r in q['cx']],150,[(p,R(r)) for p,r in q['mk']])

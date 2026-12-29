@@ -6,7 +6,7 @@ Questões reais do ENEM, do Encceja, da FUVEST e da UNICAMP, em formato PROVÃO:
 - **ENCCEJA:** 1.994 questões (2002, 2007 e 2017 a 2020): 995 do ensino fundamental e 999 do ensino médio
 - **ENADE:** 11.579 questões por curso de graduação, mais a formação geral
 - **PND:** 1.681 questões da Prova Nacional Docente (2025 e 2026), com 120 de formação geral e as de cada licenciatura
-- **VESTIBULARES:** 4.868 questões da UERJ (2016 a 2026), da UECE (2017 a 2026), da UFPR (2019 a 2026), da UEL (2022 a 2026), da UDESC (2016 a 2026), da UNICENTRO (2022 a 2026) e da EPCAR (2021 a 2026)
+- **VESTIBULARES:** 5.214 questões da UERJ (2016 a 2026), da UECE (2017 a 2026), da UFPR (2019 a 2026), da UEL (2022 a 2026), da UDESC (2016 a 2026), da UNICENTRO (2022 a 2026), da UNIOESTE (2021 a 2026) e da EPCAR (2021 a 2026)
 - **MEDICINA:** 1.668 questões do Revalida (2011 a 2026) e do Enamed (2025 e 2026)
 - **FUVEST:** 800 questões da 1ª fase (2018 a 2026)
 - **UNICAMP:** 623 questões da 1ª fase (2018 a 2024)
@@ -39,7 +39,7 @@ Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posi
 ## Fontes
 
 - ENEM: provas e gabaritos oficiais do INEP, organizados pelo projeto aberto [enem-api](https://github.com/yunger7/enem-api).
-- VESTIBULARES (UERJ, UECE, UFPR, UEL, UDESC, UNICENTRO e EPCAR): provas e gabaritos oficiais da 1ª fase, publicados pela universidade, sem mudança no conteúdo.
+- VESTIBULARES (UERJ, UECE, UFPR, UEL, UDESC, UNICENTRO, UNIOESTE e EPCAR): provas e gabaritos oficiais da 1ª fase, publicados pela universidade, sem mudança no conteúdo.
 - MEDICINA (Revalida e Enamed): provas e gabaritos oficiais publicados pelo Inep, sem mudança no conteúdo das questões.
 - PND: provas e gabaritos oficiais publicados pelo Inep, sem mudança no conteúdo das questões.
 - ENCCEJA: provas e gabaritos oficiais publicados pelo Inep, sem mudança no conteúdo das questões.
@@ -49,6 +49,6 @@ Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou banc
 
 Total de questões: atualizado sozinho por `ferramentas/totais.py` a cada commit (`git config core.hooksPath ferramentas/hooks`).
 
-Versão: site 0092 · planilha 0029
+Versão: site 0093 · planilha 0029
 
 Créditos: SHINO @CQCFODA
