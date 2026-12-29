@@ -1,7 +1,7 @@
 {
 "SP": {
-"total": 9559,
-"concursos": 207,
+"total": 9671,
+"concursos": 210,
 "atalhos": [
 {
 "rotulo": "TJ-SP",
@@ -41,8 +41,8 @@
 "atalhos": []
 },
 "CE": {
-"total": 3724,
-"concursos": 162,
+"total": 3780,
+"concursos": 164,
 "atalhos": [
 {
 "rotulo": "TJ-CE",
@@ -101,8 +101,8 @@
 ]
 },
 "MA": {
-"total": 3141,
-"concursos": 116,
+"total": 3464,
+"concursos": 130,
 "atalhos": [
 {
 "rotulo": "TJ-MA",
@@ -129,8 +129,8 @@
 ]
 },
 "MS": {
-"total": 1909,
-"concursos": 57,
+"total": 1999,
+"concursos": 60,
 "atalhos": [
 {
 "rotulo": "TJ-MS",
@@ -255,8 +255,8 @@
 ]
 },
 "RJ": {
-"total": 5204,
-"concursos": 111,
+"total": 5328,
+"concursos": 116,
 "atalhos": [
 {
 "rotulo": "TJ-RJ",
@@ -273,8 +273,8 @@
 ]
 },
 "RN": {
-"total": 1722,
-"concursos": 77,
+"total": 1853,
+"concursos": 85,
 "atalhos": [
 {
 "rotulo": "TJ-RN",
@@ -305,8 +305,8 @@
 ]
 },
 "RR": {
-"total": 963,
-"concursos": 23,
+"total": 1153,
+"concursos": 29,
 "atalhos": [
 {
 "rotulo": "TJ-RR",
@@ -319,8 +319,8 @@
 ]
 },
 "RO": {
-"total": 1234,
-"concursos": 34,
+"total": 1499,
+"concursos": 42,
 "atalhos": [
 {
 "rotulo": "TJ-RO",
@@ -337,8 +337,8 @@
 ]
 },
 "SC": {
-"total": 3975,
-"concursos": 154,
+"total": 4876,
+"concursos": 200,
 "atalhos": [
 {
 "rotulo": "TJ-SC",
@@ -391,9 +391,13 @@
 ]
 },
 "BA": {
-"total": 1544,
-"concursos": 40,
+"total": 1764,
+"concursos": 48,
 "atalhos": [
+{
+"rotulo": "TJ-BA",
+"orgao": "Tribunal de Justiça/BA"
+},
 {
 "rotulo": "PC-BA",
 "orgao": "Polícia Civil/BA"
@@ -401,10 +405,6 @@
 {
 "rotulo": "TRT-BA",
 "orgao": "TRT 5ª Região/BA"
-},
-{
-"rotulo": "TRE-BA",
-"orgao": "TRE/BA"
 }
 ]
 },
