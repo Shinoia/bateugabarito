@@ -1,7 +1,7 @@
 {
 "SP": {
-"total": 8691,
-"concursos": 196,
+"total": 8628,
+"concursos": 194,
 "atalhos": [
 {
 "rotulo": "TJ-SP",
@@ -165,7 +165,7 @@
 ]
 },
 "PA": {
-"total": 2256,
+"total": 2253,
 "concursos": 50,
 "atalhos": [
 {
@@ -219,8 +219,8 @@
 ]
 },
 "PE": {
-"total": 5024,
-"concursos": 153,
+"total": 4926,
+"concursos": 152,
 "atalhos": [
 {
 "rotulo": "TJ-PE",
@@ -255,7 +255,7 @@
 ]
 },
 "RJ": {
-"total": 5368,
+"total": 5360,
 "concursos": 117,
 "atalhos": [
 {
@@ -291,8 +291,8 @@
 ]
 },
 "RS": {
-"total": 1655,
-"concursos": 69,
+"total": 1562,
+"concursos": 65,
 "atalhos": [
 {
 "rotulo": "TJ-RS",
@@ -409,8 +409,8 @@
 ]
 },
 "SE": {
-"total": 1875,
-"concursos": 49,
+"total": 1812,
+"concursos": 48,
 "atalhos": [
 {
 "rotulo": "TJ-SE",
