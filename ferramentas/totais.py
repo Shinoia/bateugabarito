@@ -16,9 +16,10 @@ def troca(arq, regras):
         if not k: raise SystemExit(f'totais.py: não achei {padrao} em {arq}')
     if n != s: open(p, 'w', encoding='utf-8').write(n); print('atualizado:', arq)
 
+PASTA = {'vestibulares': 'vestibular'}
 t, anos = {}, {}
-for prova in ('enem', 'encceja', 'fuvest', 'unicamp', 'enade', 'pnd', 'medicina'):
-    t[prova], d = conta(f'{R}/dados/{prova}/indice.json')
+for prova in ('enem', 'encceja', 'fuvest', 'unicamp', 'vestibulares', 'enade', 'pnd', 'medicina'):
+    t[prova], d = conta(f'{R}/dados/{PASTA.get(prova, prova)}/indice.json')
     a = [int(x) for x in d['anos'] if x]; anos[prova] = (str(min(a)), str(max(a)))
 ufs = sorted(glob.glob(f'{R}/dados/concursos/*/indice.json'))
 t['concursos'] = sum(conta(f)[0] for f in ufs)
@@ -27,12 +28,13 @@ total = sum(t.values())
 N = r'[\d.]+'
 regras = [(rf'(<li>){N}( questões reais, com fonte)', br(total))]
 for prova in t: regras.append((rf'(href="{prova}/">(?:(?!</a>)[\s\S])*?folha-info">){N}( questões)', br(t[prova])))
-for prova in ('enem', 'fuvest', 'unicamp', 'enade', 'pnd', 'medicina'):
+for prova in ('enem', 'fuvest', 'unicamp', 'vestibulares', 'enade', 'pnd', 'medicina'):
     regras.append((rf'(href="{prova}/">(?:(?!</a>)[\s\S])*?folha-info">[^<]*de )\d{{4}}(?: a \d{{4}})?(</span>)', ' a '.join(sorted(set(anos[prova])))))
 troca('index.html', regras)
 troca('encceja/index.html', [(rf'(content="){N}( questões reais do Encceja)', br(t['encceja']))])
 troca('enade/index.html', [(rf'(content="){N}( questões reais do Enade)', br(t['enade']))])
 troca('pnd/index.html', [(rf'(content="){N}( questões reais da Prova Nacional Docente)', br(t['pnd']))])
 troca('medicina/index.html', [(rf'(content="){N}( questões reais do Revalida)', br(t['medicina']))])
-troca('README.md', [(rf'(\*\*{p.upper()}:\*\* ){N}( questões)', br(t[p])) for p in ('enem', 'encceja', 'fuvest', 'unicamp', 'enade', 'pnd', 'medicina')])
+troca('vestibulares/index.html', [(rf'(content="){N}( questões reais de vestibulares)', br(t['vestibulares']))])
+troca('README.md', [(rf'(\*\*{p.upper()}:\*\* ){N}( questões)', br(t[p])) for p in ('enem', 'encceja', 'fuvest', 'unicamp', 'vestibulares', 'enade', 'pnd', 'medicina')])
 print('total', br(total), t)

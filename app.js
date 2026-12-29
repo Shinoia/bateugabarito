@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0085';
+const VERSAO_SITE = '0086';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -13,6 +13,7 @@ const PROVAS = {
   ENEM: { titulo: 'ENEM', pasta: 'enem' },
   FUVEST: { titulo: 'FUVEST', pasta: 'fuvest' },
   UNICAMP: { titulo: 'UNICAMP', pasta: 'unicamp' },
+  'P-VESTIBULAR': { titulo: 'Vestibulares', pasta: 'vestibular' },
   ENCCEJA: { titulo: 'ENCCEJA', pasta: 'encceja' },
   'P-ENADE': { titulo: 'Enade', pasta: 'enade' },
   'P-PND': { titulo: 'Prova Nacional Docente', pasta: 'pnd' },
@@ -793,7 +794,7 @@ async function iniciaProvao(chave) {
   const opc = (l) => l.map((a) => `<option>${esc(a)}</option>`).join('');
   app.innerHTML = `
     <div class="barra">
-      ${cats.length ? `<label>${chave === 'ENCCEJA' ? 'Nível' : 'Tipo'} <select id="f-cat"><option value="">Todos</option>${opc(cats)}</select></label>` : ''}
+      ${cats.length ? `<label>${chave === 'ENCCEJA' ? 'Nível' : chave === 'P-VESTIBULAR' ? 'Vestibular' : 'Tipo'} <select id="f-cat"><option value="">Todos</option>${opc(cats)}</select></label>` : ''}
       ${orgaosUF.length ? `<label>Órgão <select id="f-orgao"><option value="">Todos</option>${orgaosUF.map((o) => `<option${o === orgaoUrl ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>` : ''}
       ${extra.length ? `<label>${prova.uf ? 'Cargo' : 'Órgão'} <select id="f-org"><option value="">Todos</option>${opc(extra)}</select></label>` : ''}
       ${anosQ.length ? `<label>Ano <select id="f-ano"><option value="">Todos</option>${opc(anosQ)}</select></label>` : ''}
@@ -1156,18 +1157,18 @@ async function iniciaProfessor() {
   let estadosConc = {};
   try { estadosConc = await (await fetch(url('dados/concursos/estados.json'), { cache: 'no-cache' })).json(); } catch (e) { estadosConc = {}; }
   const ufsConc = Object.keys(LOCAIS).filter((uf) => estadosConc[uf] && estadosConc[uf].total);
-  const provasProf = ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-ENADE', 'P-PND', 'P-MEDICINA'].concat(ufsConc.map((uf) => 'C-' + uf));
+  const provasProf = ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-VESTIBULAR', 'P-ENADE', 'P-PND', 'P-MEDICINA'].concat(ufsConc.map((uf) => 'C-' + uf));
   const carregaIdx = async (p) => {
     if (idx[p] === undefined) {
       try { idx[p] = await (await fetch(url(`dados/${provaInfo(p).pasta}/indice.json`), { cache: 'no-cache' })).json(); } catch (e) { idx[p] = null; }
     }
     return idx[p];
   };
-  for (const p of ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-ENADE', 'P-PND', 'P-MEDICINA']) await carregaIdx(p);
+  for (const p of ['ENEM', 'ENCCEJA', 'FUVEST', 'UNICAMP', 'P-VESTIBULAR', 'P-ENADE', 'P-PND', 'P-MEDICINA']) await carregaIdx(p);
   const nomeProva = (p) => (p.startsWith('C-') ? 'Concursos ' + LOCAIS[p.slice(2)] : p.startsWith('P-') && PROVAS[p] ? PROVAS[p].titulo : p);
   const rotulo = (b) => `${nomeProva(b.prova)}${b.org ? ' · ' + b.org : ''}${b.cargo ? ' · ' + b.cargo : ''} ${b.ano || 'todos os anos'}${b.area ? ' · ' + b.area : ''}`;
   const orgDe = (o) => String(o).split(' · ')[0];
-  const orgsDe = (ix) => (ix ? ix.orgaos || (ix.prova === 'ENCCEJA' ? ix.cats : null) : null); // no Encceja, o filtro de órgão vira nível
+  const orgsDe = (ix) => (ix ? ix.orgaos || (ix.prova === 'ENCCEJA' || ix.prova === 'P-VESTIBULAR' ? ix.cats : null) : null); // no Encceja, o filtro de órgão vira nível
   const lerFiltro = () => ({ prova: $('#b-prova').value, org: $('#b-org').value, cargo: $('#b-org').value ? $('#b-cargo').value : '', ano: Number($('#b-ano').value) || 0, area: $('#b-area').value });
   const anoDe = (id) => Number(id.split('-')[1]);
   const anoQ = (ix, i) => (ix.anoQ ? ix.anoQ[i] : anoDe(ix.ids[i]));
@@ -1250,9 +1251,9 @@ async function iniciaProfessor() {
     const ix = await carregaIdx(p);
     if ($('#b-prova').value !== p) return;
     const temOrg = !!orgsDe(ix), ehNivel = p === 'ENCCEJA';
-    $('#b-org').setAttribute('aria-label', ehNivel ? 'Nível' : 'Órgão');
+    $('#b-org').setAttribute('aria-label', ehNivel ? 'Nível' : p === 'P-VESTIBULAR' ? 'Vestibular' : 'Órgão');
     $('#b-org').hidden = !temOrg;
-    $('#b-org').innerHTML = `<option value="">${ehNivel ? 'Todos os níveis' : 'Todos os órgãos'}</option>` + (temOrg ? opcoes([...new Set(orgsDe(ix).map(orgDe).filter((o) => o !== '—'))].sort((a, b) => a.localeCompare(b, 'pt'))) : '');
+    $('#b-org').innerHTML = `<option value="">${ehNivel ? 'Todos os níveis' : p === 'P-VESTIBULAR' ? 'Todos os vestibulares' : 'Todos os órgãos'}</option>` + (temOrg ? opcoes([...new Set(orgsDe(ix).map(orgDe).filter((o) => o !== '—'))].sort((a, b) => a.localeCompare(b, 'pt'))) : '');
     preencheCargos();
   }
   function preencheCargos() {
