@@ -34,7 +34,7 @@ def faz(f,tipo,nome,OUT,rel):
                 if q['num']<=a:q['disc'],q['area']=b,N2[b];break
             for t in textos:
                 if t['fx']:
-                    if q['num'] in t['fx'] and (t['disc']==disc[0] or tipo=='ufpr' and disc[0] not in LING):q['com'].append(t)
+                    if q['num'] in t['fx'] and (t['disc']==disc[0] or tipo in('udesc','unic') or tipo=='ufpr' and disc[0] not in LING):q['com'].append(t)
                 elif tipo in('uece','epcar'):
                     u=[x for x in textos if not x['fx']]
                     if t is u[-1] or (disc[0]=='Português' and t.get('rot') and re.search(r'(?i)texto[s]?\s*(?:\d\s*(?:,|e)\s*)*'+t['rot'],q['txt'])):q['com'].append(t)
@@ -60,10 +60,15 @@ def faz(f,tipo,nome,OUT,rel):
                 fx=set(range(int(m[1]),int(m[2] or m[1])+1))
                 if 'texts I' in t[:60] or len(t)<90:continue
             elif 'COMANDO DA AERON' in t[:80] or t.startswith('*'):continue
-        elif tipo in('ufpr','uel'):
+        elif tipo in('ufpr','uel','udesc','unic'):
+            if tipo=='udesc':
+                mm=re.search(r'(?i)quest[õo]es\s+(\d+)\s*(?:a|e|,)\s*(\d+)',t);mt=re.match(r'(?i)\s*texto (\d)',t)
+                t='questões %s a %s '%mm.groups()+t if mm else t if mt else re.sub(r'\d','',t)
+                if mt:fx={x['num'] for x in qs[z+1:] if re.search(r'(?i)texto\s*'+mt[1],x['txt'])}|{qs[z+1]['num']} if z+1<len(qs) else None
             n=[int(x) for x in re.findall(r'(?<![\d/])\d{1,2}(?![\d/])',t[:150])];nx=qs[z+1]['num'] if z+1<len(qs) else 99
             n=[x for x in n if nx<=x<=90]
-            if n:fx=set(range(n[0],(n[1] if len(n)>1 and n[1]>n[0] else n[0])+1))
+            if fx:pass
+            elif n:fx=set(range(n[0],(n[1] if len(n)>1 and n[1]>n[0] else n[0])+1))
             elif disc[0] in LING and len(t)>300 and 'anulada' not in t[:60]:fx=set(range(nx,91))
             else:av.append(('sem faixa',nx,t[:110]));continue
         else:
@@ -81,7 +86,8 @@ def faz(f,tipo,nome,OUT,rel):
         q['com']=[(t['img'],t['txt']) for t in q['com']];d=q['disc'];w=set(q['why'])
         q['txt']=re.sub(r'(?<=\d )AA ','',re.sub('[►▶\u25ba]','',q['txt']))
         if tipo=='uel':d=q['disc']=cont(q)
-        ex=d=='Matemática' or d in('Física','Química','Biologia') and re.search(r'\d',q['txt']) or d in('Japonês','Polonês','Alemão') or (tipo=='uece' and (d in LING or d=='Português') and q['neg']) or (tipo=='ufpr' and d in LING|{'Português'} and 'sup' in w)
+        if tipo in('udesc','unic') and q['fl']==[]:q['txt']=re.sub(r'^\s*(Quest[ãa]o\s*)?\d+\s*','',q['txt'])
+        ex=(d=='Matemática' or d in('Física','Química') and re.search(r'\d',q['txt']) or 'sup' in w) if tipo in('udesc','unic') else d=='Matemática' or d in('Física','Química','Biologia') and re.search(r'\d',q['txt']) or d in('Japonês','Polonês','Alemão') or (tipo=='uece' and (d in LING or d=='Português') and q['neg']) or (tipo=='ufpr' and d in LING|{'Português'} and 'sup' in w)
         cur=sum(1 for x in q['ctx'].split('\n\n') if len(x)<26 and not re.search(r'[.:;?!,]$',x))
         if w or ex or cur>=3 or q['vez']>0 and False:
             im=D.img([(p,R(r)) for p,r in q['cx']],150,[(p,R(r)) for p,r in q['mk']])

@@ -6,6 +6,8 @@ MAT=re.compile(r'(?i)sublinhad|destacad|grifad|negrito|em it[áa]lico|ressaltad|
 R=pymupdf.Rect
 na=lambda t:unicodedata.normalize('NFD',t).encode('ascii','ignore').decode().upper()
 F=dict(
+ udesc=dict(cols=1,top=82,bot=24,q=re.compile(r'^\s*Quest[ãa]o\s+(\d{1,2})\b'),alt=re.compile(r'^\s*([A-E])\)'),n=5,gapa=9),
+ unic=dict(cols=1,top=45,bot=60,q=re.compile(r'^\s*(\d{1,2})(?=\s|$)'),alt=re.compile(r'^\s*([a-e])\)'),n=5,gapa=7),
  uece=dict(cols=2,top=62,bot=42,q=re.compile(r'^\s*(\d{1,2})\.(?=\s|$)'),alt=re.compile(r'^\s*([A-D])\)'),n=4,gapa=7),
  epcar=dict(cols=2,top=46,bot=26,q=re.compile(r'^\s*(\d{1,2})\s*[-–](?=\s|$)'),alt=re.compile(r'^\s*([A-Da-d])\)'),n=4,gapa=6),
  uel=dict(cols=2,top=66,bot=28,q=re.compile(r'^\s*(\d{1,2})\s*$'),alt=re.compile(r'^\s*([A-Ea-e])\)'),n=5,gapa=11),
@@ -33,6 +35,7 @@ class Doc:
                     t=''.join(x['text'] for x in l['spans']).replace('\t',' ')
                     r=R(l['bbox'])
                     if re.search(r'número do gabarito deste caderno|^\s*P[áa]gina \d+\s*$',t) and r.y0>H*.8:s.pe[pn]=min(s.pe.get(pn,H),r.y0-5);continue
+                    if tipo=='udesc' and re.fullmatch(r'\s*\d{1,2}\s*',t) and r.y0>H*.9 and r.x0>W*.8:s.pe[pn]=r.y0-3;continue
                     if re.fullmatch(r'\s*(R\s*A\s*S\s*C\s*U\s*N\s*H\s*O|\*{1,2}\s*Quest[ãa]o (anulada|com resposta).*)\s*',t):continue
                     if not t.strip() or r.y1<s.c['top'] or r.y0>H-s.c['bot']:continue
                     c=0 if s.c['cols']==1 or pn in s.um else int((r.x0)>W/2-6)
@@ -69,6 +72,8 @@ class Doc:
                 a=N[-1];a['t']+=('' if l['b'].x0-a['b'].x1<1.2 else ' ')+l['t'];a['s']+=l['s'];a['b']=a['b']|l['b'];a['parts']=a.get('parts',1)+1
             else:N.append(l)
         s.L=N
+        if tipo=='udesc':
+            for l in N:l['t']=re.sub(r'(^|\s)([A-E])\s*\.\s*\(\s*\)',r'\1\2) ',l['t'])
     def col(s,p,c):
         r=s.d[p].rect;B=min(r.height-s.c['bot'],s.pe.get(p,9e9))
         if s.c['cols']==1:return R(24,s.c['top'],r.width-20,B)
@@ -115,10 +120,16 @@ class Doc:
     def des(s,p):
         if p not in s.w:
             W=s.d[p].rect.width;s.w[p]=[g for g in (R(x['rect']) for x in s.d[p].get_drawings() if not(x.get('fill')==(1,1,1) and x['type']=='f')) if (g.width>3 or g.height>3) and g.width<.8*W and g.height<.6*s.d[p].rect.height and not(g.width<3 and g.height>.5*s.d[p].rect.height)]
+        if s.tipo=='unic':s.w[p]=[g for g in s.w[p] if not(g.x0<56 and g.x1<56)]
+        if s.tipo=='udesc':s.w[p]=[g for g in s.w[p] if not(g.width>400 and g.height<18)]
         return s.w[p]
 def limpo(t):
     t=re.sub(r'(\w)\u00ad\s*(?=[a-zà-ú])',r'\1',t).replace('\u00ad','-')
     return re.sub(r'\s+([.,;:?!])(?=\s|$)',r'\1',re.sub(r'\s+',' ',t)).strip()
+CLIT=set('se lo la los las lhe lhes me te nos vos o a os as no na lo-á'.split());PREF=set('ex pré pós recém não vice meio bem mal além sem anti auto contra inter sub super porta guarda técnico sócio socio econômico político físico'.split())
+def hif(t):
+    f=lambda m:m[1]+('-' if m[2].lower() in CLIT or m[1].lower() in PREF else '')+m[2]
+    return re.sub(r'([^\W\d_]+)- (?=[a-zà-ú])([a-zà-ú]+)',f,t)
 def prova(f,tipo,nome,OUT,marca=None):
     D=Doc(f,tipo);c=D.c;os.makedirs(f'{OUT}/img/{nome}',exist_ok=True)
     # começos de questão
@@ -127,8 +138,9 @@ def prova(f,tipo,nome,OUT,marca=None):
         m=c['q'].match(l['t'])
         if not m:continue
         n=int(m[1]);x=l['b'].x0-D.col(l['p'],l['c']).x0
-        if x>30 and tipo=='uece' or x>40:continue
-        if tipo=='uel' and 'Bol' not in l['s'][0]['font']:continue
+        if x>30 and tipo=='uece' or x>(62 if tipo=='udesc' else 40):continue
+        if tipo in('uel','unic') and 'Bol' not in l['s'][0]['font']:continue
+        if tipo=='unic' and (l['s'][0]['text'].strip()!=str(n) or x>30):continue
         b=l['s'][0]
         if tipo=='uece' and not(b['flags']&16 or 'Bold' in b['font'] or b['size']>9.5):continue
         if not 1<=n<=90:continue
@@ -174,7 +186,11 @@ def prova(f,tipo,nome,OUT,marca=None):
         if len(A)<c['n']:
             e=len(S)-1;fl.append('alt %d'%len(A))
             if tipo!='uece' and {m[1].upper() for l in S for m in re.finditer(r'(?:^|[\s►])([A-Ea-e])\)',l['t'])}>=set('ABCDE'[:c['n']]):fl=[];lat=1
-        else:
+            if lat and tipo in('udesc','unic'):
+                A[ul]=max([k for k,l in enumerate(S) if re.search(r'(?:^|\s)([A-Ea-e])\)',l['t']) and (tipo=='udesc' or l['b'].x0<80 and re.match(r'\s*[a-e]\)',l['t']))] or [len(S)-1])
+                e=A[ul]
+        if lat or not fl:
+         if len(A)>=c['n'] or tipo in('udesc','unic'):
             e=A[ul];x0=S[e]['b'].x0
             while e+1<len(S):
                 u,v=S[e],S[e+1]
@@ -182,8 +198,12 @@ def prova(f,tipo,nome,OUT,marca=None):
                     if v['b'].y0-u['b'].y1>=c['gapa'] or v['b'].x0<x0+7 or v['b'].x0>x0+45:break
                 elif not(x0-S[e]['b'].x0<=0 and 8<v['b'].x0-D.col(v['p'],v['c']).x0-(x0-D.col(S[A[ul]]['p'],S[A[ul]]['c']).x0)<40 and v['t'].strip()[:1].islower()):break
                 e+=1
+        if tipo=='udesc' and not fl:
+            PARA=re.compile(r'(?i)\s*(texto\s+\d|textos?\b|.*quest[õo]es\s+\d|for?mul[áa]rio|fomul|tabela peri|reda[çc][ãa]o\b|vestibular 20|filosofia|sociologia)')
+            while e+1<len(S) and not PARA.match(S[e+1]['t']) and not re.match(r'\s*(I\.|II\.)',S[e+1]['t']):e+=1
         a=pos(S[0]);prox=pos(L[i+len(S)],-7) if tipo=='uel' and i+len(S)<len(L) else pos(L[j]) if j<len(L) else (S[-1]['p'],S[-1]['c'],S[-1]['b'].y1+4)
         b=(S[e]['p'],S[e]['c'],S[e]['b'].y1+3)
+        if tipo=='udesc':b=(b[0],b[1],min(prox[2]-1 if prox[:2]==b[:2] and prox[2]>b[2] else b[2],b[2]+12) if prox[:2]==b[:2] else b[2]+12)
         # alternativa final com figura
         dl=S[e]
         for g in [R(x['bbox']) for x in D.d[dl['p']].get_image_info()]+D.des(dl['p']):
@@ -212,7 +232,7 @@ def prova(f,tipo,nome,OUT,marca=None):
             q['c']=cer
         rec=[];
         fig=D.fig(cx);zz=collections.Counter(round(s['size'],0) for l in T for s in l['s'] for _ in s['text']).most_common(1)[0][0]
-        peq=[1 for l in T for s in l['s'] if s['size']<zz-1.6 and re.search(r'\w',s['text']) and not re.search(r'(?i)dispon|http|adaptad|acesso|fonte',l['t'])]
+        peq=[1 for l in T for s in l['s'] if s['size']<zz-1.6 and re.search(r'\w',s['text']) and not re.search(r'(?i)dispon|http|adaptad|acesso|fonte',l['t']) and not(tipo=='unic' and len(l['t'])>25 and max(z['size'] for z in l['s'])<zz-1.6)]
         sup=[1 for l in T for s in l['s'] if s['flags']&1]
         simb=[1 for l in T for s in l['s'] if not okch.match(re.sub('[►▶\u25ba]','',s['text'])) or re.search(r'(?i)symbol|math|euclid|mt.?extra|wingd',s['font'])]
         q['why']=[k for k,v in dict(fig=fig,peq=peq,sup=sup,sb=simb,mt=MAT.search(full)).items() if v]+['lat']*lat
@@ -229,6 +249,14 @@ def prova(f,tipo,nome,OUT,marca=None):
                     y=y.upper();cur=y;al[y]=w.strip()
             elif cur:al[cur]+=' '+t.strip()
             else:E.append((l,t.strip()))
+        if lat and tipo=='unic':
+            o=[k for k,l in enumerate(T) if re.match(r'\s*[a-e]\)',l['t'])]
+            if o and all(k in o for k in range(o[0],len(T))):
+                al={}
+                for l in T[o[0]:]:
+                    r=re.split(r'(?:^|\s)([a-e])\)',l['t'])
+                    for y,w in zip(r[1::2],r[2::2]):al[y.upper()]=w.strip()
+                if len(al)==5 and 'lat' in q['why']:q['why'].remove('lat')
         s='';ant=None
         for l,t in E:
             if ant is not None:
@@ -238,6 +266,9 @@ def prova(f,tipo,nome,OUT,marca=None):
                 else:s+='\n\n' if nl else ' '
             s+=t;ant=l
         q['ctx']='\n\n'.join(limpo(x) for x in s.split('\n\n'));q['alts']=[dict(l=k,t=limpo(v),img=None) for k,v in sorted(al.items())]
+        if tipo=='unic':
+            q['ctx']=hif(q['ctx']);q['txt']=hif(q['txt'])
+            for x in q['alts']:x['t']=hif(x['t'])
         if len(al)!=c['n'] or any(not x['t'] for x in q['alts']) or len(q['ctx'])<12:q['why'].append('vazio')
         neg=[1 for l in T[1:] for s in l['s'] if (s['flags']&18 or re.search('Bold|Italic|Oblique',s['font']))]
         q['neg']=len(neg)
