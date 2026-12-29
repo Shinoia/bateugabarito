@@ -44,11 +44,16 @@ for q in L:
     vis[h]=q['id'];M.append(q)
 L=M;assert len({q['id'] for q in L})==len(L)
 ruim=[q['id'] for q in L if re.search(r'[\ue000-\uf8ff\ufffd]',re.sub(r'!\[.*?\]\(.*?\)','',q['ctx'])+''.join(a['t'] for a in q['alts']))];print('símbolos',ruim);L=[q for q in L if q['id'] not in ruim]
-vs=[q.pop('_v') for q in L]
-cand=[i for i,q in enumerate(L) if '![' not in q['ctx']];random.seed(4);am=sorted(cand[len(cand)*j//5+7] for j in range(5))
-ix=dict(prova='P-VESTIBULAR',titulo='Vestibulares',total=len(L),porParte=100,ids=[q['id'] for q in L],areas=[q['area'] for q in L],discs=[q['disc'] for q in L],cats=vs,anoQ=[q['ano'] for q in L],anos=sorted({q['ano'] for q in L}),amostra=am,questoes=len(L))
+vs=[q.pop('_v') for q in L];N=[];W=[]
+for q,v in zip(L,vs):
+    if W and W[-1]!=v:
+        while len(N)%100:N.append(None);W.append(W[-1] and '—')
+    N.append(q);W.append(v)
+L,vs=N,W;H=lambda f,z:[f(q) if q else z for q in L]
+am=[190,268,349,530,1032];assert all('![' not in L[i]['ctx'] for i in am) and L[190]['id']=='UERJ-2025-2EQ-43',L[190]['id']
+ix=dict(prova='P-VESTIBULAR',titulo='Vestibulares',total=len(L),porParte=100,ids=H(lambda q:q['id'],''),areas=H(lambda q:q['area'],'—'),discs=H(lambda q:q['disc'],'—'),cats=vs,anoQ=H(lambda q:q['ano'],0),anos=sorted({q['ano'] for q in L if q}),amostra=am,questoes=sum(1 for q in L if q))
 os.makedirs(RP+'/dados/vestibular',exist_ok=True);json.dump(ix,open(RP+'/dados/vestibular/indice.json','w'),ensure_ascii=False,separators=(',',':'))
 for f in glob.glob(OUT+'/*'):os.remove(f)
-for p in range(0,len(L),100):json.dump(L[p:p+100],open(f'{OUT}/prova-vestibular-parte-{p//100+1:03d}.json','w'),ensure_ascii=False,separators=(',',':'))
+for p in range(0,len(L),100):json.dump([q for q in L[p:p+100] if q],open(f'{OUT}/prova-vestibular-parte-{p//100+1:03d}.json','w'),ensure_ascii=False,separators=(',',':'))
 json.dump(dict(porParte=100,amostra={'P-VESTIBULAR':am}),open(OUT+'/config-prova-vestibular.json','w'))
-print(len(L),collections.Counter(vs),collections.Counter(q['area'] for q in L),collections.Counter(q['c'] for q in L),'MB',tot/1e6,am,[L[i]['ctx'][:60] for i in am])
+print(len(L),ix['questoes'],collections.Counter(vs),collections.Counter(ix['areas']),collections.Counter(q['c'] for q in L if q),'MB',tot/1e6,am,[L[i]['ctx'][:60] for i in am])
