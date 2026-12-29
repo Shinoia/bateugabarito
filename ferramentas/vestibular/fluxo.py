@@ -7,12 +7,25 @@ R=pymupdf.Rect
 na=lambda t:unicodedata.normalize('NFD',t).encode('ascii','ignore').decode().upper()
 F=dict(
  uece=dict(cols=2,top=62,bot=42,q=re.compile(r'^\s*(\d{1,2})\.(?=\s|$)'),alt=re.compile(r'^\s*([A-D])\)'),n=4,gapa=7),
+ epcar=dict(cols=2,top=46,bot=26,q=re.compile(r'^\s*(\d{1,2})\s*[-–](?=\s|$)'),alt=re.compile(r'^\s*([A-Da-d])\)'),n=4,gapa=6),
+ uel=dict(cols=2,top=66,bot=28,q=re.compile(r'^\s*(\d{1,2})\s*$'),alt=re.compile(r'^\s*([A-Ea-e])\)'),n=5,gapa=11),
  ufpr=dict(cols=1,top=26,bot=30,q=re.compile(r'^\s*\*{0,2}\s*(\d{1,2})\s*[-–](?=\s|$)'),alt=re.compile(r'^\s*(?:►|▶|\uf0b4|[^\w\s(]{1,2})?\s*([A-Ea-e])\)'),n=5,gapa=5))
+def preto(im):
+    """UEL imprime a alternativa certa em azul: vira preto"""
+    import numpy as np
+    a=np.asarray(im).astype(int).copy();R_,G,B=a[...,0],a[...,1],a[...,2]
+    m=(B>R_+40)&(abs(R_-G)<14)&(B>200)
+    v=np.where(m,np.maximum(R_,G),0)
+    for i in range(3):a[...,i]=np.where(m,v,a[...,i])
+    return Image.fromarray(a.astype('uint8'))
 class Doc:
     def __init__(s,f,tipo):
-        s.d=pymupdf.open(f);s.c=F[tipo];s.tipo=tipo;s.L=[];s.w={};s.pe={}
+        s.d=pymupdf.open(f);s.c=F[tipo];s.tipo=tipo;s.L=[];s.w={};s.pe={};s.um=set()
         for pn,p in enumerate(s.d):
             W,H=p.rect.width,p.rect.height
+            if tipo=='uel':
+                X=[R(l['bbox']) for b in p.get_text('dict')['blocks'] if not b['type'] for l in b['lines']]
+                if sum(1 for x in X if x.x0<W/2-60 and x.x1>W/2+60 and x.y0>66)>=4:s.um.add(pn)
             for b in p.get_text('dict',flags=pymupdf.TEXTFLAGS_DICT&~pymupdf.TEXT_PRESERVE_LIGATURES)['blocks']:
                 if b['type']:continue
                 for l in b['lines']:
@@ -22,7 +35,7 @@ class Doc:
                     if re.search(r'número do gabarito deste caderno|^\s*P[áa]gina \d+\s*$',t) and r.y0>H*.8:s.pe[pn]=min(s.pe.get(pn,H),r.y0-5);continue
                     if re.fullmatch(r'\s*(R\s*A\s*S\s*C\s*U\s*N\s*H\s*O|\*{1,2}\s*Quest[ãa]o (anulada|com resposta).*)\s*',t):continue
                     if not t.strip() or r.y1<s.c['top'] or r.y0>H-s.c['bot']:continue
-                    c=0 if s.c['cols']==1 else int((r.x0)>W/2-6)
+                    c=0 if s.c['cols']==1 or pn in s.um else int((r.x0)>W/2-6)
                     s.L.append(dict(p=pn,c=c,b=r,t=t,s=[x for x in l['spans'] if x['text'].strip()]))
         s.mk=[]
         for pn,p in enumerate(s.d):
@@ -59,7 +72,8 @@ class Doc:
     def col(s,p,c):
         r=s.d[p].rect;B=min(r.height-s.c['bot'],s.pe.get(p,9e9))
         if s.c['cols']==1:return R(24,s.c['top'],r.width-20,B)
-        m=r.width/2;return R(24,s.c['top'],m-1,B) if c==0 else R(m+1,s.c['top'],r.width-18,B)
+        if p in s.um:return R(10,s.c['top'],r.width-20,B) if c==0 else R(r.width-21,B-.1,r.width-20,B)
+        m=r.width/2;return R(14 if s.tipo=='uel' else 24,s.c['top'],m-(7 if s.tipo=='uel' else 5 if s.tipo=='epcar' else 1),B) if c==0 else R(m+1,s.c['top'],r.width-18,B)
     def caixas(s,a,b):
         """a,b = (p,c,y) → lista de caixas"""
         out=[];nc=s.c['cols'];i=a[0]*nc+a[1];f=b[0]*nc+b[1]
@@ -78,6 +92,7 @@ class Doc:
                     if m[2]:
                         c,x,yb,z=m[2];ft=ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',round(z*k))
                         dr.text(((x-r.x0)*k,(yb-z*.215-r.y0)*k),c,font=ft,fill=(20,20,20),anchor='ls')
+            if s.tipo=='uel':im=preto(im)
             bb=ImageChops.difference(im,Image.new('RGB',im.size,'white')).convert('L').point(lambda v:255 if v>40 else 0).getbbox()
             if bb and bb[3]-bb[1]>5:I.append(im.crop((0,max(0,bb[1]-5),im.width,min(im.height,bb[3]+6))))
         if not I:return None
@@ -99,7 +114,7 @@ class Doc:
         return n
     def des(s,p):
         if p not in s.w:
-            W=s.d[p].rect.width;s.w[p]=[g for g in (R(x['rect']) for x in s.d[p].get_drawings() if not(x.get('fill')==(1,1,1) and x['type']=='f')) if (g.width>3 or g.height>3) and not(g.width<3 and g.height>.5*s.d[p].rect.height)]
+            W=s.d[p].rect.width;s.w[p]=[g for g in (R(x['rect']) for x in s.d[p].get_drawings() if not(x.get('fill')==(1,1,1) and x['type']=='f')) if (g.width>3 or g.height>3) and g.width<.8*W and g.height<.6*s.d[p].rect.height and not(g.width<3 and g.height>.5*s.d[p].rect.height)]
         return s.w[p]
 def limpo(t):
     t=re.sub(r'(\w)\u00ad\s*(?=[a-zà-ú])',r'\1',t).replace('\u00ad','-')
@@ -113,6 +128,7 @@ def prova(f,tipo,nome,OUT,marca=None):
         if not m:continue
         n=int(m[1]);x=l['b'].x0-D.col(l['p'],l['c']).x0
         if x>30 and tipo=='uece' or x>40:continue
+        if tipo=='uel' and 'Bol' not in l['s'][0]['font']:continue
         b=l['s'][0]
         if tipo=='uece' and not(b['flags']&16 or 'Bold' in b['font'] or b['size']>9.5):continue
         if not 1<=n<=90:continue
@@ -130,7 +146,7 @@ def prova(f,tipo,nome,OUT,marca=None):
         seq=[]
         for i,n in Q[st:]:
             if not seq or n==seq[-1][1]+1:seq.append((i,n))
-            elif n<seq[-1][1] and n>=50 and any(a==n for _,a in seq) and seq[-1][1]>=58:seq.append((i,n))
+            elif n<seq[-1][1] and n>=50 and any(a==n for _,a in seq) and seq[-1][1]>=58 and tipo not in('uel','epcar'):seq.append((i,n))
             elif seq[-1][1]<n<=seq[-1][1]+3:seq.append((i,n))
         if len(seq)>=len(melhor):melhor=seq
     seq=melhor
@@ -139,7 +155,12 @@ def prova(f,tipo,nome,OUT,marca=None):
     fimant=None;soltas=[]
     for z,(i,n) in enumerate(seq):
         j=seq[z+1][0] if z+1<len(seq) else len(L)
-        S=L[i:j];A={}
+        if tipo=='uel':
+            w=[k for k in range(i,j) if re.match(r'\s*Alternativa\s+correta',L[k]['t'])]
+            if w:com_ini=w[0];S=L[i:w[0]]
+            else:S=L[i:j]
+        else:S=L[i:j]
+        A={}
         for k,l in enumerate(S):
             a=c['alt'].match(l['t'])
             if a and a[1].upper() not in A and (a[1].upper()=='A' or chr(ord(a[1].upper())-1) in A):
@@ -152,7 +173,7 @@ def prova(f,tipo,nome,OUT,marca=None):
         ul=chr(64+c['n'])
         if len(A)<c['n']:
             e=len(S)-1;fl.append('alt %d'%len(A))
-            if tipo=='ufpr' and {m[1].upper() for l in S for m in re.finditer(r'(?:^|[\s►])([A-Ea-e])\)',l['t'])}>=set('ABCDE'):fl=[];lat=1
+            if tipo!='uece' and {m[1].upper() for l in S for m in re.finditer(r'(?:^|[\s►])([A-Ea-e])\)',l['t'])}>=set('ABCDE'[:c['n']]):fl=[];lat=1
         else:
             e=A[ul];x0=S[e]['b'].x0
             while e+1<len(S):
@@ -161,7 +182,7 @@ def prova(f,tipo,nome,OUT,marca=None):
                     if v['b'].y0-u['b'].y1>=c['gapa'] or v['b'].x0<x0+7 or v['b'].x0>x0+45:break
                 elif not(x0-S[e]['b'].x0<=0 and 8<v['b'].x0-D.col(v['p'],v['c']).x0-(x0-D.col(S[A[ul]]['p'],S[A[ul]]['c']).x0)<40 and v['t'].strip()[:1].islower()):break
                 e+=1
-        a=pos(S[0]);prox=pos(L[j]) if j<len(L) else (S[-1]['p'],S[-1]['c'],S[-1]['b'].y1+4)
+        a=pos(S[0]);prox=pos(L[i+len(S)],-7) if tipo=='uel' and i+len(S)<len(L) else pos(L[j]) if j<len(L) else (S[-1]['p'],S[-1]['c'],S[-1]['b'].y1+4)
         b=(S[e]['p'],S[e]['c'],S[e]['b'].y1+3)
         # alternativa final com figura
         dl=S[e]
@@ -175,6 +196,7 @@ def prova(f,tipo,nome,OUT,marca=None):
         for g in [R(x['bbox']) for x in D.d[a[0]].get_image_info()]:
             if D.col(a[0],a[1]).contains(g.tl) and g.height>25 and g.width>25 and g.y0<a[2]-7 and g.y1>a[2]+7 and g.height<600:fl.append('fig invade')
         cx=D.caixas(a,b);T=D.linhas(cx);full=' '.join(l['t'].strip() for l in T)
+        if tipo=='uel':prox=b
         r1=D.caixas(b,prox);TR=D.linhas(r1);tr=' '.join(l['t'].strip() for l in TR)
         mult=vist[n];vist[n]+=1
         q=dict(num=n,vez=mult,pg=a[0]+1,area='',fl=fl,txt=full,why=[],i=z)
@@ -219,6 +241,13 @@ def prova(f,tipo,nome,OUT,marca=None):
         if len(al)!=c['n'] or any(not x['t'] for x in q['alts']) or len(q['ctx'])<12:q['why'].append('vazio')
         neg=[1 for l in T[1:] for s in l['s'] if (s['flags']&18 or re.search('Bold|Italic|Oblique',s['font']))]
         q['neg']=len(neg)
+        if tipo=='uel':
+            rest=L[i+len(S):j];tx=' '.join(l['t'].strip() for l in rest);m=re.search(r'Alternativa\s+correta\s*:?\s*([a-eA-E])\b',tx);q['c']=m[1].upper() if m else None
+            m=re.search(r'program[áa]tico\s*:?\s*(.*?)(?:Justificativa|$)',tx);q['cont']=m[1][:200] if m else ''
+            h=[k for k,l in enumerate(rest) if re.search(r'(?i)quest[õo]es\s+(de\s+)?\d+\s*(a|e)\s*\d+|quest[õo]es\s+\d+$',l['t'].strip()) and 'Com base' not in l['t']]
+            r1=[];tr='';D_f=0
+            if h and j<len(L):
+                k=h[0]-(1 if re.match(r'\s*quest',rest[h[0]]['t']) else 0);r1=D.caixas(pos(rest[k],-4),pos(L[j],-7));tr=' '.join(l['t'].strip() for l in rest[k:])
         qs.append(q);soltas.append(dict(dep=z,cx=[(p,list(r)) for p,r in r1],txt=tr,fig=D.fig(r1)))
     ini=D.caixas(ini0,pos(L[seq[0][0]]));soltas.insert(0,dict(dep=-1,cx=[(p,list(r)) for p,r in ini],txt=' '.join(l['t'] for l in D.linhas(ini)),fig=0))
     return D,qs,soltas

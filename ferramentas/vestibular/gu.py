@@ -6,6 +6,7 @@ def gab(f):
     for i,p in enumerate(d):
         if len(d)>100 and i>5:break
         for l in linhas(p):
+            l=l.split(' *A ')[0].split(' alterada ')[0]
             m=re.search(r'(?i)(espanhol|frances|francês|ingles|inglês)',l)
             m=m or re.search(r'(?i)(francesa|inglesa|espanhola)',l)
             g=re.search(r'(?i)gabarito\D{0,14}(\d)\b',l)
