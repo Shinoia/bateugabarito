@@ -9,7 +9,7 @@ Questões reais do ENEM, do Encceja, da FUVEST e da UNICAMP, em formato PROVÃO:
 - **VESTIBULARES:** 5.214 questões da UERJ (2016 a 2026), da UECE (2017 a 2026), da UFPR (2019 a 2026), da UEL (2022 a 2026), da UDESC (2016 a 2026), da UNICENTRO (2022 a 2026), da UNIOESTE (2021 a 2026) e da EPCAR (2021 a 2026)
 - **MEDICINA:** 1.668 questões do Revalida (2011 a 2026) e do Enamed (2025 e 2026)
 - **FUVEST:** 800 questões da 1ª fase (2018 a 2026)
-- **UNICAMP:** 623 questões da 1ª fase (2018 a 2024)
+- **UNICAMP:** 812 questões da 1ª fase (2018 a 2027)
 - **CONCURSOS:** dos estados (`dados/concursos/<uf>`) e nacionais (`dados/concursos/br`, prova `C-BR`)
 
 ## Como funciona
@@ -43,12 +43,12 @@ Regra importante: questão nova entra **sempre no fim** do `indice.json`. A posi
 - MEDICINA (Revalida e Enamed): provas e gabaritos oficiais publicados pelo Inep, sem mudança no conteúdo das questões.
 - PND: provas e gabaritos oficiais publicados pelo Inep, sem mudança no conteúdo das questões.
 - ENCCEJA: provas e gabaritos oficiais publicados pelo Inep, sem mudança no conteúdo das questões.
-- FUVEST e UNICAMP: provas e gabaritos oficiais, organizados pelo conjunto de dados [BLUEX](https://github.com/portuguese-benchmark-datasets/BLUEX). FUVEST 2025 e 2026, UNICAMP 2021 e ENEM 2024 a 2026 vieram direto dos PDFs oficiais (`ferramentas/vestibular/`).
+- FUVEST e UNICAMP: provas e gabaritos oficiais, organizados pelo conjunto de dados [BLUEX](https://github.com/portuguese-benchmark-datasets/BLUEX). FUVEST 2025 e 2026, UNICAMP 2021 e 2025 a 2027 e ENEM 2024 a 2026 vieram direto dos PDFs oficiais (`ferramentas/vestibular/`).
 
 Cada questão mostra a fonte. Site sem vínculo oficial com INEP, FUVEST ou bancas. Pedidos de remoção são atendidos.
 
 Total de questões: atualizado sozinho por `ferramentas/totais.py` a cada commit (`git config core.hooksPath ferramentas/hooks`).
 
-Versão: site 0093 · planilha 0029
+Versão: site 0094 · planilha 0029
 
 Créditos: SHINO @CQCFODA
