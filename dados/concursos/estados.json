@@ -147,8 +147,8 @@
 ]
 },
 "MG": {
-"total": 2257,
-"concursos": 62,
+"total": 2316,
+"concursos": 65,
 "atalhos": [
 {
 "rotulo": "TJ-MG",
@@ -255,8 +255,8 @@
 ]
 },
 "RJ": {
-"total": 5328,
-"concursos": 116,
+"total": 5380,
+"concursos": 117,
 "atalhos": [
 {
 "rotulo": "TJ-RJ",
@@ -291,8 +291,8 @@
 ]
 },
 "RS": {
-"total": 1643,
-"concursos": 68,
+"total": 1655,
+"concursos": 69,
 "atalhos": [
 {
 "rotulo": "TJ-RS",
@@ -427,9 +427,14 @@
 ]
 },
 "TO": {
-"total": 260,
-"concursos": 14,
-"atalhos": []
+"total": 318,
+"concursos": 16,
+"atalhos": [
+{
+"rotulo": "PM-TO",
+"orgao": "Polícia Militar/TO"
+}
+]
 },
 "BR": {
 "total": 12045,
