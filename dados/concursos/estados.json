@@ -1,7 +1,7 @@
 {
 "SP": {
-"total": 10174,
-"concursos": 220,
+"total": 9559,
+"concursos": 207,
 "atalhos": [
 {
 "rotulo": "TJ-SP",
@@ -18,7 +18,7 @@
 ]
 },
 "AL": {
-"total": 1717,
+"total": 1716,
 "concursos": 49,
 "atalhos": [
 {
@@ -36,13 +36,13 @@
 ]
 },
 "AC": {
-"total": 193,
-"concursos": 11,
+"total": 143,
+"concursos": 10,
 "atalhos": []
 },
 "CE": {
-"total": 4980,
-"concursos": 208,
+"total": 3724,
+"concursos": 162,
 "atalhos": [
 {
 "rotulo": "TJ-CE",
@@ -59,8 +59,8 @@
 ]
 },
 "DF": {
-"total": 769,
-"concursos": 13,
+"total": 724,
+"concursos": 12,
 "atalhos": [
 {
 "rotulo": "TJ-DF",
@@ -73,13 +73,9 @@
 ]
 },
 "ES": {
-"total": 823,
-"concursos": 20,
+"total": 322,
+"concursos": 7,
 "atalhos": [
-{
-"rotulo": "PM-ES",
-"orgao": "Polícia Militar/ES"
-},
 {
 "rotulo": "TRT-ES",
 "orgao": "TRT 17ª Região/ES"
@@ -87,8 +83,8 @@
 ]
 },
 "GO": {
-"total": 2143,
-"concursos": 62,
+"total": 1871,
+"concursos": 55,
 "atalhos": [
 {
 "rotulo": "TJ-GO",
@@ -105,8 +101,8 @@
 ]
 },
 "MA": {
-"total": 3495,
-"concursos": 130,
+"total": 3141,
+"concursos": 116,
 "atalhos": [
 {
 "rotulo": "TJ-MA",
@@ -123,13 +119,9 @@
 ]
 },
 "MT": {
-"total": 2068,
-"concursos": 88,
+"total": 1508,
+"concursos": 68,
 "atalhos": [
-{
-"rotulo": "TJ-MT",
-"orgao": "Tribunal de Justiça/MT"
-},
 {
 "rotulo": "TRT-MT",
 "orgao": "TRT 23ª Região/MT"
@@ -137,8 +129,8 @@
 ]
 },
 "MS": {
-"total": 2133,
-"concursos": 68,
+"total": 1909,
+"concursos": 57,
 "atalhos": [
 {
 "rotulo": "TJ-MS",
@@ -155,8 +147,8 @@
 ]
 },
 "MG": {
-"total": 2752,
-"concursos": 77,
+"total": 2257,
+"concursos": 62,
 "atalhos": [
 {
 "rotulo": "TJ-MG",
@@ -173,8 +165,8 @@
 ]
 },
 "PA": {
-"total": 2206,
-"concursos": 48,
+"total": 2274,
+"concursos": 50,
 "atalhos": [
 {
 "rotulo": "TJ-PA",
@@ -191,7 +183,7 @@
 ]
 },
 "PB": {
-"total": 2005,
+"total": 1979,
 "concursos": 57,
 "atalhos": [
 {
@@ -227,8 +219,8 @@
 ]
 },
 "PE": {
-"total": 5035,
-"concursos": 152,
+"total": 5082,
+"concursos": 153,
 "atalhos": [
 {
 "rotulo": "TJ-PE",
@@ -245,8 +237,8 @@
 ]
 },
 "PI": {
-"total": 5715,
-"concursos": 160,
+"total": 4044,
+"concursos": 116,
 "atalhos": [
 {
 "rotulo": "TJ-PI",
@@ -263,8 +255,8 @@
 ]
 },
 "RJ": {
-"total": 5666,
-"concursos": 122,
+"total": 5104,
+"concursos": 110,
 "atalhos": [
 {
 "rotulo": "TJ-RJ",
@@ -281,8 +273,8 @@
 ]
 },
 "RN": {
-"total": 2219,
-"concursos": 104,
+"total": 1722,
+"concursos": 77,
 "atalhos": [
 {
 "rotulo": "TJ-RN",
@@ -299,8 +291,8 @@
 ]
 },
 "RS": {
-"total": 3052,
-"concursos": 115,
+"total": 1643,
+"concursos": 68,
 "atalhos": [
 {
 "rotulo": "TJ-RS",
@@ -313,8 +305,8 @@
 ]
 },
 "RR": {
-"total": 1818,
-"concursos": 57,
+"total": 963,
+"concursos": 23,
 "atalhos": [
 {
 "rotulo": "TJ-RR",
@@ -327,8 +319,8 @@
 ]
 },
 "RO": {
-"total": 2446,
-"concursos": 86,
+"total": 1234,
+"concursos": 34,
 "atalhos": [
 {
 "rotulo": "TJ-RO",
@@ -345,8 +337,8 @@
 ]
 },
 "SC": {
-"total": 7544,
-"concursos": 318,
+"total": 3975,
+"concursos": 154,
 "atalhos": [
 {
 "rotulo": "TJ-SC",
@@ -381,8 +373,8 @@
 ]
 },
 "AM": {
-"total": 3323,
-"concursos": 102,
+"total": 2210,
+"concursos": 62,
 "atalhos": [
 {
 "rotulo": "TJ-AM",
@@ -399,13 +391,9 @@
 ]
 },
 "BA": {
-"total": 1782,
-"concursos": 49,
+"total": 1544,
+"concursos": 40,
 "atalhos": [
-{
-"rotulo": "TJ-BA",
-"orgao": "Tribunal de Justiça/BA"
-},
 {
 "rotulo": "PC-BA",
 "orgao": "Polícia Civil/BA"
@@ -413,12 +401,16 @@
 {
 "rotulo": "TRT-BA",
 "orgao": "TRT 5ª Região/BA"
+},
+{
+"rotulo": "TRE-BA",
+"orgao": "TRE/BA"
 }
 ]
 },
 "SE": {
-"total": 1910,
-"concursos": 50,
+"total": 1884,
+"concursos": 49,
 "atalhos": [
 {
 "rotulo": "TJ-SE",
@@ -435,14 +427,9 @@
 ]
 },
 "TO": {
-"total": 335,
-"concursos": 17,
-"atalhos": [
-{
-"rotulo": "PM-TO",
-"orgao": "Polícia Militar/TO"
-}
-]
+"total": 260,
+"concursos": 14,
+"atalhos": []
 },
 "BR": {
 "total": 12045,
