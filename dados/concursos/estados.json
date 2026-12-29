@@ -1,7 +1,7 @@
 {
 "SP": {
-"total": 9671,
-"concursos": 210,
+"total": 9633,
+"concursos": 209,
 "atalhos": [
 {
 "rotulo": "TJ-SP",
@@ -41,8 +41,8 @@
 "atalhos": []
 },
 "CE": {
-"total": 3780,
-"concursos": 164,
+"total": 3643,
+"concursos": 162,
 "atalhos": [
 {
 "rotulo": "TJ-CE",
@@ -83,8 +83,8 @@
 ]
 },
 "GO": {
-"total": 1871,
-"concursos": 55,
+"total": 1624,
+"concursos": 50,
 "atalhos": [
 {
 "rotulo": "TJ-GO",
@@ -101,7 +101,7 @@
 ]
 },
 "MA": {
-"total": 3464,
+"total": 3456,
 "concursos": 130,
 "atalhos": [
 {
@@ -119,7 +119,7 @@
 ]
 },
 "MT": {
-"total": 1508,
+"total": 1502,
 "concursos": 68,
 "atalhos": [
 {
@@ -129,7 +129,7 @@
 ]
 },
 "MS": {
-"total": 2066,
+"total": 2064,
 "concursos": 61,
 "atalhos": [
 {
@@ -147,8 +147,8 @@
 ]
 },
 "MG": {
-"total": 2316,
-"concursos": 65,
+"total": 1920,
+"concursos": 56,
 "atalhos": [
 {
 "rotulo": "TJ-MG",
@@ -165,7 +165,7 @@
 ]
 },
 "PA": {
-"total": 2274,
+"total": 2273,
 "concursos": 50,
 "atalhos": [
 {
@@ -183,7 +183,7 @@
 ]
 },
 "PB": {
-"total": 1979,
+"total": 1970,
 "concursos": 57,
 "atalhos": [
 {
@@ -201,7 +201,7 @@
 ]
 },
 "PR": {
-"total": 1731,
+"total": 1708,
 "concursos": 45,
 "atalhos": [
 {
@@ -219,7 +219,7 @@
 ]
 },
 "PE": {
-"total": 5082,
+"total": 5024,
 "concursos": 153,
 "atalhos": [
 {
@@ -237,7 +237,7 @@
 ]
 },
 "PI": {
-"total": 4044,
+"total": 4034,
 "concursos": 116,
 "atalhos": [
 {
@@ -255,7 +255,7 @@
 ]
 },
 "RJ": {
-"total": 5380,
+"total": 5368,
 "concursos": 117,
 "atalhos": [
 {
@@ -273,16 +273,12 @@
 ]
 },
 "RN": {
-"total": 1853,
-"concursos": 85,
+"total": 1777,
+"concursos": 84,
 "atalhos": [
 {
 "rotulo": "TJ-RN",
 "orgao": "Tribunal de Justiça/RN"
-},
-{
-"rotulo": "TRT-RN",
-"orgao": "TRT 21ª Região/RN"
 },
 {
 "rotulo": "TRE-RN",
@@ -337,7 +333,7 @@
 ]
 },
 "SC": {
-"total": 4876,
+"total": 4874,
 "concursos": 200,
 "atalhos": [
 {
@@ -355,7 +351,7 @@
 ]
 },
 "AP": {
-"total": 2697,
+"total": 2679,
 "concursos": 69,
 "atalhos": [
 {
@@ -391,8 +387,8 @@
 ]
 },
 "BA": {
-"total": 1764,
-"concursos": 48,
+"total": 1672,
+"concursos": 47,
 "atalhos": [
 {
 "rotulo": "TJ-BA",
@@ -409,8 +405,8 @@
 ]
 },
 "SE": {
-"total": 1884,
-"concursos": 49,
+"total": 1742,
+"concursos": 46,
 "atalhos": [
 {
 "rotulo": "TJ-SE",

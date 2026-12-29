@@ -1,5 +1,5 @@
 """Igual ao espera.py, para concursos dos estados.
-Uso: python3 ferramentas/espera_conc.py esconde|volta <uf> <id da prova> [<id da prova> ...]   (ex.: al C-AL-91fd26d5)"""
+Uso: python3 ferramentas/espera_conc.py esconde|volta <uf> <id da prova> [<id da prova> ...]   (ex.: al C-AL-91fd26d5; aceita também uma questão só: C-AL-91fd26d5-12)"""
 import json, os, sys
 sys.dont_write_bytecode = True
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -11,11 +11,11 @@ bruto = open(pi, encoding='utf-8').read(); d = json.loads(bruto); e = json.load(
 g = e.setdefault('conc-' + uf, {}); n = 0
 if acao == 'esconde':
     for i, x in enumerate(d['ids']):
-        if x and x.rsplit('-', 1)[0] in provas and d['orgaos'][i] != '—':
+        if x and (x in provas or x.rsplit('-', 1)[0] in provas) and d['orgaos'][i] != '—':
             g[str(i)] = [x] + [d[k][i] for k in K]; n += 1
             for k in K: d[k][i] = 0 if k == 'anoQ' else '—'
 elif acao == 'volta':
-    for p in [p for p, v in g.items() if v[0].rsplit('-', 1)[0] in provas]:
+    for p in [p for p, v in g.items() if v[0] in provas or v[0].rsplit('-', 1)[0] in provas]:
         v = g.pop(p); n += 1
         for k, y in zip(K, v[1:]): d[k][int(p)] = y
 v = [i for i, x in enumerate(d['ids']) if x and d['orgaos'][i] != '—']
