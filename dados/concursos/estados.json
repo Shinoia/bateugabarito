@@ -41,8 +41,8 @@
 "atalhos": []
 },
 "CE": {
-"total": 3883,
-"concursos": 171,
+"total": 3964,
+"concursos": 173,
 "atalhos": [
 {
 "rotulo": "TJ-CE",
@@ -73,8 +73,8 @@
 ]
 },
 "ES": {
-"total": 339,
-"concursos": 8,
+"total": 506,
+"concursos": 14,
 "atalhos": [
 {
 "rotulo": "TRT-ES",
@@ -119,8 +119,8 @@
 ]
 },
 "MT": {
-"total": 1545,
-"concursos": 70,
+"total": 1639,
+"concursos": 73,
 "atalhos": [
 {
 "rotulo": "TRT-MT",
@@ -183,8 +183,8 @@
 ]
 },
 "PB": {
-"total": 1970,
-"concursos": 57,
+"total": 1991,
+"concursos": 58,
 "atalhos": [
 {
 "rotulo": "TJ-PB",
@@ -237,8 +237,8 @@
 ]
 },
 "PI": {
-"total": 4028,
-"concursos": 116,
+"total": 4272,
+"concursos": 120,
 "atalhos": [
 {
 "rotulo": "TJ-PI",
@@ -291,8 +291,8 @@
 ]
 },
 "RS": {
-"total": 2280,
-"concursos": 91,
+"total": 2437,
+"concursos": 98,
 "atalhos": [
 {
 "rotulo": "TJ-RS",
@@ -305,8 +305,8 @@
 ]
 },
 "RR": {
-"total": 1317,
-"concursos": 34,
+"total": 1361,
+"concursos": 36,
 "atalhos": [
 {
 "rotulo": "TJ-RR",
@@ -337,8 +337,8 @@
 ]
 },
 "SC": {
-"total": 4760,
-"concursos": 197,
+"total": 4817,
+"concursos": 199,
 "atalhos": [
 {
 "rotulo": "TJ-SC",
