@@ -9,8 +9,8 @@
  *   - com login, sem X na coluna LIBERADO: 3 questões novas por dia
  *   - com X na coluna LIBERADO (ou perfil ADMIN/SUPREME): todas
  */
-const VERSAO_PLANILHA = '0030';
-const VERSAO_SITE = '0094';
+const VERSAO_PLANILHA = '0031';
+const VERSAO_SITE = '0095';
 const PASTA_QUESTOES = 'BateuGabarito-Questoes';
 const LIMITE_DIA = 3;
 const PROVAS_DRIVE = { ENEM: 'enem', ENCCEJA: 'encceja', FUVEST: 'fuvest', UNICAMP: 'unicamp' };
@@ -153,6 +153,7 @@ function trata_(d) {
     else if (d.acao === 'sala') r = salaAluno_(ss, d);
     else if (d.acao === 'contato') r = comTrava_(function () { return contato_(ss, d); });
     else if (d.acao === 'senha') r = comTrava_(function () { return trocaSenha_(ss, d); });
+    else if (d.acao === 'excluir') r = comTrava_(function () { return excluir_(ss, d); });
     else if (d.acao === 'esqueci') r = comTrava_(function () { return esqueci_(ss, d); });
     else if (d.acao === 'estado') r = comTrava_(function () { return estado_(ss, d); });
     else r = { ok: true };
@@ -232,6 +233,60 @@ function trocaSenha_(ss, d) {
   u.sh.getRange(u.linha, u.col['Senha/Código']).setNumberFormat('@').setValue(fecha_(nova));
   log_(ss, 'Planilha', 'Usuário ' + u.nick + ' trocou a senha pelo site');
   return { ok: true };
+}
+
+/** A própria pessoa exclui a conta. Pede a senha e apaga tudo o que é dela. */
+function excluir_(ss, d) {
+  const u = autenticaReal_(ss, d);
+  if (!u) return { ok: false, erro: 'Senha errada. A conta não foi excluída.' };
+  if (u.perfil === 'ADMIN' || u.perfil === 'SUPREME') return { ok: false, erro: 'Conta de administrador não pode ser excluída pelo site.' };
+  apagaConta_(ss, u);
+  log_(ss, 'Planilha', 'Uma pessoa excluiu a própria conta pelo site');
+  return { ok: true, excluida: true };
+}
+
+/** Apaga cadastro, progresso, resultados, mensagens e, se for professor, as salas dele. */
+function apagaConta_(ss, u) {
+  const email = u.email.trim().toLowerCase(), minhas = {};
+  ss.getSheets().forEach(function (sh) {
+    if (ABAS_PROVA_OK.test(sh.getName()) || sh.getName() === 'FREE') tiraLinhas_(sh, function (l) { return l[0] === u.nick; });
+  });
+  lerSalas_(ss).forEach(function (s) {
+    if (s.professor === u.nick) minhas[s.id] = 1;
+    else if (u.tel && s.alunos.indexOf(u.tel) >= 0) gravaAlunos_(ss, s, s.alunos.filter(function (x) { return x !== u.tel; }));
+  });
+  tiraLinhas_(ss.getSheetByName('SALAS'), function (l) { return l[1] === u.nick; });
+  tiraLinhas_(ss.getSheetByName('RESULTADOS'), function (l) { return l[1] === u.nick || !!minhas[l[0]]; });
+  tiraLinhas_(ss.getSheetByName('CONTATO'), function (l) { return l[4] === u.nick || (!!email && l[2].toLowerCase() === email); });
+  if (u.linha < LINHA_USUARIOS_KEY) u.sh.getRange(u.linha, 1, 1, u.sh.getLastColumn()).clearContent(); // não desloca as linhas de cima
+  else u.sh.deleteRow(u.linha);
+  tiraDoLog_(ss, u.nick);
+  CacheService.getScriptCache().remove('ativos');
+}
+
+/** Apaga as linhas de uma aba em que o teste dá certo, de baixo para cima. */
+function tiraLinhas_(sh, teste) {
+  const n = sh ? sh.getLastRow() : 0;
+  if (n < 2) return 0;
+  const v = sh.getRange(2, 1, n - 1, sh.getLastColumn()).getDisplayValues();
+  let q = 0;
+  for (let i = v.length - 1; i >= 0; i--) {
+    if (!teste(v[i].map(function (x) { return String(x).trim(); }))) continue;
+    try { sh.deleteRow(i + 2); } catch (e) { sh.getRange(i + 2, 1, 1, sh.getLastColumn()).clearContent(); } // a última linha solta não pode ser apagada
+    q++;
+  }
+  return q;
+}
+/** Tira o nome da conta das linhas antigas do LOG. */
+function tiraDoLog_(ss, nick) {
+  const sh = ss.getSheetByName('LOG'), n = sh ? sh.getLastRow() : 0;
+  if (n < 2) return;
+  const quem = nick.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp('(^|[Uu]suário |[Pp]rofessor |para |mudou |LIBERADO de |perfil de |senha de |conta |excluiu |excluirConta |entrarComo |liberar |liberou |bloqueou |tornou ADMIN |tornou USER )' + quem + '(?= |$)', 'g');
+  sh.getRange(2, 4, n - 1, 1).getDisplayValues().forEach(function (l, i) {
+    const novo = l[0].replace(re, '$1(conta excluída)');
+    if (novo !== l[0]) sh.getRange(i + 2, 4).setValue(novo);
+  });
 }
 
 /** Guarda na KEY o estado escolhido para estudar concursos. */
@@ -712,7 +767,7 @@ function contato_(ss, d) {
   // texto puro: impede que algo digitado vire fórmula
   estilo_(sh.getRange(2, 1, 1, linha.length).setNumberFormat('@').setValues([linha]).setBackground(null), false);
   sh.getRange(2, 6).setWrap(true);
-  log_(ss, 'Planilha', 'Mensagem de contato recebida de ' + nome.split(' ')[0]);
+  log_(ss, 'Planilha', 'Mensagem de contato recebida pelo site');
   avisaPorEmail_('Bateu Gabarito: mensagem de ' + nome, email, 'Nome: ' + nome + '\nE-mail: ' + email + '\nTelefone: ' + (tel || 'não informou') + '\nNick: ' + (nick || 'sem login') + '\n\n' + msg + '\n\nEstá na aba CONTATO: ' + ss.getUrl());
   return { ok: true, enviado: true };
 }
@@ -1050,12 +1105,11 @@ function admin_(ss, d) {
   } else if (op === 'excluirConta') {
     const u = alvo();
     if (protegido(u)) throw new Error('Não dá para excluir um administrador.');
-    lerSalas_(ss).forEach(function (s) { if (s.alunos.indexOf(u.tel) >= 0) gravaAlunos_(ss, s, s.alunos.filter(function (x) { return x !== u.tel; })); });
-    u.sh.deleteRow(u.linha);
+    apagaConta_(ss, u);
   } else {
     throw new Error('Operação desconhecida.');
   }
-  log_(ss, 'Planilha', 'SUPREME ' + eu.nick + ': ' + op + ' ' + String(d.alvo || d.sala || d.telefone || ''));
+  log_(ss, 'Planilha', 'SUPREME ' + eu.nick + ': ' + op + (op === 'excluirConta' ? '' : ' ' + String(d.alvo || d.sala || d.telefone || '')));
   return { ok: true };
 }
 
