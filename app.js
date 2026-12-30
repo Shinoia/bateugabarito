@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0098';
+const VERSAO_SITE = '0099';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -623,6 +623,14 @@ function credenciais() { const s = sessao.get(); return s ? { nick: s.nick, codi
 
 // Matérias válidas dos concursos: o que não está aqui (título de texto, capa de prova) não vira etiqueta
 const MATERIAS = new Set(["Administração", "Administração Pública", "Arquitetura e Urbanismo", "Arquivologia", "Artes", "Atualidades", "Atualidades do Mercado Financeiro", "Auditoria", "Bancos de Dados", "Biblioteconomia", "Biologia", "Biologia e Genética", "Ciência de Dados", "Comunicação Social", "Conhecimentos Bancários", "Conhecimentos Básicos", "Conhecimentos Complementares", "Conhecimentos Específicos", "Conhecimentos Gerais", "Conhecimentos Pedagógicos", "Conhecimentos de Informática", "Contabilidade", "Criminologia", "Criminologia e Criminalística", "Direito", "Direito Administrativo", "Direito Agrário", "Direito Ambiental", "Direito Civil", "Direito Civil e Processual Civil", "Direito Constitucional", "Direito Constitucional e Administrativo", "Direito Eleitoral", "Direito Empresarial", "Direito Financeiro", "Direito Internacional", "Direito Penal", "Direito Penal Militar", "Direito Penal e Processual Penal", "Direito Previdenciário", "Direito Processual", "Direito Processual Civil", "Direito Processual Penal", "Direito Processual Penal Militar", "Direito Processual do Trabalho", "Direito Tributário", "Direito da Criança e do Adolescente", "Direito do Consumidor", "Direito do Trabalho", "Direitos Humanos", "Direitos da Pessoa com Deficiência", "Economia", "Economia e Finanças", "Educação Física", "Elétrica e Instrumentação", "Enfermagem", "Engenharia", "Engenharia de Software", "Ensino Religioso", "Estatística", "Estatística e Econometria", "Farmácia", "Finanças", "Fisioterapia", "Fundamentos de Segurança do Trabalho", "Física", "Geografia", "Geologia e Cartografia", "Geologia e Geofísica", "Gestão de Pessoas", "Gestão em TI", "História", "História e Geografia", "Informática", "Infraestrutura em TI", "Legislação", "Legislação Aplicada", "Legislação Especial", "Legislação aplicada aos CORREIOS", "Legislação de Trânsito", "Literatura", "Logística e Transportes", "Língua Espanhola", "Língua Inglesa", "Língua Portuguesa", "Macroeconomia", "Matemática", "Matemática Financeira", "Mecânica e Inspeção", "Medicina", "Medicina Legal", "Meio Ambiente", "Microeconomia", "Música", "Noções de Direito", "Noções de Informática", "Noções de Lógica e Estatística", "Odontologia", "Operação e Processos", "Orçamento e Finanças Públicas", "Pedagogia", "Políticas Públicas", "Primeiros Socorros", "Probabilidade e Estatística", "Psicologia", "Química", "Raciocínio Lógico", "Raciocínio Lógico e Matemático", "SUS", "Segurança da Informação", "Sistema Financeiro Nacional", "Sociologia", "Sustentabilidade", "Tecnologia da Informação", "Vendas e Negociação", "Vigilância Sanitária", "Ética e Filosofia"]);
+/** O arquivo da questão guarda o nome antigo do concurso; o índice tem o corrigido */
+function nomeConcurso(q, rot, ano) {
+  if (!q.orgao || !rot || rot === '—') return;
+  const org = rot.split(' · ')[0], cargo = rot.split(' · ')[1] || '';
+  const f = String(q.fonte || '').split(' · '), num = (/, questão .*$/.exec(q.fonte || '') || [''])[0];
+  q.orgao = rot; if (ano) q.ano = ano;
+  if (f.length === 3) q.fonte = `${org} ${q.ano} · ${f[1]} · ${cargo}${num}`;
+}
 const etiqueta = (t, q) => (!t || t === '—' || (q.orgao && !MATERIAS.has(t)) ? '' : t);
 
 /** Mostra a questão q em box. o: {prova, pos, extra, tags, rolar, aoResponder(certo), aoPular, aoProxima} */
@@ -905,7 +913,7 @@ async function iniciaProvao(chave) {
 
   const cacheQ = {};
   function buscaQuestao(i) {
-    if (!cacheQ[i]) cacheQ[i] = api({ acao: 'questao', prova: chave, pos: i, ...credenciais() }).then((r) => { if (!r.ok) delete cacheQ[i]; else if (r.q && /^C-/.test(chave)) { r.q.area = idx.areas[i]; r.q.disc = idx.discs[i]; } return r; });
+    if (!cacheQ[i]) cacheQ[i] = api({ acao: 'questao', prova: chave, pos: i, ...credenciais() }).then((r) => { if (!r.ok) delete cacheQ[i]; else if (r.q && /^C-/.test(chave)) { r.q.area = idx.areas[i]; r.q.disc = idx.discs[i]; nomeConcurso(r.q, idx.orgaos[i], idx.anoQ[i]); } return r; });
     return cacheQ[i];
   }
 
