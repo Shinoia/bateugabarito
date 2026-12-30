@@ -41,8 +41,8 @@
 "atalhos": []
 },
 "CE": {
-"total": 3693,
-"concursos": 163,
+"total": 3883,
+"concursos": 171,
 "atalhos": [
 {
 "rotulo": "TJ-CE",
@@ -59,8 +59,8 @@
 ]
 },
 "DF": {
-"total": 724,
-"concursos": 12,
+"total": 766,
+"concursos": 13,
 "atalhos": [
 {
 "rotulo": "TJ-DF",
@@ -73,8 +73,8 @@
 ]
 },
 "ES": {
-"total": 322,
-"concursos": 7,
+"total": 339,
+"concursos": 8,
 "atalhos": [
 {
 "rotulo": "TRT-ES",
@@ -83,8 +83,8 @@
 ]
 },
 "GO": {
-"total": 1624,
-"concursos": 50,
+"total": 1642,
+"concursos": 51,
 "atalhos": [
 {
 "rotulo": "TJ-GO",
@@ -119,8 +119,8 @@
 ]
 },
 "MT": {
-"total": 1502,
-"concursos": 68,
+"total": 1545,
+"concursos": 70,
 "atalhos": [
 {
 "rotulo": "TRT-MT",
@@ -129,8 +129,8 @@
 ]
 },
 "MS": {
-"total": 2055,
-"concursos": 61,
+"total": 2108,
+"concursos": 62,
 "atalhos": [
 {
 "rotulo": "TJ-MS",
@@ -147,8 +147,8 @@
 ]
 },
 "MG": {
-"total": 1920,
-"concursos": 56,
+"total": 2394,
+"concursos": 67,
 "atalhos": [
 {
 "rotulo": "TJ-MG",
@@ -201,8 +201,8 @@
 ]
 },
 "PR": {
-"total": 1551,
-"concursos": 40,
+"total": 1588,
+"concursos": 41,
 "atalhos": [
 {
 "rotulo": "TJ-PR",
@@ -291,8 +291,8 @@
 ]
 },
 "RS": {
-"total": 1653,
-"concursos": 69,
+"total": 2280,
+"concursos": 91,
 "atalhos": [
 {
 "rotulo": "TJ-RS",
@@ -305,8 +305,8 @@
 ]
 },
 "RR": {
-"total": 1234,
-"concursos": 31,
+"total": 1317,
+"concursos": 34,
 "atalhos": [
 {
 "rotulo": "TJ-RR",
@@ -337,8 +337,8 @@
 ]
 },
 "SC": {
-"total": 4690,
-"concursos": 195,
+"total": 4760,
+"concursos": 197,
 "atalhos": [
 {
 "rotulo": "TJ-SC",
@@ -355,8 +355,8 @@
 ]
 },
 "AP": {
-"total": 2493,
-"concursos": 62,
+"total": 2607,
+"concursos": 65,
 "atalhos": [
 {
 "rotulo": "TJ-AP",
@@ -373,8 +373,8 @@
 ]
 },
 "AM": {
-"total": 2210,
-"concursos": 62,
+"total": 2432,
+"concursos": 68,
 "atalhos": [
 {
 "rotulo": "TJ-AM",
@@ -391,8 +391,8 @@
 ]
 },
 "BA": {
-"total": 1672,
-"concursos": 47,
+"total": 1687,
+"concursos": 48,
 "atalhos": [
 {
 "rotulo": "TJ-BA",
@@ -409,7 +409,7 @@
 ]
 },
 "SE": {
-"total": 1856,
+"total": 1869,
 "concursos": 49,
 "atalhos": [
 {
