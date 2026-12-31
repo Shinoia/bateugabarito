@@ -16,7 +16,11 @@ CID = {'De Belo Horizonte': 'Belo Horizonte', 'De Natal': 'Natal', 'De Porto Ale
 FLO = 'Prefeitura de Florianópolis/SC'
 PROVA = {'C-RS-127ef60a': 'Brigada Militar/RS', 'C-RS-448611ca': 'Brigada Militar/RS', 'C-RS-bc565055': 'TRF 4ª Região', 'C-RS-66ab9e6f': 'Polícia Civil/RS'}
 PROVA |= {f'C-SC-{k}': FLO for k in '27d9208d 7d267dd8 be3b3bb1 51ec6fbb 462d7d0c 2530b145 d8b74c42 5b2788f2 cef7ef32 5bd8d150 7c096edf e380e019 5aa81626 131973d5 c3b00c61'.split()}
-ANO = {'C-MG-f582cb82': 2023, 'C-MG-55109c17': 2023}
+PROVA |= {'C-MT-02d1b2a0': 'Polícia Civil/MT', 'C-MT-4d2f11d3': 'Polícia Civil/MT', 'C-PI-24c4f5c8': 'Tribunal de Justiça/PI', 'C-MG-96d96dea': 'Prefeitura de Belo Horizonte/MG', 'C-MG-e65ff441': 'Prefeitura de Belo Horizonte/MG'}
+# ano em que a prova foi aplicada (capa do caderno)
+ANO = {'C-MG-f582cb82': 2023, 'C-MG-55109c17': 2023, 'C-MG-c33ebf33': 2023, 'C-AL-269135c3': 2007, 'C-CE-a2500bab': 2007, 'C-MS-237da034': 2021, 'C-PI-075ef32b': 2006}
+ANO |= {f'C-AC-{k}': 2023 for k in 'b67da423 0c3c727c 55cc1278 9aa404a1 570bd177 7e24ffb4 a795b3f6'.split()}
+ANO |= {f'C-AP-{k}': 2024 for k in 'df832c11 d3455a64 ca1a4260 310a62d1 0dc4e412 97f74fbb 8006734d c295443c 27b636fb 212b50d1'.split()}
 
 def cargo(c):
     if CARGO.get(c): return CARGO[c]
@@ -56,6 +60,7 @@ if __name__ == '__main__':
             if n != r: mudou[r] = n; d['orgaos'][i] = n
             a = ANO.get(d['ids'][i].rsplit('-', 1)[0])
             if a: d['anoQ'][i] = a
+        d['anos'] = sorted({y for y, r in zip(d['anoQ'], d['orgaos']) if y and r != '—'})
         d_ = json.dumps(d, ensure_ascii=False, **({} if '": ' in b[:200] else {'separators': (',', ':')}))
         if d_ != b: open(f, 'w', encoding='utf8').write(d_)
     p = 'dados/espera.json'; b = open(p, encoding='utf8').read(); e = json.loads(b)
