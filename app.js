@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0102';
+const VERSAO_SITE = '0103';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -332,7 +332,7 @@ function linkFree() {
   const ja = document.querySelector('#nav-free');
   if (!s) { if (ja) ja.remove(); document.querySelectorAll('.so-logado').forEach((e) => { e.hidden = true; }); return; }
   document.querySelectorAll('.so-logado').forEach((e) => { e.hidden = false; });
-  if (ja) return;
+  if (ja || (nav && nav.hasAttribute('data-limpo'))) return; // página inicial: menu enxuto
   const a = document.createElement('a');
   a.id = 'nav-free'; a.href = BASE + 'free/'; a.textContent = 'Free';
   if (location.pathname.replace(/\/$/, '').endsWith('/free')) a.className = 'ativo';
