@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>try{["dalt","bv","contraste","disl","mov","ler","voz","alvos","tempo","libras"].forEach(function(k){localStorage.getItem("bg_a_"+k)==="1"&&document.documentElement.setAttribute("data-"+k,"")});var f=localStorage.getItem("bg_a_fonte");f&&f!=="1"&&document.documentElement.setAttribute("data-fonte",f);matchMedia("(prefers-reduced-motion: reduce)").matches&&localStorage.getItem("bg_a_mov")!=="0"&&document.documentElement.setAttribute("data-mov","")}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="../icones/favicon-32.png">
+<link rel="apple-touch-icon" href="../icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bateu Gabarito">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Inscrições de concursos — Bateu Gabarito</title>
+<meta name="description" content="Concursos com inscrições abertas e os próximos que vão abrir, com datas, taxas e o link oficial.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bateu Gabarito">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="Inscrições de concursos — Bateu Gabarito">
+<meta property="og:description" content="Concursos com inscrições abertas e os próximos que vão abrir, com datas, taxas e o link oficial.">
+<meta property="og:url" content="https://bateugabarito.com.br/inscricoes/">
+<meta property="og:image" content="https://bateugabarito.com.br/og-logo.jpg">
+<meta property="og:image:secure_url" content="https://bateugabarito.com.br/og-logo.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bateu Gabarito: questões que caíram de verdade">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../estilo.css?v=0104">
+</head>
+<body>
+<a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
+<header>
+  <a class="logo" href="../"><img src="../logo.svg" alt="" width="40" height="40">Bateu Gabarito</a>
+  <nav data-limpo><a href="../concursos/">CONCURSOS</a><a href="../inscricoes/" class="ativo">INSCRIÇÕES</a></nav>
+  <div id="login"></div>
+</header>
+<main id="conteudo" tabindex="-1">
+  <h1>Inscrições</h1>
+  <p class="muted">Datas conferidas em 31/12/2026. Antes de se inscrever, leia o edital na página oficial.</p>
+  <section class="inscricoes">
+    <h2>Inscrições abertas</h2>
+    <div id="abertas"></div>
+    <p class="vazio muted" id="abertas-vazio" hidden>Nenhuma inscrição aberta agora.</p>
+  </section>
+  <section class="inscricoes">
+    <h2>Abrem em breve</h2>
+    <div id="breve"></div>
+    <p class="vazio muted" id="breve-vazio" hidden>Nenhum edital com abertura marcada.</p>
+  </section>
+  <div id="lista" hidden>
+    <section class="insc" data-ini="2026-12-21" data-fim="2027-02-04">
+      <h3>Receita Federal: 146 vagas</h3>
+      <p><b>Para quem:</b> faculdade completa, em qualquer curso. São 30 vagas para auditor e 116 para analista.</p>
+      <p data-fim="2027-01-05"><b>Não pagar a taxa:</b> peça até as 16h de 5 de janeiro. Pode pedir quem tem renda por pessoa de até meio salário mínimo, com CadÚnico ou outros documentos, e quem é doador de medula óssea cadastrado.</p>
+      <p><b>Inscrição:</b> até as 16h de 4 de fevereiro, no site da FGV. A prova está prevista para 21 de março.</p>
+      <p><b>Taxa:</b> R$ 230 para auditor e R$ 130 para analista.</p>
+      <p><a href="https://conhecimento.fgv.br/concursos/rfb26">Página oficial</a></p>
+    </section>
+    <section class="insc" data-ini="2026-12-28" data-fim="2027-01-25">
+      <h3>ANPD (Proteção de Dados): 50 vagas</h3>
+      <p><b>Para quem:</b> faculdade completa. Há vagas para qualquer curso, para Direito e para TI. Salário inicial de R$ 17.726,42.</p>
+      <p><b>Inscrição:</b> até as 18h de 25 de janeiro, no site do Cebraspe. A prova está prevista para 18 de abril, em todas as capitais.</p>
+      <p><b>Taxa:</b> R$ 160. Quem está no CadÚnico ou é doador de medula óssea pode pedir para não pagar até 25 de janeiro.</p>
+      <p><a href="https://www.cebraspe.org.br/concursos/anpd_26">Página oficial</a></p>
+    </section>
+    <section class="insc" data-ini="2027-01-04" data-fim="2027-02-04">
+      <h3>Banco Central: 150 vagas</h3>
+      <p><b>Para quem:</b> técnico, 50 vagas, ensino médio completo. Auditor, 100 vagas, faculdade completa em qualquer curso.</p>
+      <p data-fim="2027-01-06"><b>Não pagar a taxa:</b> peça das 16h de 4 de janeiro às 18h de 6 de janeiro. Pode pedir quem está no CadÚnico com renda por pessoa de até meio salário mínimo e quem é doador de medula óssea cadastrado.</p>
+      <p><b>Inscrição:</b> das 16h de 4 de janeiro às 18h de 4 de fevereiro, no site da FGV. A prova está prevista para 11 de abril.</p>
+      <p><b>Taxa:</b> R$ 70 para técnico e R$ 100 para auditor.</p>
+      <p><a href="https://conhecimento.fgv.br/concursos/bcb26">Página oficial</a></p>
+    </section>
+    <section class="insc" data-ini="2027-01-11" data-fim="2027-02-01">
+      <h3>Polícia Civil do Tocantins: 452 vagas</h3>
+      <p><b>Para quem:</b> faculdade completa. São 323 vagas para oficial investigador, 69 para delegado e 60 para perito. Salário de R$ 7.917,97 a R$ 21.901,70.</p>
+      <p><b>Inscrição:</b> das 10h de 11 de janeiro às 18h de 1º de fevereiro, no site do Cebraspe. Provas em 18 de abril (delegado e perito) e 25 de abril (investigador).</p>
+      <p><b>Taxa:</b> R$ 220 para investigador, R$ 300 para perito e R$ 320 para delegado.</p>
+      <p><a href="https://www.cebraspe.org.br/concursos/">Página oficial</a></p>
+    </section>
+    <section class="insc" data-ini="2027-01-11" data-fim="2027-02-12">
+      <h3>TRT de Mato Grosso: cadastro de reserva</h3>
+      <p><b>Para quem:</b> faculdade completa, para técnico e analista judiciário. Salário de R$ 9.776,71 a R$ 16.040,88.</p>
+      <p data-fim="2027-01-13"><b>Não pagar a taxa:</b> peça de 11 a 13 de janeiro.</p>
+      <p><b>Inscrição:</b> das 10h de 11 de janeiro às 23h59 de 12 de fevereiro, no site da FCC. A prova está prevista para 16 de maio, em Cuiabá.</p>
+      <p><b>Taxa:</b> R$ 100 para técnico e R$ 120 para analista.</p>
+      <p><a href="https://www.concursosfcc.com.br/">Página oficial</a></p>
+    </section>
+    <section class="insc" data-ini="2027-01-25" data-fim="2027-02-24">
+      <h3>Marinha, Aprendiz-Marinheiro: 1.000 vagas</h3>
+      <p><b>Para quem:</b> ensino médio completo, homens e mulheres. Depois do curso, o salário bruto chega a R$ 2.505,10.</p>
+      <p data-fim="2027-01-29"><b>Não pagar a taxa:</b> quem está no CadÚnico ou é doador de medula óssea pode pedir de 25 a 29 de janeiro.</p>
+      <p><b>Inscrição:</b> das 8h de 25 de janeiro às 23h59 de 24 de fevereiro, no site da Marinha. A prova está prevista para 25 de abril.</p>
+      <p><b>Taxa:</b> R$ 56.</p>
+      <p><a href="https://www.marinha.mil.br/sspm/">Página oficial</a></p>
+    </section>
+    <section class="insc" data-ini="2027-01-26" data-fim="2027-03-08">
+      <h3>Educação do DF: 2.650 vagas e cadastro de reserva</h3>
+      <p><b>Para quem:</b> faculdade completa, para professor, orientador, monitor, analista e gestor. Salário de R$ 4.037,17 a R$ 6.749,10.</p>
+      <p data-fim="2027-01-08"><b>Não pagar a taxa:</b> peça só em 7 e 8 de janeiro.</p>
+      <p><b>Inscrição:</b> das 10h de 26 de janeiro às 23h de 8 de março, no site do Instituto Quadrix. Provas em 16 de maio (magistério) e 6 de junho (gestão).</p>
+      <p><b>Taxa:</b> de R$ 80 a R$ 190, conforme o cargo.</p>
+      <p><a href="https://quadrix.org.br/">Página oficial</a></p>
+    </section>
+  </div>
+</main>
+<footer><a class="hub" href="../privacidade.html#fale" data-contato>Contato</a> <a class="hub" href="https://estudaevai.com.br/">Mais sites</a><p class="direitos">© 2026 Bateu Gabarito. Todos os direitos reservados.</p><span id="versao"></span></footer>
+<script src="../app.js?v=0104"></script>
+<script src="../contato.js?v=0104" data-api="https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec" data-site="bateugabarito" data-fundo="#fff" data-texto="#1b1f2a" data-cor="#13235b" data-cor-texto="#fff"></script>
+<script>
+// abertas x abrem em breve, pela data de hoje; o que venceu some sozinho
+(function () {
+  var n = new Date(), p = function (x) { return ('0' + x).slice(-2); };
+  var hoje = n.getFullYear() + '-' + p(n.getMonth() + 1) + '-' + p(n.getDate());
+  var meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  var lista = document.getElementById('lista');
+  lista.querySelectorAll('[data-fim]').forEach(function (e) { if (e.dataset.fim < hoje) e.remove(); });
+  [].slice.call(lista.querySelectorAll('.insc')).sort(function (a, b) { return a.dataset.ini < b.dataset.ini ? -1 : 1; }).forEach(function (s) {
+    if (s.dataset.ini > hoje) {
+      var d = s.dataset.ini.split('-'), et = document.createElement('p');
+      et.className = 'abre'; et.textContent = 'Abre em ' + Number(d[2]) + ' de ' + meses[Number(d[1]) - 1];
+      s.querySelector('h3').after(et);
+      document.getElementById('breve').appendChild(s);
+    } else document.getElementById('abertas').appendChild(s);
+  });
+  ['abertas', 'breve'].forEach(function (id) { document.getElementById(id + '-vazio').hidden = !!document.getElementById(id).children.length; });
+})();
+BG.iniciaInscricoes();
+</script>
+</body>
+</html>

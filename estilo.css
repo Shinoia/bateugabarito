@@ -482,4 +482,6 @@ footer .direitos{margin:6px 0 2px;font-size:.78rem;opacity:.8}
 .inscricoes summary{cursor:pointer;font-family:"Russo One",sans-serif;color:#fff}
 .inscricoes .insc{border-top:1px solid var(--linha);padding:4px 0 8px;margin-top:12px}
 .inscricoes .insc h3{margin:10px 0 6px;color:#fff}
+.inscricoes h2{margin:4px 0 4px;font-size:1.15rem}
+.inscricoes .abre{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:99px;background:#fff;color:#000;font-weight:700;font-size:.85rem}
 .inscricoes .insc p{margin:6px 0}

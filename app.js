@@ -4,7 +4,7 @@
 
 // ====== CONFIGURAÇÃO ======
 const API_URL = 'https://script.google.com/macros/s/AKfycbyQoSLYPJ10eAeKTEA_KL2Z4I0_a39-VujBJG50qJD3m9rNBM3JBoLncPCUiOaTvUoC4w/exec';
-const VERSAO_SITE = '0103';
+const VERSAO_SITE = '0104';
 const ESPERA_AUTO = 1500; // ms até ir para a próxima depois de acertar
 const LIMITE_DIA = 3;
 
@@ -1088,6 +1088,9 @@ async function iniciaConcursos() {
 
 // ====== CONTATO (a janela fica em contato.js) ======
 window.contatoDados = () => { const s = sessao.get(); return s ? { nick: s.nick } : {}; };
+// página Inscrições: só topo (login) e rodapé, sem questões
+function iniciaInscricoes() { rodape(); montaLogin(() => {}); }
+
 function iniciaContato() {
   rodape();
   const f = $('#fale');
@@ -1627,4 +1630,4 @@ document.addEventListener('click', (e) => {
   d.showModal();
 });
 
-window.BG = { iniciaFree, iniciaConcursos, iniciaHome, iniciaProvao, iniciaContato, iniciaSala, iniciaProfessor, iniciaAdmin, _teste: { codifica, decodifica, juntaProgresso } };
+window.BG = { iniciaInscricoes, iniciaFree, iniciaConcursos, iniciaHome, iniciaProvao, iniciaContato, iniciaSala, iniciaProfessor, iniciaAdmin, _teste: { codifica, decodifica, juntaProgresso } };
